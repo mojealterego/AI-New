@@ -109,3 +109,39 @@ example :
   rw [represented.2]
   simp [residualVector, testValue, testedCounter, routeADoubleMachine,
     MachineToken.operation, Operation.apply, Function.update]
+
+
+/-- The compiled transformer's first generated token is the machine's positive branch. -/
+example :
+    StrictWinner
+      ((compile routeADoubleMachine 0).logits
+        ((compile routeADoubleMachine 0).feed
+          ((fun _ => emptyMemory (Key := Fin 1) (Value := Unit)), fun _ => 0)
+          .input))
+      (.step 1 (.decrement 0)) := by
+  exact compile_logits_strictWinner routeADoubleMachine 0
+    (fun _ => emptyMemory (Key := Fin 1) (Value := Unit))
+    (fun _ => 0)
+    (fun _ => 0)
+    (by intro counter; simp [emptyMemory])
+    .input
+    (by trivial)
+    (by
+      simp [nextToken, routeADoubleMachine, MachineToken.label,
+        MachineToken.operation, Operation.apply, Function.update])
+
+/-- The generated positive-branch token receives logit one in the compiled transformer. -/
+example :
+    ((compile routeADoubleMachine 0).logits
+      ((compile routeADoubleMachine 0).feed
+        ((fun _ => emptyMemory (Key := Fin 1) (Value := Unit)), fun _ => 0)
+        .input))
+      (.step 1 (.decrement 0)) = 1 := by
+  rw [compile_logits_after_step routeADoubleMachine 0
+    (fun _ => emptyMemory (Key := Fin 1) (Value := Unit))
+    (fun _ => 0) (fun _ => 0)
+    (by intro counter; simp [emptyMemory])
+    .input (by trivial)]
+  rw [score_eq_nextToken]
+  simp [nextToken, routeADoubleMachine, MachineToken.label,
+    MachineToken.operation, Operation.apply, Function.update]
