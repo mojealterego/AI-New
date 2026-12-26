@@ -31,6 +31,78 @@ def greedyArgmax {Token : Type u}
           if scores best < scores candidate then candidate else best)
         first
 
+/-! ## Greedy argmax correctness -/
+
+/-- A strict winner in a complete finite token order is the greedy argmax. -/
+theorem greedyArgmax_eq_of_strictWinner {Token : Type u}
+    (scores : Token → ℚ) (order : List Token) (fallback winner : Token)
+    (complete : ∀ token, token ∈ order)
+    (strict : ∀ candidate, candidate ≠ winner → scores candidate < scores winner) :
+    greedyArgmax scores order fallback = winner := by
+  let choose : Token → Token → Token :=
+    fun best candidate =>
+      if scores best < scores candidate then candidate else best
+  have keep : ∀ tokens : List Token, tokens.foldl choose winner = winner := by
+    intro tokens
+    induction tokens with
+    | nil => rfl
+    | cons head tail ih =>
+        by_cases headEq : head = winner
+        · subst head
+          simp [choose, ih]
+        · have lower : scores head < scores winner := strict head headEq
+          have notHigher : ¬ scores winner < scores head :=
+            not_lt_of_ge (le_of_lt lower)
+          simp [choose, notHigher, ih]
+  have search : ∀ (tokens : List Token) (initial : Token),
+      winner ∈ tokens → initial ≠ winner →
+      tokens.foldl choose initial = winner := by
+    intro tokens
+    induction tokens with
+    | nil =>
+        intro initial memberOfTokens _
+        simp at memberOfTokens
+    | cons head tail ih =>
+        intro initial memberOfTokens initialNe
+        by_cases headEq : head = winner
+        · subst head
+          have initialLt : scores initial < scores winner := strict initial initialNe
+          calc
+            (winner :: tail).foldl choose initial =
+                tail.foldl choose (choose initial winner) := rfl
+            _ = tail.foldl choose winner := by simp [choose, initialLt]
+            _ = winner := keep tail
+        · have memberTail : winner ∈ tail := by
+            simp only [List.mem_cons] at memberOfTokens
+            rcases memberOfTokens with equal | inTail
+            · exact False.elim (headEq equal.symm)
+            · exact inTail
+          have nextNe : choose initial head ≠ winner := by
+            unfold choose
+            split_ifs with higher
+            · exact headEq
+            · exact initialNe
+          calc
+            (head :: tail).foldl choose initial =
+                tail.foldl choose (choose initial head) := rfl
+            _ = winner := ih (choose initial head) memberTail nextNe
+  cases order with
+  | nil =>
+      have impossible := complete winner
+      simp at impossible
+  | cons first rest =>
+      change rest.foldl choose first = winner
+      by_cases firstEq : first = winner
+      · subst first
+        exact keep rest
+      · have memberRest : winner ∈ rest := by
+          have memberOrder := complete winner
+          simp only [List.mem_cons] at memberOrder
+          rcases memberOrder with equal | inRest
+          · exact False.elim (firstEq equal.symm)
+          · exact inRest
+        exact search rest first memberRest firstEq
+
 /-- Decoding policy: fixed token order, stop predicate and output predicate. -/
 structure DecodingConvention (Token : Type u) where
   order : List Token
