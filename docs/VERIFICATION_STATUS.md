@@ -56,12 +56,18 @@ No PASS claim is made for checks that were not executed. The next closure criter
 - Added feed_output_irrelevant and logits projection.
 - Added a greedy decoder with first-in-order tie breaking, nonempty prompt ingestion, stop/output convention and fuel-bounded status.
 - Added decoder tie-break and fallback examples.
-- All these new Lean declarations are present on `main`, but remain **UNVERIFIED** until a clean Lean build executes.
+- Added operation-token semantics, including legality of machine-generated decrements and halt-token characterization.
+- Added Route-A residual coordinates, embedding, vanilla head, finite-sum decomposition and actual WQ/WK/WV projection laws.
+- Added the exact one-hot RAM-slot update theorem and readout/test-counter correspondence.
+- Added the ReLU zero-test, Route-A FFN shape and output projection laws.
+- Added the Route-A one-layer compiler, Layer.forward correspondence, post-step residual representation and compiled-logit/score correspondence.
+- Added the Route-A strict-winner theorem for compiled logits and regression examples for a one-counter double-output machine.
+- These new Lean declarations and examples are present on `main`, but remain **UNVERIFIED** until a clean Lean build executes.
 
 ## Known technical risks
 
 1. Lean source may still require elaboration fixes. Static source inspection cannot substitute for a Lean build.
 2. The current model module contains source-level proofs for parallel/recurrent equivalence, the one-write read decomposition, normalized denominator updates, zero-gate delta-rule boundaries and one-hot column overwrite. None has yet been elaborated by Lean in this environment.
 3. The counter-machine evaluator is fuel-bounded. It preserves the machine configuration and distinguishes fuel exhaustion from halt, but it does not decide nontermination.
-4. The one-layer transformer and bounded decoder are now defined, but no end-to-end transformer test or unbounded Part Nat evaluator exists yet. The three simulation routes, Minsky compiler and independent proof audit are not implemented.
+4. Route A now has a local one-step compiler proof chain (memory write → query readout → FFN residual → logits → strict winner), but no full-history induction or unbounded Part Nat decoder simulation exists yet. Routes B/C, Minsky compiler and independent proof audit remain unimplemented.
 5. The reference repository has no detected license file. AI-New does not copy its source.
