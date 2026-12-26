@@ -843,7 +843,7 @@ theorem layerB_forward_eq [Fintype Counter] [Fintype Label]
   simp [Layer.forward, layerB, updatedMemoryB, residualB, afterAttentionB,
     AttentionHead.projectedRead, AttentionHead.readout, AttentionHead.query,
     AttentionHead.key, AttentionHead.value, deltaRead, matrixVectorProduct,
-    Finset.univ_bool, Fintype.sum_bool, Finset.univ_unique,
+    Fintype.sum_bool, Finset.univ_unique,
     Finset.sum_singleton, headUp, headDown]
 
 /-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
