@@ -665,60 +665,6 @@ def signCoefficient (machine : CounterMachine Counter Label)
   (if positiveBranchToken machine label = some candidate then 1 else 0) -
     (if zeroBranchToken machine label = some candidate then 1 else 0)
 
-/-! ## Readouts after the current token has been written -/
-
-/-- The up readout in the attention residual is the updated up-memory slot. -/
-theorem afterAttentionB_readUp [Fintype Counter] [Fintype Label]
-    [DecidableEq Counter] [DecidableEq Label]
-    (machine : CounterMachine Counter Label) (inputCounter : Counter)
-    (memory : LayerMemory Bool Counter Unit)
-    (token : MachineToken Counter Label) :
-    afterAttentionB machine inputCounter memory token (.extra .readUp) =
-      match testedCounter machine (token.label machine.start) with
-      | none => 0
-      | some selected =>
-          ((headUp machine inputCounter).write (memory true)
-            (embeddingB machine inputCounter token)).state () selected := by
-  simp [afterAttentionB, updatedMemoryB, headUp_readout]
-
-/-- The down readout in the attention residual is the updated down-memory slot. -/
-theorem afterAttentionB_readDown [Fintype Counter] [Fintype Label]
-    [DecidableEq Counter] [DecidableEq Label]
-    (machine : CounterMachine Counter Label) (inputCounter : Counter)
-    (memory : LayerMemory Bool Counter Unit)
-    (token : MachineToken Counter Label) :
-    afterAttentionB machine inputCounter memory token (.extra .readDown) =
-      match testedCounter machine (token.label machine.start) with
-      | none => 0
-      | some selected =>
-          ((headDown machine inputCounter).write (memory false)
-            (embeddingB machine inputCounter token)).state () selected := by
-  simp [afterAttentionB, updatedMemoryB, headDown_readout]
-
-/-- The scalar decision in the residual is computed from updated up/down slots. -/
-theorem dvalB_afterAttention [Fintype Counter] [Fintype Label]
-    [DecidableEq Counter] [DecidableEq Label]
-    (machine : CounterMachine Counter Label) (inputCounter : Counter)
-    (memory : LayerMemory Bool Counter Unit)
-    (increments decrements counters : Counter → Nat)
-    (invariant : MemoryInvariantB memory increments decrements counters)
-    (token : MachineToken Counter Label)
-    (legal : Operation.Legal (token.operation inputCounter)) :
-    dvalB (token.label machine.start)
-      (afterAttentionB machine inputCounter memory token) =
-      match testedCounter machine (token.label machine.start) with
-      | none => -1 / 2
-      | some selected =>
-          decisionValue
-            (increments selected + Operation.incCount (token.operation inputCounter) selected)
-            (decrements selected + Operation.decCount (token.operation inputCounter) selected) := by
-  rw [dvalB, afterAttentionB_readUp, afterAttentionB_readDown]
-  cases tested : testedCounter machine (token.label machine.start) with
-  | none => norm_num
-  | some selected =>
-      rw [headUp_write, headDown_write]
-      simp [decisionValue]
-
 /-- Route-B residual-stream FFN. -/
 def feedForwardB [DecidableEq Label] :
     FeedForward (DimB Counter Label) (Label ⊕ Label) where
@@ -971,6 +917,61 @@ theorem updatedDownRead [Fintype Counter] [Fintype Label]
         (decrements selected + Operation.decCount (token.operation inputCounter) selected) := by
   exact headDown_write machine inputCounter (memory false) decrements
     invariant.2.2 token selected
+
+
+/-! ## Readouts after the current token has been written -/
+
+/-- The up readout in the attention residual is the updated up-memory slot. -/
+theorem afterAttentionB_readUp [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) :
+    afterAttentionB machine inputCounter memory token (.extra .readUp) =
+      match testedCounter machine (token.label machine.start) with
+      | none => 0
+      | some selected =>
+          ((headUp machine inputCounter).write (memory true)
+            (embeddingB machine inputCounter token)).state () selected := by
+  simp [afterAttentionB, updatedMemoryB, headUp_readout]
+
+/-- The down readout in the attention residual is the updated down-memory slot. -/
+theorem afterAttentionB_readDown [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) :
+    afterAttentionB machine inputCounter memory token (.extra .readDown) =
+      match testedCounter machine (token.label machine.start) with
+      | none => 0
+      | some selected =>
+          ((headDown machine inputCounter).write (memory false)
+            (embeddingB machine inputCounter token)).state () selected := by
+  simp [afterAttentionB, updatedMemoryB, headDown_readout]
+
+/-- The scalar decision in the residual is computed from updated up/down slots. -/
+theorem dvalB_afterAttention [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter)) :
+    dvalB (token.label machine.start)
+      (afterAttentionB machine inputCounter memory token) =
+      match testedCounter machine (token.label machine.start) with
+      | none => -1 / 2
+      | some selected =>
+          decisionValue
+            (increments selected + Operation.incCount (token.operation inputCounter) selected)
+            (decrements selected + Operation.decCount (token.operation inputCounter) selected) := by
+  rw [dvalB, afterAttentionB_readUp, afterAttentionB_readDown]
+  cases tested : testedCounter machine (token.label machine.start) with
+  | none => norm_num
+  | some selected =>
+      rw [headUp_write, headDown_write]
+      simp [decisionValue]
 
 /-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
 def compileB [DecidableEq Counter] [DecidableEq Label]
