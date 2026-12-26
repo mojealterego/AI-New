@@ -54,6 +54,18 @@ def linearWrite (memory : Memory Key Value)
       memory.state row column + value row * key column
     keySum := fun column => memory.keySum column + key column }
 
+/-- The matrix entry written by linearWrite follows the outer-product formula. -/
+@[simp] theorem linearWrite_state (memory : Memory Key Value)
+    (key : Vec Key) (value : Vec Value) (row : Value) (column : Key) :
+    (linearWrite memory key value).state row column =
+      memory.state row column + value row * key column := rfl
+
+/-- The key accumulator is updated by adding exactly the current key. -/
+@[simp] theorem linearWrite_keySum (memory : Memory Key Value)
+    (key : Vec Key) (value : Vec Value) (column : Key) :
+    (linearWrite memory key value).keySum column =
+      memory.keySum column + key column := rfl
+
 /-- Vanilla readout S q. -/
 def vanillaRead [Fintype Key]
     (memory : Memory Key Value) (query : Vec Key) : Vec Value :=
@@ -73,6 +85,15 @@ construction must separately prove that the normalizer is strictly positive.
 def normalizedRead [Fintype Key]
     (memory : Memory Key Value) (query : Vec Key) : Vec Value :=
   fun row => (normalizer memory query)⁻¹ * vanillaRead memory query row
+
+/--
+Normalized readout with its required positive-normalizer precondition made
+explicit in the type. This is the preferred entry point for proof constructions.
+-/
+def normalizedReadPositive [Fintype Key]
+    (memory : Memory Key Value) (query : Vec Key)
+    (_positive : 0 < normalizer memory query) : Vec Value :=
+  normalizedRead memory query
 
 /--
 Delta-rule update:
