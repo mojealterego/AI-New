@@ -353,6 +353,104 @@ def headDown [DecidableEq Counter] [DecidableEq Label]
         | _ => 0
       bias := 0 }
 
+/-! ## Projection laws -/
+
+/-- The up head projects an increment token to a one-hot up key. -/
+theorem headUp_key [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct (headUp machine inputCounter).keyWeights
+      (embeddingB machine inputCounter token) =
+      fun counter => Operation.incKey (token.operation inputCounter) counter := by
+  funext counter
+  rw [CoordinateB.sum_eq]
+  rw [ExtraB.sum_eq]
+  simp [matrixVectorProduct, headUp, embeddingB, Operation.incKey]
+
+/-- The down head projects a decrement token to a one-hot down key. -/
+theorem headDown_key [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct (headDown machine inputCounter).keyWeights
+      (embeddingB machine inputCounter token) =
+      fun counter => Operation.decKey (token.operation inputCounter) counter := by
+  funext counter
+  rw [CoordinateB.sum_eq]
+  rw [ExtraB.sum_eq]
+  simp [matrixVectorProduct, headDown, embeddingB, Operation.decKey]
+
+/-- Both heads read the constant value one from every token embedding. -/
+theorem headUp_value [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct (headUp machine inputCounter).valueWeights
+      (embeddingB machine inputCounter token) = fun _ : Unit => 1 := by
+  funext unit
+  rw [CoordinateB.sum_eq]
+  rw [ExtraB.sum_eq]
+  simp [matrixVectorProduct, headUp, embeddingB]
+
+/-- Both heads read the constant value one from every token embedding. -/
+theorem headDown_value [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct (headDown machine inputCounter).valueWeights
+      (embeddingB machine inputCounter token) = fun _ : Unit => 1 := by
+  funext unit
+  rw [CoordinateB.sum_eq]
+  rw [ExtraB.sum_eq]
+  simp [matrixVectorProduct, headDown, embeddingB]
+
+/-- The up head writes at strength one half exactly on increment tokens. -/
+theorem headUp_beta [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    (headUp machine inputCounter).writeGate.eval
+      (embeddingB machine inputCounter token) =
+      match token.operation inputCounter with
+      | .increment _ => 1 / 2
+      | _ => 0 := by
+  cases operation : token.operation inputCounter <;>
+    simp [Gate.eval, headUp, dotProduct, CoordinateB.sum_eq,
+      ExtraB.sum_eq, embeddingB, Operation.incKey, operation]
+
+/-- The down head writes at strength one half exactly on decrement tokens. -/
+theorem headDown_beta [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    (headDown machine inputCounter).writeGate.eval
+      (embeddingB machine inputCounter token) =
+      match token.operation inputCounter with
+      | .decrement _ => 1 / 2
+      | _ => 0 := by
+  cases operation : token.operation inputCounter <;>
+    simp [Gate.eval, headDown, dotProduct, CoordinateB.sum_eq,
+      ExtraB.sum_eq, embeddingB, Operation.decKey, operation]
+
+/-- The decay gate of both Route-B heads is fixed to one. -/
+theorem headUp_decay [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    (headUp machine inputCounter).decayGate.eval
+      (embeddingB machine inputCounter token) = 1 := by
+  simp [Gate.eval, headUp, Gate.constant, dotProduct]
+
+/-- The decay gate of both Route-B heads is fixed to one. -/
+theorem headDown_decay [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    (headDown machine inputCounter).decayGate.eval
+      (embeddingB machine inputCounter token) = 1 := by
+  simp [Gate.eval, headDown, Gate.constant, dotProduct]
+
 /-- Shared affine score 3/2 * up - down - 1/2. -/
 def scoreMatrixB : Matrix Label (ExtraB Counter) ℚ :=
   fun _ extra =>
