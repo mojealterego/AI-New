@@ -1142,6 +1142,65 @@ theorem dvalB_afterAttention [Fintype Counter] [Fintype Label]
         invariant.2.2 token selected]
       simp [decisionValue]
 
+/-! ## Label and decision bounds in the concrete attention residual -/
+
+/-- The attention residual retains the current token's one-hot label. -/
+theorem afterAttentionB_label [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit) (token : MachineToken Counter Label)
+    (label : Label) :
+    afterAttentionB machine inputCounter memory token (.label label) =
+      if token.label machine.start = label then 1 else 0 := by
+  simp [afterAttentionB, embeddingB]
+
+/-- Every candidate label sees the same scalar readout decision. -/
+theorem afterAttentionB_decision [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit) (token : MachineToken Counter Label)
+    (label : Label) :
+    dvalB label (afterAttentionB machine inputCounter memory token) =
+      dvalB (token.label machine.start)
+        (afterAttentionB machine inputCounter memory token) := by
+  simp [dvalB]
+
+/-- The concrete Route-B readout decision remains in [-2, 2]. -/
+theorem afterAttentionB_decision_bound [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    (label : Label) :
+    |dvalB label (afterAttentionB machine inputCounter memory token)| ≤ 2 := by
+  rw [afterAttentionB_decision]
+  rw [dvalB_afterAttention machine inputCounter memory increments decrements
+    counters invariant token legal]
+  cases tested : testedCounter machine (token.label machine.start) with
+  | none => norm_num
+  | some selected =>
+      have countsInvariant := Operation.counts
+        (token.operation inputCounter) invariant.1 legal selected
+      exact (decisionValue_bounds
+        (increments selected + Operation.incCount (token.operation inputCounter) selected)
+        (decrements selected + Operation.decCount (token.operation inputCounter) selected)
+        (Operation.apply (token.operation inputCounter) counters selected)
+        countsInvariant).1
+
+/-- The attention residual has a one-hot active label. -/
+theorem afterAttentionB_labelOneHot [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit) (token : MachineToken Counter Label) :
+    ∀ label,
+      afterAttentionB machine inputCounter memory token (.label label) =
+        if label = token.label machine.start then 1 else 0 := by
+  intro label
+  rw [afterAttentionB_label]
+  by_cases same : token.label machine.start = label
+  · simp [same]
+  · simp [same]
+
 /-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
 def compileB [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter) :
