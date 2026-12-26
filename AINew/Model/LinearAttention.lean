@@ -159,6 +159,10 @@ def normalizedReadPositive [Fintype Key]
     (_positive : 0 < normalizer memory query) : Vec Value :=
   normalizedRead memory query
 
+/-- A one-hot key selects exactly one memory column. -/
+def oneHotKey [DecidableEq Key] (selected : Key) : Vec Key :=
+  fun key => if key = selected then 1 else 0
+
 /--
 Delta-rule update:
 S' = α S (I - β k kᵀ) + β v kᵀ.
@@ -197,6 +201,22 @@ theorem deltaWrite_zero_decay [Fintype Key] [DecidableEq Key]
   funext row
   funext column
   simp [deltaWrite]
+
+/--
+With α = β = 1 and a one-hot key, the delta rule overwrites the selected
+column with the supplied value and leaves all other columns unchanged.
+This is the exact column-write property used by the paper's RAM interpretation.
+-/
+theorem deltaWrite_oneHot_overwrite [Fintype Key] [DecidableEq Key]
+    (state : Matrix Value Key) (selected : Key) (value : Vec Value) :
+    deltaWrite 1 1 state (oneHotKey selected) value =
+      fun row column => if column = selected then value row else state row column := by
+  funext row
+  funext column
+  by_cases h : column = selected
+  · subst column
+    simp [deltaWrite, oneHotKey]
+  · simp [deltaWrite, oneHotKey, h]
 
 /-- Delta-rule readout S q. -/
 def deltaRead [Fintype Key]
