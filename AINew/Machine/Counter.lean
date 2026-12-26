@@ -1,0 +1,86 @@
+/-!
+# Counter-machine semantics
+
+A counter machine is the intermediate abstract machine used by the paper's
+simulation theorem. This module defines its instructions, configurations,
+single-step transition relation and fuel-bounded evaluator.
+
+The evaluator is deliberately fuel-bounded. It does not decide the halting
+problem and does not turn a bounded run into a proof of nontermination.
+-/
+
+namespace AINew.Machine.Counter
+
+/-- One instruction at a machine label. -/
+inductive Instruction (Counter Label : Type) where
+  | increment (counter : Counter) (next : Label)
+  | zeroOrDecrement (counter : Counter) (zeroBranch positiveBranch : Label)
+  | emit (next : Label)
+  | halt
+  deriving Repr
+
+/-- A deterministic counter machine with one instruction per label. -/
+structure CounterMachine (Counter Label : Type) where
+  start : Label
+  instruction : Label → Instruction Counter Label
+
+/-- Machine configuration: instruction label, counter store and output count. -/
+structure Configuration (Counter Label : Type) where
+  label : Label
+  counters : Counter → Nat
+  output : Nat
+  deriving Repr
+
+/-- Initial store: input is loaded into the designated input counter. -/
+def initialConfiguration (machine : CounterMachine Counter Label)
+    (inputCounter : Counter) (input : Nat) : Configuration Counter Label :=
+  { label := machine.start
+    counters := fun counter => if counter = inputCounter then input else 0
+    output := 0 }
+
+/-- Execute exactly one machine instruction; none represents halt. -/
+def step [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (configuration : Configuration Counter Label) :
+    Option (Configuration Counter Label) :=
+  match machine.instruction configuration.label with
+  | .increment counter next =>
+      some
+        { configuration with
+          label := next
+          counters := fun current =>
+            if current = counter then configuration.counters current + 1
+            else configuration.counters current }
+  | .zeroOrDecrement counter zeroBranch positiveBranch =>
+      if configuration.counters counter = 0 then
+        some { configuration with label := zeroBranch }
+      else
+        some
+          { configuration with
+            label := positiveBranch
+            counters := fun current =>
+              if current = counter then configuration.counters current - 1
+              else configuration.counters current }
+  | .emit next =>
+      some
+        { configuration with
+          label := next
+          output := configuration.output + 1 }
+  | .halt => none
+
+/--
+Run for at most fuel machine transitions.
+
+some configuration at exhausted fuel means only that the bound was reached;
+it is not evidence that the machine will never halt.
+-/
+def runFuel [DecidableEq Counter]
+    (machine : CounterMachine Counter Label) :
+    Nat → Configuration Counter Label → Option (Configuration Counter Label)
+  | 0, configuration => some configuration
+  | fuel + 1, configuration =>
+      match step machine configuration with
+      | none => none
+      | some next => runFuel machine fuel next
+
+end AINew.Machine.Counter
