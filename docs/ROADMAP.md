@@ -1,6 +1,6 @@
 # Roadmap AI-New
 
-Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS. Checkbox [x] oznacza, że dany artefakt lub definicja zostały przygotowane; nie oznacza przejścia bramki ani udanego kompilowania. Bramy 0–4 pozostają IN PROGRESS do czasu clean build i testów.
+Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS. Checkbox [x] oznacza, że dany artefakt lub definicja zostały przygotowane; nie oznacza przejścia bramki ani udanego kompilowania. Bramy 0–5 pozostają IN PROGRESS do czasu clean build i testów.
 
 ## Gate 0 — Source and reproducibility baseline
 
@@ -67,9 +67,9 @@ Zakres:
 - [x] greedy argmax ze stałym porządkiem tie-break;
 - [x] odczyt niepustego promptu i predykaty stop/output;
 - [x] bounded decoding z rozróżnieniem stopped/fuelExhausted;
-- [ ] unbounded run jako częściowa wartość Mathlib Part Nat;
-- [ ] test end-to-end rzeczywistego jednowarstwowego transformera;
-- [ ] dowód ścisłego zwycięzcy i zgodności argmax dla dowolnego skończonego słownika;
+- [x] unbounded run jako częściowa wartość Mathlib Part Nat;
+- [x] przykłady end-to-end dla rzeczywistego jednowarstwowego transformera Route A;
+- [x] twierdzenie strict-winner → greedy argmax dla dowolnej kompletnej listy tokenów;
 - [ ] clean build i uruchomienie wszystkich przykładów.
 
 Kryterium zamknięcia: pełny forward pass i dekoder mają formalne definicje, unbounded semantykę stopu i wykonane testy end-to-end po clean build.
@@ -97,26 +97,32 @@ Zakres:
 - [x] twierdzenie ścisłego zwycięzcy dla logitów skompilowanego transformera;
 - [x] przykłady regresyjne dla maszyny double, prompt input, pamięci i wyjścia;
 - [ ] clean build i kernel-check wszystkich twierdzeń;
-- [ ] indukcyjny invariant reprezentacji dla dowolnej historii BOS/a/step;
-- [ ] połączenie z unbounded decoder i formalne StateTransition.Respects;
-- [ ] równoważność halting/stop oraz zgodność liczby emitów na całym przebiegu.
+- [x] indukcyjny invariant reprezentacji dla promptu BOS + unary input;
+- [x] połączenie z unbounded decoder i formalne StateTransition.Respects;
+- [x] równoważność halting/stop oraz zgodność liczby emitów na całym przebiegu przez StateTransition.eval;
+- [x] twierdzenia run_eq i run_dom dla Route A;
+- [ ] clean build i kernel-check wszystkich twierdzeń.
 
 Checkboxy oznaczają obecność kodu i sformułowanych dowodów, a nie zaliczenie kompilacji.
 
-Kryterium zamknięcia: dla dowolnej maszyny licznikowej i legalnej konfiguracji wykazany jest jeden token na jeden krok, a indukcja po całym przebiegu łączy kompilator z semantyką maszyny; wszystkie twierdzenia przechodzą Lean kernel.
+Kryterium zamknięcia: dla dowolnej maszyny licznikowej i legalnej konfiguracji wykazany jest jeden token na jeden krok, a indukcja po całym przebiegu łączy kompilator z semantyką maszyny; wszystkie twierdzenia przechodzą Lean kernel. Obecne twierdzenie run_eq zakłada kontrakt Route A i nie może zostać uznane za PASS przed clean build.
 
 ## Gate 5 — Shared simulation theorem
 
-Status: PLANNED
+Status: IN PROGRESS
 
 Zakres:
-- [ ] abstrakcja relacji reprezentacji;
-- [ ] dowód zgodności przejść przez StateTransition.Respects;
-- [ ] równoważność halting/stopping;
-- [ ] równość liczby emitowanych tokenów i output maszyny;
-- [ ] testy przykładowych sekwencji tokenów.
+- [x] generyczna relacja SimRel łącząca model state, token, liczniki, label i output;
+- [x] wspólny kontrakt Simulates z start/feed/decide/stop/output;
+- [x] theorem StateTransition.Respects dla jednego kroku maszyny i dekodera;
+- [x] unbounded run_eq dla częściowych funkcji Part Nat;
+- [x] run_dom: równoważność dziedzin stopu;
+- [x] testy run_eq i run_dom dla maszyny Route A;
+- [ ] podpiąć Route B do tego samego kontraktu;
+- [ ] podpiąć Route C do tego samego kontraktu;
+- [ ] clean build i kernel-check wszystkich twierdzeń.
 
-Kryterium zamknięcia: wspólny theorem używany przez wszystkie trzy trasy.
+Kryterium zamknięcia: wspólny theorem przechodzi build i jest używany przez wszystkie trzy trasy.
 
 ## Gate 6 — Route B: delta rule
 
