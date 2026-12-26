@@ -96,3 +96,14 @@ example [Fintype (Fin 2)] :
          fun _ : Fin 1 => 3) ]
       (fun i : Fin 2 => if i = 0 then (2 : ℚ) else 0) := by
   exact parallel_eq_recurrent _ _
+
+
+/-- The one-hot delta rule overwrites one slot and preserves every other slot. -/
+example :
+    deltaWrite 1 1
+      (fun _ : Fin 1 => fun _ : Fin 2 => (5 : ℚ))
+      (oneHotKey (0 : Fin 2))
+      (fun _ : Fin 1 => (9 : ℚ)) =
+    fun _ : Fin 1 => fun column : Fin 2 =>
+      if column = 0 then 9 else 5 := by
+  exact deltaWrite_oneHot_overwrite _ _ _
