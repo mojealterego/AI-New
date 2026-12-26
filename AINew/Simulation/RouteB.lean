@@ -781,16 +781,78 @@ def unembeddingB (machine : CounterMachine Counter Label) :
     | .gate label => signCoefficient machine label candidate
     | .extra _ => 0
 
+/-! ## Combined two-head layer -/
+
+/-- The Route-B layer contains the up head at true and the down head at false. -/
+def layerB [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    Layer (DimB Counter Label) Bool Counter Unit (Label ⊕ Label) where
+  heads := fun selected =>
+    if selected then headUp machine inputCounter else headDown machine inputCounter
+  feedForward := feedForwardB
+
+/-- Apply the current token write independently to the two head memories. -/
+def updatedMemoryB [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) : LayerMemory Bool Counter Unit :=
+  fun selected =>
+    if selected then
+      (headUp machine inputCounter).write (memory selected)
+        (embeddingB machine inputCounter token)
+    else
+      (headDown machine inputCounter).write (memory selected)
+        (embeddingB machine inputCounter token)
+
+/-- Residual vector immediately after the two attention heads have read. -/
+def afterAttentionB [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) : Vec (DimB Counter Label) :=
+  let input := embeddingB machine inputCounter token
+  let updated := updatedMemoryB machine inputCounter memory token
+  let upRead := ((headUp machine inputCounter).readout (updated true) input) ()
+  let downRead := ((headDown machine inputCounter).readout (updated false) input) ()
+  fun coordinate =>
+    input coordinate +
+      match coordinate with
+      | .extra .readUp => upRead
+      | .extra .readDown => downRead
+      | _ => 0
+
+/-- Final Route-B residual after the sign-gating FFN. -/
+def residualB [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) : Vec (DimB Counter Label) :=
+  let attended := afterAttentionB machine inputCounter memory token
+  fun coordinate =>
+    attended coordinate +
+      (feedForwardB (Counter := Counter) (Label := Label)).apply attended coordinate
+
+/-- The actual two-head Layer.forward agrees with the explicit Route-B residual model. -/
+theorem layerB_forward_eq [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) :
+    (layerB machine inputCounter).forward memory
+      (embeddingB machine inputCounter token) =
+      (updatedMemoryB machine inputCounter memory token,
+        residualB machine inputCounter memory token) := by
+  simp [Layer.forward, layerB, updatedMemoryB, residualB, afterAttentionB,
+    AttentionHead.projectedRead, AttentionHead.readout, AttentionHead.query,
+    AttentionHead.key, AttentionHead.value, deltaRead, matrixVectorProduct,
+    Finset.univ_bool, Fintype.sum_bool, Finset.univ_unique,
+    Finset.sum_singleton, headUp, headDown]
+
 /-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
 def compileB [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter) :
     Transformer (MachineToken Counter Label)
       (DimB Counter Label) Bool Counter Unit (Label ⊕ Label) where
   embedding := embeddingB machine inputCounter
-  layer :=
-    { heads := fun selected =>
-        if selected then headUp machine inputCounter else headDown machine inputCounter
-      feedForward := feedForwardB }
+  layer := layerB machine inputCounter
   unembedding := unembeddingB machine
 
 end AINew.Simulation.RouteB
