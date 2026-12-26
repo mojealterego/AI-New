@@ -43,6 +43,7 @@ No PASS claim is made for checks that were not executed. The next closure criter
 
 - Added `parallel_eq_recurrent` with supporting matrix-vector addition and outer-product read lemmas.
 - Added delta-rule boundary lemmas for zero write strength and zero decay.
+- Added the one-hot delta-rule column-overwrite theorem and a concrete two-slot test example.
 - Added counter-machine determinism and halt/step correspondence theorems.
 - Added fuel-boundary theorems distinguishing immediate halt from fuel exhaustion.
 - Added concrete zero/decrement and emit examples.
@@ -51,7 +52,7 @@ No PASS claim is made for checks that were not executed. The next closure criter
 ## Known technical risks
 
 1. Lean source may still require elaboration fixes. Static source inspection cannot substitute for a Lean build.
-2. The current model module now contains a source-level proof attempt for parallel/recurrent equivalence and zero-gate delta-rule boundary lemmas; these have not been elaborated by Lean. The one-hot overwrite property is still missing.
+2. The current model module now contains a source-level proof attempt for parallel/recurrent equivalence and zero-gate delta-rule boundary lemmas; these have not been elaborated by Lean. The one-hot overwrite property is now stated as a Lean theorem, but is not yet kernel-verified by an executed build.
 3. The counter-machine evaluator is fuel-bounded. It preserves the machine configuration and distinguishes fuel exhaustion from halt, but it does not decide nontermination.
 4. The transformer forward pass, three simulation routes, Minsky compiler and independent proof audit are not yet implemented.
 5. The reference repository has no detected license file. AI-New does not copy its source.
