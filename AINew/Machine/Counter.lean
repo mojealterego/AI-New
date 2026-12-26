@@ -118,7 +118,8 @@ def runFuel [DecidableEq Counter]
       | some next => runFuel machine fuel next
 
 /-- Unbounded machine evaluation. The result is defined exactly when the machine halts. -/
-def runUntilHalt (machine : CounterMachine Counter Label)
+def runUntilHalt [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
     (initial : Configuration Counter Label) : Part Nat :=
   (StateTransition.eval (step machine) initial).map Configuration.output
 
