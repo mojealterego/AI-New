@@ -69,6 +69,19 @@ No PASS claim is made for checks that were not executed. The next closure criter
 - Added run_eq and run_dom regression examples for the Route-A double-output counter machine.
 - These new Lean declarations and examples are present on `main`, but remain **UNVERIFIED** until a clean Lean build executes.
 
+## Latest Route-A and shared-interface source additions
+
+- Added `AINew/Simulation/Interface.lean`: a route-independent `SimRel` that binds the full recurrent transformer state to the machine label, counter store and output count.
+- Added the `Simulates` contract with prompt initialization, legal feed preservation, strict greedy decision, halt-token correspondence and output-token correspondence.
+- Added a one-step refinement theorem using `StateTransition.Respects`.
+- Added partial-function equivalence `run_eq` and halting-domain equivalence `run_dom` using the Lean 4.33.0 `StateTransition.tr_eval` / `tr_eval_rev` APIs.
+- Added `AINew/Simulation/RouteAInvariant.lean`: exact RAM-memory invariant, residual representation invariant, BOS initialization, induction over unary input tokens and complete Route-A simulation contract.
+- Added Route-A run-equality and halting-domain examples to `AINew/Tests/RouteA.lean`.
+- Re-read the pinned Mathlib 4.33.0 source for `StateTransition.Respects`, `tr_eval`, `tr_eval_rev`, `eval_maximal`, `mem_eval` and `Part.mem_map_iff`; the run-equivalence proof now uses the actual `tr_eval_rev` return shape.
+- Corrected explicit `DecidableEq Counter` requirements on machine initialization and unbounded evaluation.
+
+These are source-level additions only. The declarations are not kernel-verified until the pinned Lean/Lake build is executed.
+
 ## Known technical risks
 
 1. Lean source may still require elaboration fixes. Static source inspection cannot substitute for a Lean build.
