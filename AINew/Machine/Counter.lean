@@ -42,7 +42,8 @@ inductive RunResult (Counter : Type u) (Label : Type v) where
 variable {Counter : Type u} {Label : Type v}
 
 /-- Initial store: input is loaded into the designated input counter. -/
-def initialConfiguration (machine : CounterMachine Counter Label)
+def initialConfiguration [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
     (inputCounter : Counter) (input : Nat) : Configuration Counter Label :=
   { label := machine.start
     counters := fun counter => if counter = inputCounter then input else 0
