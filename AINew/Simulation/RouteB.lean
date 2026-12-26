@@ -451,6 +451,120 @@ theorem headDown_decay [Fintype Counter] [Fintype Label]
       (embeddingB machine inputCounter token) = 1 := by
   simp [Gate.eval, headDown, Gate.constant, dotProduct]
 
+/-! ## Exponential memory invariants -/
+
+/-- The up head stores 1 - 2^(-a_r), where a_r counts increments of counter r. -/
+theorem headUp_write [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : Memory Counter Unit) (increments : Counter → Nat)
+    (memoryInvariant : ∀ counter,
+      memory.state () counter = 1 - (1 / 2 : ℚ) ^ increments counter)
+    (token : MachineToken Counter Label) (selected : Counter) :
+    ((headUp machine inputCounter).write memory
+      (embeddingB machine inputCounter token)).state () selected =
+      1 - (1 / 2 : ℚ) ^
+        (increments selected + Operation.incCount (token.operation inputCounter) selected) := by
+  have decay := headUp_decay machine inputCounter token
+  have beta := headUp_beta machine inputCounter token
+  have key := headUp_key machine inputCounter token
+  have value := headUp_value machine inputCounter token
+  change deltaWrite
+      ((headUp machine inputCounter).decayGate.eval
+        (embeddingB machine inputCounter token))
+      ((headUp machine inputCounter).writeGate.eval
+        (embeddingB machine inputCounter token))
+      memory.state
+      (matrixVectorProduct (headUp machine inputCounter).keyWeights
+        (embeddingB machine inputCounter token))
+      (matrixVectorProduct (headUp machine inputCounter).valueWeights
+        (embeddingB machine inputCounter token)) () selected = _
+  rw [decay, beta, key, value]
+  cases operation : token.operation inputCounter with
+  | increment counter =>
+      have oneHot :
+          Operation.incKey (.increment counter) = oneHotKey counter := by
+        funext index
+        simp [Operation.incKey, oneHotKey]
+      rw [oneHot]
+      rw [deltaWrite_oneHot]
+      by_cases same : selected = counter
+      · subst selected
+        simp only [Operation.incCount, if_pos rfl]
+        rw [memoryInvariant, pow_succ]
+        ring
+      · have different : selected ≠ counter := same
+        simp [Operation.incCount, different, memoryInvariant]
+  | decrement counter =>
+      have zeroKey :
+          Operation.incKey (.decrement counter) = fun _ => 0 := by
+        funext index
+        simp [Operation.incKey]
+      rw [zeroKey, deltaWrite_zero_strength]
+      simp [Operation.incCount, memoryInvariant]
+  | noop =>
+      rw [deltaWrite_zero_strength]
+      simp [Operation.incCount, Operation.incKey, memoryInvariant]
+  | emit =>
+      rw [deltaWrite_zero_strength]
+      simp [Operation.incCount, Operation.incKey, memoryInvariant]
+
+/-- The down head stores 1 - 2^(-b_r), where b_r counts decrements of counter r. -/
+theorem headDown_write [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : Memory Counter Unit) (decrements : Counter → Nat)
+    (memoryInvariant : ∀ counter,
+      memory.state () counter = 1 - (1 / 2 : ℚ) ^ decrements counter)
+    (token : MachineToken Counter Label) (selected : Counter) :
+    ((headDown machine inputCounter).write memory
+      (embeddingB machine inputCounter token)).state () selected =
+      1 - (1 / 2 : ℚ) ^
+        (decrements selected + Operation.decCount (token.operation inputCounter) selected) := by
+  have decay := headDown_decay machine inputCounter token
+  have beta := headDown_beta machine inputCounter token
+  have key := headDown_key machine inputCounter token
+  have value := headDown_value machine inputCounter token
+  change deltaWrite
+      ((headDown machine inputCounter).decayGate.eval
+        (embeddingB machine inputCounter token))
+      ((headDown machine inputCounter).writeGate.eval
+        (embeddingB machine inputCounter token))
+      memory.state
+      (matrixVectorProduct (headDown machine inputCounter).keyWeights
+        (embeddingB machine inputCounter token))
+      (matrixVectorProduct (headDown machine inputCounter).valueWeights
+        (embeddingB machine inputCounter token)) () selected = _
+  rw [decay, beta, key, value]
+  cases operation : token.operation inputCounter with
+  | decrement counter =>
+      have oneHot :
+          Operation.decKey (.decrement counter) = oneHotKey counter := by
+        funext index
+        simp [Operation.decKey, oneHotKey]
+      rw [oneHot]
+      rw [deltaWrite_oneHot]
+      by_cases same : selected = counter
+      · subst selected
+        simp only [Operation.decCount, if_pos rfl]
+        rw [memoryInvariant, pow_succ]
+        ring
+      · have different : selected ≠ counter := same
+        simp [Operation.decCount, different, memoryInvariant]
+  | increment counter =>
+      have zeroKey :
+          Operation.decKey (.increment counter) = fun _ => 0 := by
+        funext index
+        simp [Operation.decKey]
+      rw [zeroKey, deltaWrite_zero_strength]
+      simp [Operation.decCount, memoryInvariant]
+  | noop =>
+      rw [deltaWrite_zero_strength]
+      simp [Operation.decCount, Operation.decKey, memoryInvariant]
+  | emit =>
+      rw [deltaWrite_zero_strength]
+      simp [Operation.decCount, Operation.decKey, memoryInvariant]
+
 /-- Shared affine score 3/2 * up - down - 1/2. -/
 def scoreMatrixB : Matrix Label (ExtraB Counter) ℚ :=
   fun _ extra =>
