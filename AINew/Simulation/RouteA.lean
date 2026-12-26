@@ -524,6 +524,53 @@ theorem routeAOutput_represents [Fintype Counter] [Fintype Label]
   cases coordinate <;>
     simp [residualVector, embedding, MachineToken.label, Operation.key, Operation.sign]
 
+/-- One complete Route-A layer step updates the RAM memory and computes its residual representation. -/
+theorem routeALayer_forward_represents [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Unit Counter Unit) (counters : Counter → Nat)
+    (memoryRepresents : ∀ counter,
+      (memory ()).state () counter = (counters counter : ℚ))
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter) counters) :
+    (∀ selected,
+      (((routeALayer machine inputCounter).forward memory
+        (embedding machine inputCounter token)).1 ()).state () selected =
+        (Operation.apply (token.operation inputCounter) counters selected : ℚ)) ∧
+    ((routeALayer machine inputCounter).forward memory
+      (embedding machine inputCounter token)).2 =
+      residualVector machine inputCounter token
+        (Operation.apply (token.operation inputCounter) counters) := by
+  have forward := routeALayer_forward_eq machine inputCounter memory token
+  constructor
+  · intro selected
+    rw [forward]
+    exact headWrite_state machine inputCounter (memory ()) counters
+      memoryRepresents token legal selected
+  · rw [forward]
+    exact routeAOutput_represents machine inputCounter memory counters
+      memoryRepresents token legal
+
+/-- Feeding a discrete token into the compiled transformer performs the same Route-A step. -/
+theorem compile_feed_represents [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Unit Counter Unit) (previous : Vec (Coordinate Counter Label))
+    (counters : Counter → Nat)
+    (memoryRepresents : ∀ counter,
+      (memory ()).state () counter = (counters counter : ℚ))
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter) counters) :
+    (∀ selected,
+      (((compile machine inputCounter).feed (memory, previous) token).1 ()).state () selected =
+        (Operation.apply (token.operation inputCounter) counters selected : ℚ)) ∧
+    ((compile machine inputCounter).feed (memory, previous) token).2 =
+      residualVector machine inputCounter token
+        (Operation.apply (token.operation inputCounter) counters) := by
+  simpa [Transformer.feed, compile] using
+    routeALayer_forward_represents machine inputCounter memory counters
+      memoryRepresents token legal
+
 /-- The logit unembedding adds the positive move and the zero-test correction. -/
 def unembedding [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) :
