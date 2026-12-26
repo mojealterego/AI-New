@@ -75,6 +75,34 @@ def step [DecidableEq Counter]
           output := configuration.output + 1 }
   | .halt => none
 
+/-- A deterministic machine cannot produce two different successors in one step. -/
+theorem step_deterministic [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (configuration : Configuration Counter Label)
+    {left right : Configuration Counter Label}
+    (hLeft : step machine configuration = some left)
+    (hRight : step machine configuration = some right) :
+    left = right := by
+  rw [hLeft] at hRight
+  injection hRight
+
+/-- A transition is absent exactly when the current instruction is halt. -/
+theorem step_eq_none_iff_halt [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (configuration : Configuration Counter Label) :
+    step machine configuration = none ↔
+      machine.instruction configuration.label = .halt := by
+  cases hInstruction : machine.instruction configuration.label <;>
+    simp [step, hInstruction]
+
+/-- At zero fuel, the evaluator recognizes an already-halted current label. -/
+@[simp] theorem runFuel_zero_halted [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (configuration : Configuration Counter Label)
+    (hHalt : machine.instruction configuration.label = .halt) :
+    runFuel machine 0 configuration = .halted configuration := by
+  simp [runFuel, hHalt]
+
 /--
 Run for at most fuel machine transitions.
 
