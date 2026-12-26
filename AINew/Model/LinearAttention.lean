@@ -35,6 +35,30 @@ def matrixVectorProduct [Fintype Cols]
 def outerProduct (value : Vec Rows) (key : Vec Cols) : Matrix Rows Cols :=
   fun row column => value row * key column
 
+/-- Matrix-vector multiplication distributes over pointwise matrix addition. -/
+theorem matrixVectorProduct_add [Fintype Cols]
+    (left right : Matrix Rows Cols) (query : Vec Cols) :
+    matrixVectorProduct (fun row column => left row column + right row column) query =
+      fun row => matrixVectorProduct left query row + matrixVectorProduct right query row := by
+  funext row
+  simp [matrixVectorProduct, Finset.sum_add_distrib, add_mul]
+
+/-- Reading a rank-one outer product is a dot product scaled by its value vector. -/
+theorem matrixVectorProduct_outerProduct [Fintype Cols]
+    (value : Vec Rows) (key query : Vec Cols) :
+    matrixVectorProduct (outerProduct value key) query =
+      fun row => value row * dotProduct key query := by
+  funext row
+  simp only [matrixVectorProduct, outerProduct, dotProduct]
+  calc
+    (∑ column : Cols, (value row * key column) * query column)
+        = ∑ column : Cols, value row * (key column * query column) := by
+            apply Finset.sum_congr rfl
+            intro column hcolumn
+            ring
+    _ = value row * ∑ column : Cols, key column * query column := by
+          rw [Finset.mul_sum]
+
 /-- Linear-attention memory: accumulated value-key matrix and key sum. -/
 structure Memory (Key : Type u) (Value : Type v) where
   state : Matrix Value Key
@@ -46,6 +70,46 @@ variable {Key : Type u} {Value : Type v}
 def emptyMemory : Memory Key Value :=
   { state := fun _ _ => 0
     keySum := fun _ => 0 }
+
+/-- State matrix obtained by folding all key/value pairs into a zero matrix. -/
+def recurrentState : List (Vec Key × Vec Value) → Matrix Value Key
+  | [] => fun _ _ => 0
+  | (key, value) :: rest =>
+      fun row column => value row * key column + recurrentState rest row column
+
+/-- Parallel-form linear attention over the same list of key/value pairs. -/
+def parallelRead [Fintype Key] :
+    List (Vec Key × Vec Value) → Vec Key → Vec Value
+  | [], _ => fun _ => 0
+  | (key, value) :: rest, query =>
+      fun row => value row * dotProduct key query + parallelRead rest query row
+
+/-- The recurrent state read equals the parallel sum over all previous tokens. -/
+theorem parallel_eq_recurrent [Fintype Key]
+    (entries : List (Vec Key × Vec Value)) (query : Vec Key) :
+    matrixVectorProduct (recurrentState entries) query = parallelRead entries query := by
+  induction entries with
+  | nil =>
+      funext row
+      simp [matrixVectorProduct, recurrentState, parallelRead]
+  | cons entry rest ih =>
+      rcases entry with ⟨key, value⟩
+      change matrixVectorProduct
+          (fun row column => value row * key column + recurrentState rest row column) query =
+        (fun row => value row * dotProduct key query + parallelRead rest query row)
+      calc
+        matrixVectorProduct
+            (fun row column => value row * key column + recurrentState rest row column) query
+            =
+          (matrixVectorProduct (outerProduct value key) query) +
+            matrixVectorProduct (recurrentState rest) query := by
+              simpa [outerProduct] using
+                (matrixVectorProduct_add (outerProduct value key)
+                  (recurrentState rest) query)
+        _ =
+          (fun row => value row * dotProduct key query) + parallelRead rest query := by
+              rw [matrixVectorProduct_outerProduct, ih]
+        _ = parallelRead ((key, value) :: rest) query := rfl
 
 /-- Additive write used by vanilla and normalized linear attention. -/
 def linearWrite (memory : Memory Key Value)
