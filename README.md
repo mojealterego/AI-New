@@ -1,0 +1,58 @@
+# AI-New
+
+AI-New is a research and engineering project for a formally specified, auditable computation substrate based on linear-attention transformers.
+
+The initial technical basis is Shaotong Sun, Linear-Attention Transformers Are Turing Complete: A Machine-Checked Proof in Lean 4, arXiv:2612.39772v1 (22 December 2026). The paper proves that three exact-rational, one-layer linear-attention constructions can simulate counter machines one generated token per step:
+
+- Route A: vanilla additive linear attention.
+- Route B: the delta rule, with the decay gate fixed to 1.
+- Route C: normalized linear attention.
+
+The proof also formalizes Minsky's universality theorem and derives undecidability of halting for the constructed models.
+
+## Critical distinction
+
+The theorem is about expressive capacity under idealized assumptions, not a claim that ordinary trained LLMs are universal computers in deployment. The construction assumes exact rational arithmetic, unbounded generation, greedy decoding, hand-designed weights and machine-specific vocabulary. With fixed precision and fixed-size state, the model has finitely many reachable states and therefore cannot be Turing complete.
+
+AI-New keeps the formal result separate from practical execution. Any finite-precision runtime, approximate arithmetic, learned model, hardware backend or performance claim must be evaluated independently and must not inherit the theorem's guarantees by implication.
+
+## Initial repository structure
+
+- AINew/Model/ — exact-rational mathematical definitions of linear-attention state updates.
+- AINew/Machine/ — counter-machine semantics and bounded execution.
+- AINew/Tests/ — executable sanity checks.
+- docs/PAPER_ANALYSIS.md — source-derived requirements and limitations.
+- docs/ARCHITECTURE.md — module boundaries and invariants.
+- docs/ROADMAP.md — sequential delivery gates and acceptance criteria.
+- docs/UPSTREAM_PROVENANCE.md — paper and reference implementation provenance.
+
+The current implementation is an independently authored foundation. It does not vendor code from the reference repository.
+
+## Toolchain
+
+- Lean 4: leanprover/lean4:v4.33.0
+- Mathlib: v4.33.0
+- Dependency policy: pin exact revisions; no floating versions.
+
+Build locally with: lake exe cache get, followed by lake build.
+
+## Verification status
+
+The initial source and project structure have been committed. A successful Lean build has not yet been recorded in this environment because Lean/Lake are not installed here. Do not treat source creation or static inspection as a passing proof/build. The first verification gate is a clean lake build on the pinned toolchain.
+
+## Source
+
+- Paper: https://arxiv.org/abs/2612.39772
+- Referenced Lean project: https://github.com/sauceeeeage/linearTransformer_turingCompleteness
+- Reference commit cited with the paper: 59270549521095d01fa71e21f858f9300bc19fa6
+
+The referenced repository currently has no detected LICENSE file. AI-New therefore records it as a technical reference and does not copy or vendor its source code. Reuse of that code requires license clarification or permission from its copyright holder.
+
+## Working rules
+
+1. Preserve the paper's definitions and distinguish proved results from engineering extensions.
+2. Keep the three attention routes separate until their invariants and costs are independently established.
+3. No sorry, project-added axioms, unsafe shortcuts or unbounded recursion in proof-critical code.
+4. Every theorem claim must be checked by Lean's kernel.
+5. Every roadmap gate requires executable evidence; incomplete work remains explicitly incomplete.
+6. Do not claim deployed-model Turing completeness under finite precision.
