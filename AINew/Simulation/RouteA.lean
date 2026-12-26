@@ -628,8 +628,9 @@ theorem compile_logits_after_step [Fintype Counter] [Fintype Label]
   have fed := compile_feed_represents machine inputCounter memory previous
     counters memoryRepresents token legal
   rw [fed.2]
+  funext candidate
   exact unembedding_residual_score machine inputCounter token
-    (Operation.apply (token.operation inputCounter) counters)
+    (Operation.apply (token.operation inputCounter) counters) candidate
 
 /-- A legal next machine transition is the unique strict greedy winner of the compiled logits. -/
 theorem compile_logits_strictWinner [Fintype Counter] [Fintype Label]
