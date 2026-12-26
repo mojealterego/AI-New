@@ -122,7 +122,8 @@ theorem decideSpecB
   rw [compileB_current_logits machine inputCounter memory
     increments decrements counters invariant last]
   exact scoreB_strictWinner machine (last.label machine.start)
-    counters increments decrements invariant next
+    counters increments decrements invariant (by
+      simpa [nextToken] using next)
 
 /-- Canonical Route-B stop predicate is exactly the active machine instruction halt. -/
 theorem stopSpecB
@@ -179,14 +180,17 @@ theorem feedInputRepresentsB
   have fed := feedRepresentsB machine inputCounter
     (output := 0) representation .input legal
   rcases fed with ⟨increments, decrements, invariant, residual⟩
-  refine ⟨
-    fun counter => increments counter + Operation.incCount
-      (Operation.increment inputCounter) counter,
-    decrements,
-    ?_, ?_⟩
-  · simpa [Operation.apply, Operation.incCount, Operation.decCount,
-      inputCounters, Function.update] using invariant
-  · exact residual
+  refine ⟨increments, decrements, ?_, residual⟩
+  have countersEq :
+      Operation.apply (Operation.increment inputCounter)
+        (inputCounters inputCounter input) =
+        inputCounters inputCounter (input + 1) := by
+    funext counter
+    by_cases same : counter = inputCounter
+    · subst counter
+      simp [Operation.apply, inputCounters, Function.update]
+    · simp [Operation.apply, inputCounters, Function.update, same]
+  simpa [countersEq] using invariant
 
 /-- Feed n unary input tokens after the BOS token. -/
 def feedInputsB
