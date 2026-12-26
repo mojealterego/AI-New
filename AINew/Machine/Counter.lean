@@ -5,8 +5,8 @@ A counter machine is the intermediate abstract machine used by the paper's
 simulation theorem. This module defines its instructions, configurations,
 single-step transition relation and fuel-bounded evaluator.
 
-The evaluator is deliberately fuel-bounded. It does not decide the halting
-problem and does not turn a bounded run into a proof of nontermination.
+The evaluator distinguishes a halted machine from a computation whose fuel
+was exhausted. Fuel exhaustion is not evidence of nontermination.
 -/
 
 namespace AINew.Machine.Counter
@@ -31,6 +31,12 @@ structure Configuration (Counter : Type u) (Label : Type v) where
   label : Label
   counters : Counter → Nat
   output : Nat
+  deriving Repr
+
+/-- Result of a bounded run, retaining the final or current configuration. -/
+inductive RunResult (Counter : Type u) (Label : Type v) where
+  | halted (finalConfiguration : Configuration Counter Label)
+  | fuelExhausted (currentConfiguration : Configuration Counter Label)
   deriving Repr
 
 variable {Counter : Type u} {Label : Type v}
@@ -75,16 +81,20 @@ def step [DecidableEq Counter]
 /--
 Run for at most fuel machine transitions.
 
-some configuration at exhausted fuel means only that the bound was reached;
-it is not evidence that the machine will never halt.
+At zero fuel the current instruction is inspected: an already-halted
+configuration is reported as halted, otherwise the evaluator reports
+fuelExhausted without taking a transition.
 -/
 def runFuel [DecidableEq Counter]
     (machine : CounterMachine Counter Label) :
-    Nat → Configuration Counter Label → Option (Configuration Counter Label)
-  | 0, configuration => some configuration
+    Nat → Configuration Counter Label → RunResult Counter Label
+  | 0, configuration =>
+      match machine.instruction configuration.label with
+      | .halt => .halted configuration
+      | _ => .fuelExhausted configuration
   | fuel + 1, configuration =>
       match step machine configuration with
-      | none => none
+      | none => .halted configuration
       | some next => runFuel machine fuel next
 
 end AINew.Machine.Counter
