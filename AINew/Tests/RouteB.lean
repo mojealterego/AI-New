@@ -1,3 +1,5 @@
+import AINew.Simulation.RouteBInvariant
+import AINew.Tests.RouteA
 import AINew.Simulation.RouteB
 
 open AINew.Machine.Counter
@@ -42,3 +44,23 @@ example :
       (fun _ : Unit => (1 : ℚ)) () 1 = 7 := by
   rw [deltaWrite_oneHot]
   norm_num
+
+
+open AINew.Simulation.RouteBInvariant
+open AINew.Model.Decoder
+
+/-- The two-head delta-rule transformer computes the same partial result as the counter machine. -/
+example (input : Nat) :
+    Decoder.run (compileB routeADoubleMachine 0)
+      (canonicalDecodingConvention routeADoubleMachine) .bos
+      (List.replicate input .input) =
+    AINew.Machine.Counter.runInput routeADoubleMachine 0 input := by
+  exact runEqB routeADoubleMachine 0 input
+
+/-- The two-head delta-rule transformer and machine have identical halting domains. -/
+example (input : Nat) :
+    (Decoder.run (compileB routeADoubleMachine 0)
+      (canonicalDecodingConvention routeADoubleMachine) .bos
+      (List.replicate input .input)).Dom ↔
+    (AINew.Machine.Counter.runInput routeADoubleMachine 0 input).Dom := by
+  exact runDomB routeADoubleMachine 0 input
