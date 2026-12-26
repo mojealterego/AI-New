@@ -243,6 +243,48 @@ theorem deltaWrite_zero_decay [Fintype Key] [DecidableEq Key]
   funext column
   simp [deltaWrite]
 
+/-!
+A one-hot delta write with α = 1 updates exactly one column by the convex
+combination (1 - β) * old + β * value. All other columns are preserved.
+-/
+theorem deltaWrite_oneHot [Fintype Key] [DecidableEq Key]
+    (strength : ℚ) (state : Matrix Value Key)
+    (selected : Key) (value : Vec Value) :
+    deltaWrite 1 strength state (oneHotKey selected) value =
+      fun row column =>
+        if column = selected then
+          (1 - strength) * state row selected + strength * value row
+        else state row column := by
+  funext row
+  funext column
+  by_cases hColumn : column = selected
+  · subst column
+    have hsum :
+        (∑ inner : Key,
+          state row inner *
+            ((if inner = selected then (1 : ℚ) else 0)
+              - strength * oneHotKey selected inner * oneHotKey selected selected))
+          = state row selected * (1 - strength) := by
+      apply Finset.sum_eq_single selected
+      · intro inner hInner hNe
+        simp [oneHotKey, hNe]
+      · simp [oneHotKey]
+      · intro hNotMem
+        exact (hNotMem (Finset.mem_univ _)).elim
+    simp [deltaWrite, oneHotKey, hsum]
+    ring
+  · have hsum :
+        (∑ inner : Key,
+          state row inner *
+            ((if inner = column then (1 : ℚ) else 0)
+              - strength * oneHotKey selected inner * oneHotKey selected column))
+          = state row column := by
+      have hkey : oneHotKey selected column = 0 := by
+        simp [oneHotKey, hColumn]
+      rw [hkey]
+      simp
+    simp [deltaWrite, oneHotKey, hColumn, hsum]
+
 /--
 With α = β = 1 and a one-hot key, the delta rule overwrites the selected
 column with the supplied value and leaves all other columns unchanged.
