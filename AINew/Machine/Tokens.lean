@@ -160,9 +160,10 @@ theorem nextToken_eq_none_iff_halt
 theorem nextToken_operation_legal [DecidableEq Counter]
     (machine : CounterMachine Counter Label)
     (configuration : Configuration Counter Label)
+    (inputCounter : Counter)
     {token : MachineToken Counter Label}
     (h : nextToken machine configuration = some token) :
-    (token.operation (Classical.choice (inferInstance : Nonempty Counter))).Legal
+    (token.operation inputCounter).Legal
       configuration.counters ∧ token ≠ .bos ∧ token ≠ .input := by
   cases instruction : machine.instruction configuration.label with
   | increment counter next =>
@@ -173,7 +174,9 @@ theorem nextToken_operation_legal [DecidableEq Counter]
       by_cases zero : configuration.counters counter = 0
       · simp [nextToken, instruction, zero] at h
         cases h
-        simp [MachineToken.operation, Operation.Legal, zero]
+        have positive : 0 < configuration.counters counter := Nat.pos_of_ne_zero zero
+      simp only [MachineToken.operation, Operation.Legal]
+      exact ⟨positive, by simp, by simp⟩
       · simp [nextToken, instruction, zero] at h
         cases h
         simp [MachineToken.operation, Operation.Legal, zero]
