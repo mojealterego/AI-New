@@ -671,7 +671,7 @@ def signCoefficient (machine : CounterMachine Counter Label)
 def decisionValueForLabel (machine : CounterMachine Counter Label)
     (label : Label) (increments decrements : Counter → Nat) : ℚ :=
   match testedCounter machine label with
-  | none => 0
+  | none => -1 / 2
   | some selected => decisionValue (increments selected) (decrements selected)
 
 /-- Exact abstract score implemented by Route-B unembedding. -/
@@ -1126,21 +1126,20 @@ theorem dvalB_afterAttention [Fintype Counter] [Fintype Label]
     (legal : Operation.Legal (token.operation inputCounter)) :
     dvalB (token.label machine.start)
       (afterAttentionB machine inputCounter memory token) =
-      match testedCounter machine (token.label machine.start) with
-      | none => -1 / 2
-      | some selected =>
-          decisionValue
-            (increments selected + Operation.incCount (token.operation inputCounter) selected)
-            (decrements selected + Operation.decCount (token.operation inputCounter) selected) := by
+      decisionValueForLabel machine (token.label machine.start)
+        (fun selected =>
+          increments selected + Operation.incCount (token.operation inputCounter) selected)
+        (fun selected =>
+          decrements selected + Operation.decCount (token.operation inputCounter) selected) := by
   rw [dvalB, afterAttentionB_readUp, afterAttentionB_readDown]
   cases tested : testedCounter machine (token.label machine.start) with
-  | none => norm_num
+  | none => norm_num [decisionValueForLabel, tested]
   | some selected =>
       rw [headUp_write machine inputCounter (memory true) increments
         invariant.2.1 token selected]
       rw [headDown_write machine inputCounter (memory false) decrements
         invariant.2.2 token selected]
-      simp [decisionValue]
+      simp [decisionValueForLabel, tested, decisionValue]
 
 /-! ## Label and decision bounds in the concrete attention residual -/
 
