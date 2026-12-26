@@ -35,14 +35,12 @@ variable [Fintype Counter] [Fintype Label]
 /-- Relation between an abstract machine configuration and a decoder state. -/
 def SimRel
     (machine : CounterMachine Counter Label)
-    (represents : (MachineToken Counter Label) → Counter → Nat → Prop)
+    (model : Transformer (MachineToken Counter Label) D H K V Hidden)
+    (represents : model.State → MachineToken Counter Label → Counter → Nat → Prop)
     (configuration : Configuration Counter Label)
-    (state : DecodeState (MachineToken Counter Label)
-      (Transformer.State
-        (Token := MachineToken Counter Label)
-        (D := D) (H := H) (K := K) (V := V) (Hidden := Hidden))) : Prop :=
+    (state : DecodeState (MachineToken Counter Label) model.State) : Prop :=
   state.lastToken.label machine.start = configuration.label ∧
-  represents state.lastToken configuration.counters configuration.output ∧
+  represents state.modelState state.lastToken configuration.counters configuration.output ∧
   state.outputCount = configuration.output
 
 /--
@@ -55,26 +53,26 @@ structure Simulates
     (inputCounter : Counter)
     (model : Transformer (MachineToken Counter Label) D H K V Hidden)
     (convention : DecodingConvention (MachineToken Counter Label))
-    (represents : (MachineToken Counter Label) → Counter → Nat → Prop) : Prop where
+    (represents : model.State → MachineToken Counter Label → Counter → Nat → Prop) : Prop where
   /-- Prompt initialization: BOS followed by unary input establishes the machine's initial state. -/
   start_spec :
     ∀ input,
-      SimRel machine represents
+      SimRel machine model represents
         (initialConfiguration machine inputCounter input)
         (Decoder.start model convention .bos (List.replicate input .input))
   /-- Feeding a legal transition token updates the route-specific representation invariant. -/
   feed_spec :
     ∀ {state last counters output} (token : MachineToken Counter Label),
-      represents last counters output →
+      represents state last counters output →
       Operation.Legal (token.operation inputCounter) counters →
       token ≠ .bos →
-      represents token
+      represents (model.feed state token) token
         (Operation.apply (token.operation inputCounter) counters)
         (output + if token.isOutput then 1 else 0)
   /-- Every machine transition token is a strict winner of the current transformer's logits. -/
   decide_spec :
     ∀ {state last counters output} (token : MachineToken Counter Label),
-      represents last counters output →
+      represents state last counters output →
       nextToken machine
         { label := last.label machine.start
           counters := counters
@@ -96,7 +94,7 @@ variable {machine : CounterMachine Counter Label}
   {inputCounter : Counter}
   {model : Transformer (MachineToken Counter Label) D H K V Hidden}
   {convention : DecodingConvention (MachineToken Counter Label)}
-  {represents : MachineToken Counter Label → Counter → Nat → Prop}
+  {represents : model.State → MachineToken Counter Label → Counter → Nat → Prop}
 
 /-- If the route-specific simulation contracts hold, one machine step is one decoder step. -/
 theorem respects (simulation : Simulates
@@ -104,9 +102,9 @@ theorem respects (simulation : Simulates
     (D := D) (H := H) (K := K) (V := V) (Hidden := Hidden)
     machine inputCounter model convention represents) :
     StateTransition.Respects
-      (CounterMachine.step machine)
+      (AINew.Machine.Counter.step machine)
       (Decoder.step model convention)
-      (SimRel machine represents) := by
+      (SimRel machine model represents) := by
   intro configuration state relation
   rcases relation with ⟨labelAgreement, representation, outputAgreement⟩
   rw [step_eq_nextToken machine inputCounter configuration]
@@ -177,12 +175,12 @@ theorem run_eq
       machine inputCounter model convention represents)
     (input : Nat) :
     Decoder.run model convention .bos (List.replicate input .input) =
-      CounterMachine.runInput machine inputCounter input := by
+      AINew.Machine.Counter.runInput machine inputCounter input := by
   have respect := simulation.respects
   have initialRelation := simulation.start_spec input
   ext output
-  simp only [Decoder.run, CounterMachine.runInput,
-    CounterMachine.runUntilHalt, Part.mem_map_iff]
+  simp only [Decoder.run, AINew.Machine.Counter.runInput,
+    AINew.Machine.Counter.runUntilHalt, Part.mem_map_iff]
   constructor
   · rintro ⟨modelFinal, modelEvaluation, rfl⟩
     obtain ⟨machineFinal, decodedFinal, decoderReach, finalRelation, machineReach⟩ :=
@@ -205,7 +203,7 @@ theorem run_eq
             ⟨firstDecodeState, firstStep, _⟩
           simp [decoderStops] at firstStep
     have machineEvaluation :
-        machineFinal ∈ StateTransition.eval (CounterMachine.step machine)
+        machineFinal ∈ StateTransition.eval (AINew.Machine.Counter.step machine)
           (initialConfiguration machine inputCounter input) :=
       StateTransition.mem_eval.mpr ⟨machineReach, machineStops⟩
     exact ⟨machineFinal, machineEvaluation, finalRelation.2.2.symm⟩
@@ -222,7 +220,7 @@ theorem run_dom
       machine inputCounter model convention represents)
     (input : Nat) :
     (Decoder.run model convention .bos (List.replicate input .input)).Dom ↔
-      (CounterMachine.runInput machine inputCounter input).Dom := by
+      (AINew.Machine.Counter.runInput machine inputCounter input).Dom := by
   rw [simulation.run_eq input]
 
 end AINew.Simulation.Interface
