@@ -137,7 +137,8 @@ theorem respects (simulation : Simulates
               counters := configuration.counters
               output := configuration.output } = some token := by
         simpa [labelAgreement] using next
-      have strict := simulation.decide_spec token representation currentNext
+      have strict := simulation.decide_spec (state := state.modelState)
+        token representation currentNext
       have greedy :
           greedyArgmax (model.logits state.modelState)
             convention.order convention.fallback = token :=
