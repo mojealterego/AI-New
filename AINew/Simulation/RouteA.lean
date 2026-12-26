@@ -599,6 +599,16 @@ theorem unembedding_residual_score [Fintype Counter] [Fintype Label]
   simp [matrixVectorProduct, unembedding, residualVector, score,
     zeroFeature_eq_relu]
 
+/-- One-head, one-layer Route-A transformer. -/
+def compile [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    Transformer (MachineToken Counter Label)
+      (Coordinate Counter Label) Unit Counter Unit Label where
+  embedding := embedding machine inputCounter
+  layer := routeALayer machine inputCounter
+  unembedding := unembedding machine
+
+
 /-- After one legal token feed, the compiled transformer's logits equal the Route-A score. -/
 theorem compile_logits_after_step [Fintype Counter] [Fintype Label]
     [DecidableEq Counter] [DecidableEq Label]
@@ -644,15 +654,6 @@ theorem compile_logits_strictWinner [Fintype Counter] [Fintype Label]
     memoryRepresents token legal]
   exact score_strictWinner machine (token.label machine.start)
     (Operation.apply (token.operation inputCounter) counters) next
-
-/-- One-head, one-layer Route-A transformer. -/
-def compile [DecidableEq Counter] [DecidableEq Label]
-    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
-    Transformer (MachineToken Counter Label)
-      (Coordinate Counter Label) Unit Counter Unit Label where
-  embedding := embedding machine inputCounter
-  layer := routeALayer machine inputCounter
-  unembedding := unembedding machine
 
 /-- Bind a complete finite token order to the machine's stop and output predicates. -/
 def decodingConvention (machine : CounterMachine Counter Label)
