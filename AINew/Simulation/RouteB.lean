@@ -665,6 +665,28 @@ def signCoefficient (machine : CounterMachine Counter Label)
   (if positiveBranchToken machine label = some candidate then 1 else 0) -
     (if zeroBranchToken machine label = some candidate then 1 else 0)
 
+/-- Route-B residual-stream FFN. -/
+def feedForwardB [DecidableEq Label] :
+    FeedForward (DimB Counter Label) (Label ⊕ Label) where
+  firstWeights := fun hidden coordinate =>
+    match hidden, coordinate with
+    | .inl label, .label selected => if selected = label then 2 else 0
+    | .inl label, .extra extra => scoreMatrixB label extra
+    | .inr label, .label selected => if selected = label then 2 else 0
+    | .inr label, .extra extra => -scoreMatrixB label extra
+    | _, _ => 0
+  firstBias := fun hidden =>
+    match hidden with
+    | .inl _ => -5 / 2
+    | .inr _ => -3 / 2
+  secondWeights := fun coordinate hidden =>
+    match coordinate, hidden with
+    | .gate label, .inl selected => if selected = label then 1 else 0
+    | .gate label, .inr selected => if selected = label then -1 else 0
+    | _, _ => 0
+  secondBias := fun _ => 0
+
+
 /-! ## Shared sign-gating FFN -/
 
 /-- The scalar decision function for one candidate label. -/
@@ -745,27 +767,6 @@ theorem feedForwardB_apply_shape [Fintype Counter] [Fintype Label]
         have negativeArgument :
             -dvalB label input - 2 ≤ 0 := by linarith
         simp [relu_of_nonpos positiveArgument, relu_of_nonpos negativeArgument]
-
-/-- Route-B residual-stream FFN. -/
-def feedForwardB [DecidableEq Label] :
-    FeedForward (DimB Counter Label) (Label ⊕ Label) where
-  firstWeights := fun hidden coordinate =>
-    match hidden, coordinate with
-    | .inl label, .label selected => if selected = label then 2 else 0
-    | .inl label, .extra extra => scoreMatrixB label extra
-    | .inr label, .label selected => if selected = label then 2 else 0
-    | .inr label, .extra extra => -scoreMatrixB label extra
-    | _, _ => 0
-  firstBias := fun hidden =>
-    match hidden with
-    | .inl _ => -5 / 2
-    | .inr _ => -3 / 2
-  secondWeights := fun coordinate hidden =>
-    match coordinate, hidden with
-    | .gate label, .inl selected => if selected = label then 1 else 0
-    | .gate label, .inr selected => if selected = label then -1 else 0
-    | _, _ => 0
-  secondBias := fun _ => 0
 
 /-- Route-B unembedding combines successor labels with the gated signed decision. -/
 def unembeddingB (machine : CounterMachine Counter Label) :
