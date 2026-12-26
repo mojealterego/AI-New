@@ -709,7 +709,9 @@ theorem feedForwardB_hidden_inl [Fintype Counter] [Fintype Label]
     (feedForwardB (Counter := Counter) (Label := Label)).hidden input (.inl label) =
       relu (dvalB label input - 2 * (1 - input (.label label))) := by
   simp only [FeedForward.hidden, feedForwardB, matrixVectorProduct,
-    CoordinateB.sum_eq, ExtraB.sum_eq, dvalB, scoreMatrixB]
+    CoordinateB.sum_eq, ExtraB.sum_eq, dvalB]
+  congr 1
+  simp [scoreMatrixB]
   ring
 
 /-- The negative ReLU channel for label ℓ equals relu(-dℓ - 2(1 - Iℓ)). -/
@@ -718,7 +720,9 @@ theorem feedForwardB_hidden_inr [Fintype Counter] [Fintype Label]
     (feedForwardB (Counter := Counter) (Label := Label)).hidden input (.inr label) =
       relu (-dvalB label input - 2 * (1 - input (.label label))) := by
   simp only [FeedForward.hidden, feedForwardB, matrixVectorProduct,
-    CoordinateB.sum_eq, ExtraB.sum_eq, dvalB, scoreMatrixB]
+    CoordinateB.sum_eq, ExtraB.sum_eq, dvalB]
+  congr 1
+  simp [scoreMatrixB, Finset.sum_neg_distrib]
   ring
 
 /-- The shared FFN creates a gated signed decision at the active label only. -/
