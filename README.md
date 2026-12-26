@@ -25,20 +25,26 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 - docs/ARCHITECTURE.md — module boundaries and invariants.
 - docs/ROADMAP.md — sequential delivery gates and acceptance criteria.
 - docs/UPSTREAM_PROVENANCE.md — paper and reference implementation provenance.
+- docs/VERIFICATION_STATUS.md — current verification evidence and known blockers.
 
 The current implementation is an independently authored foundation. It does not vendor code from the reference repository.
 
 ## Toolchain
 
 - Lean 4: leanprover/lean4:v4.33.0
-- Mathlib: v4.33.0
+- Mathlib source revision: db584cd6d46c92f209a44c0f1c829460d327499d
 - Dependency policy: pin exact revisions; no floating versions.
 
-Build locally with: lake exe cache get, followed by lake build.
+After installing elan with the pinned Lean toolchain, build locally with:
+
+    lake exe cache get
+    lake build
+
+The repository also contains scripts/verify.sh, which runs the same build check and records the active Lean/Lake versions. Invoke it with sh scripts/verify.sh.
 
 ## Verification status
 
-The initial source and project structure have been committed. A successful Lean build has not yet been recorded in this environment because Lean/Lake are not installed here. Do not treat source creation or static inspection as a passing proof/build. The first verification gate is a clean lake build on the pinned toolchain.
+The initial source and project structure have been committed. A successful Lean build has not yet been recorded in this environment because Lean/Lake are not installed here. Do not treat source creation or static inspection as a passing proof/build. See docs/VERIFICATION_STATUS.md.
 
 ## Source
 
