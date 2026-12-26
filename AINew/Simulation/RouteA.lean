@@ -464,6 +464,66 @@ theorem routeALayer_forward_eq [Fintype Counter] [Fintype Label]
   simp [Layer.forward, routeALayer, routeAOutput, routeAAfterAttention,
     Finset.univ_unique, Finset.sum_singleton]
 
+/-! ## Exact residual representation after a Route-A token -/
+
+/-- The residual vector corresponding to a token and the counters after its operation. -/
+def residualVector [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) (counters : Counter → Nat) :
+    Vec (Coordinate Counter Label) :=
+  fun coordinate =>
+    match coordinate with
+    | .label label =>
+        if token.label machine.start = label then 1 else 0
+    | .counter counter => (token.operation inputCounter).key counter
+    | .sign => (token.operation inputCounter).sign
+    | .readout => (testValue machine (token.label machine.start) counters : ℚ)
+    | .zeroTest label =>
+        relu ((if token.label machine.start = label then (1 : ℚ) else 0) -
+          (testValue machine (token.label machine.start) counters : ℚ))
+
+/-- The actual attention-plus-FFN output represents the operation's updated counters. -/
+theorem routeAOutput_represents [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Unit Counter Unit) (counters : Counter → Nat)
+    (memoryRepresents : ∀ counter,
+      (memory ()).state () counter = (counters counter : ℚ))
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter) counters) :
+    routeAOutput machine inputCounter memory token =
+      residualVector machine inputCounter token
+        (Operation.apply (token.operation inputCounter) counters) := by
+  have readValue := headReadout_testValue machine inputCounter (memory ())
+    counters memoryRepresents token legal
+  have projected :
+      (attentionHead machine inputCounter).projectedRead
+        ((attentionHead machine inputCounter).write (memory ())
+          (embedding machine inputCounter token))
+        (embedding machine inputCounter token) =
+      fun coordinate =>
+        if coordinate = .readout then
+          (testValue machine (token.label machine.start)
+            (Operation.apply (token.operation inputCounter) counters) : ℚ)
+        else 0 := by
+    rw [projectedRead_shape]
+    simp [readValue]
+  have afterAttention :
+      routeAAfterAttention machine inputCounter memory token =
+        fun coordinate =>
+          (embedding machine inputCounter token) coordinate +
+            (if coordinate = .readout then
+              (testValue machine (token.label machine.start)
+                (Operation.apply (token.operation inputCounter) counters) : ℚ)
+             else 0) := by
+    funext coordinate
+    simp [routeAAfterAttention, projected]
+  unfold routeAOutput
+  rw [afterAttention, feedForward_apply_shape]
+  funext coordinate
+  cases coordinate <;>
+    simp [residualVector, embedding, MachineToken.label, Operation.key, Operation.sign]
+
 /-- The logit unembedding adds the positive move and the zero-test correction. -/
 def unembedding [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) :
