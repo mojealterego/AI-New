@@ -1346,7 +1346,6 @@ theorem compileB_logits_strictWinner [Fintype Counter] [Fintype Label]
       ((compileB machine inputCounter).logits
         ((compileB machine inputCounter).feed (memory, previous) token))
       winner := by
-  funext candidate
   rw [compileB_logits_after_step machine inputCounter memory previous
     increments decrements counters invariant token legal]
   exact scoreB_strictWinner machine (token.label machine.start)
