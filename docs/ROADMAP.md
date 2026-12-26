@@ -1,6 +1,6 @@
 # Roadmap AI-New
 
-Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS. Checkbox [x] oznacza, że dany artefakt lub definicja zostały przygotowane; nie oznacza przejścia bramki ani udanego kompilowania. Bramy 0–3 pozostają IN PROGRESS do czasu clean build i testów.
+Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS. Checkbox [x] oznacza, że dany artefakt lub definicja zostały przygotowane; nie oznacza przejścia bramki ani udanego kompilowania. Bramy 0–4 pozostają IN PROGRESS do czasu clean build i testów.
 
 ## Gate 0 — Source and reproducibility baseline
 
@@ -76,17 +76,34 @@ Kryterium zamknięcia: pełny forward pass i dekoder mają formalne definicje, u
 
 ## Gate 4 — Route A: vanilla linear attention
 
-Status: PLANNED
+Status: IN PROGRESS
 
 Zakres:
-- [ ] reprezentacja liczników w kolumnach stanu;
-- [ ] kompilator etykiet/instrukcji;
-- [ ] ReLU gadget do testu zera;
-- [ ] ścisły zwycięski logit;
-- [ ] lokalne lemmy initialize/feed/decide/stop/output;
-- [ ] twierdzenie symulacji.
+- [x] kodowanie tokenów BOS/input/step(label, operation);
+- [x] semantyka operacji noop/increment/decrement/emit oraz warunek legalności dekrementacji;
+- [x] twierdzenie: brak następnego tokenu wtedy i tylko wtedy, gdy maszyna stoi na halt;
+- [x] przestrzeń współrzędnych residual stream i jej rozkład sumy skończonej;
+- [x] embedding tokenu: one-hot label, one-hot key, signed value;
+- [x] konstrukcja jednej vanilla attention head;
+- [x] twierdzenia projekcji WK/WV/WQ;
+- [x] twierdzenie, że zapis headu aktualizuje slot pamięci dokładnie jak operacja licznika;
+- [x] twierdzenie, że query odczytuje testowany licznik;
+- [x] ReLU zero-test oraz FFN zapisujący zero-test features;
+- [x] unembedding i abstrakcyjny wzór score;
+- [x] ścisły zwycięzca Route A dla każdego niehaltingowego stanu;
+- [x] jednowarstwowy kompilator i zgodność pojedynczego forward pass warstwy;
+- [x] twierdzenie, że skompilowany forward pass zwraca residual reprezentujący stan po operacji;
+- [x] zgodność logitów skompilowanego transformera z funkcją score;
+- [x] twierdzenie ścisłego zwycięzcy dla logitów skompilowanego transformera;
+- [x] przykłady regresyjne dla maszyny double, prompt input, pamięci i wyjścia;
+- [ ] clean build i kernel-check wszystkich twierdzeń;
+- [ ] indukcyjny invariant reprezentacji dla dowolnej historii BOS/a/step;
+- [ ] połączenie z unbounded decoder i formalne StateTransition.Respects;
+- [ ] równoważność halting/stop oraz zgodność liczby emitów na całym przebiegu.
 
-Kryterium zamknięcia: jeden token na jeden krok dowolnej zadanej maszyny licznikowej, dowiedziony w Lean.
+Checkboxy oznaczają obecność kodu i sformułowanych dowodów, a nie zaliczenie kompilacji.
+
+Kryterium zamknięcia: dla dowolnej maszyny licznikowej i legalnej konfiguracji wykazany jest jeden token na jeden krok, a indukcja po całym przebiegu łączy kompilator z semantyką maszyny; wszystkie twierdzenia przechodzą Lean kernel.
 
 ## Gate 5 — Shared simulation theorem
 
