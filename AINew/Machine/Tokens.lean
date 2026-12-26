@@ -285,4 +285,32 @@ theorem nextToken_operation_legal [DecidableEq Counter]
   | halt =>
       simp [nextToken, instruction] at h
 
+/-- One counter-machine step is exactly the effect of its generated transition token. -/
+theorem step_eq_nextToken [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (inputCounter : Counter)
+    (configuration : Configuration Counter Label) :
+    AINew.Machine.Counter.step machine configuration =
+      (nextToken machine configuration).map
+        (applyToken machine inputCounter configuration) := by
+  cases instruction : machine.instruction configuration.label with
+  | increment counter next =>
+      simp [AINew.Machine.Counter.step, nextToken, applyToken,
+        MachineToken.label, MachineToken.operation, Operation.apply,
+        Operation.isOutput, instruction]
+  | zeroOrDecrement counter zeroBranch positiveBranch =>
+      by_cases zero : configuration.counters counter = 0
+      · simp [AINew.Machine.Counter.step, nextToken, applyToken,
+          MachineToken.label, MachineToken.operation, Operation.apply,
+          Operation.isOutput, instruction, zero]
+      · simp [AINew.Machine.Counter.step, nextToken, applyToken,
+          MachineToken.label, MachineToken.operation, Operation.apply,
+          Operation.isOutput, instruction, zero]
+  | emit next =>
+      simp [AINew.Machine.Counter.step, nextToken, applyToken,
+        MachineToken.label, MachineToken.operation, Operation.apply,
+        Operation.isOutput, instruction]
+  | halt =>
+      simp [AINew.Machine.Counter.step, nextToken, instruction]
+
 end AINew.Machine.Tokens
