@@ -665,6 +665,87 @@ def signCoefficient (machine : CounterMachine Counter Label)
   (if positiveBranchToken machine label = some candidate then 1 else 0) -
     (if zeroBranchToken machine label = some candidate then 1 else 0)
 
+/-! ## Shared sign-gating FFN -/
+
+/-- The scalar decision function for one candidate label. -/
+def dvalB (label : Label) (input : Vec (DimB Counter Label)) : ℚ :=
+  3 / 2 * input (.extra .readUp) - input (.extra .readDown) - 1 / 2
+
+/-- ReLU of x minus ReLU of -x preserves the exact sign and magnitude. -/
+theorem relu_sub_relu_neg (value : ℚ) :
+    relu value - relu (-value) = value := by
+  by_cases nonnegative : 0 ≤ value
+  · have nonpositive : -value ≤ 0 := by linarith
+    simp [relu, max_eq_left nonnegative, max_eq_right nonpositive]
+  · have negative : value ≤ 0 := le_of_not_ge nonnegative
+    have positive : 0 ≤ -value := by linarith
+    simp [relu, max_eq_right negative, max_eq_left positive]
+
+/-- The positive ReLU channel for label ℓ equals relu(dℓ - 2(1 - Iℓ)). -/
+theorem feedForwardB_hidden_inl [Fintype Counter] [Fintype Label]
+    (input : Vec (DimB Counter Label)) (label : Label) :
+    (feedForwardB (Counter := Counter) (Label := Label)).hidden input (.inl label) =
+      relu (dvalB label input - 2 * (1 - input (.label label))) := by
+  simp only [FeedForward.hidden, feedForwardB, matrixVectorProduct,
+    CoordinateB.sum_eq, ExtraB.sum_eq, dvalB, scoreMatrixB]
+  ring
+
+/-- The negative ReLU channel for label ℓ equals relu(-dℓ - 2(1 - Iℓ)). -/
+theorem feedForwardB_hidden_inr [Fintype Counter] [Fintype Label]
+    (input : Vec (DimB Counter Label)) (label : Label) :
+    (feedForwardB (Counter := Counter) (Label := Label)).hidden input (.inr label) =
+      relu (-dvalB label input - 2 * (1 - input (.label label))) := by
+  simp only [FeedForward.hidden, feedForwardB, matrixVectorProduct,
+    CoordinateB.sum_eq, ExtraB.sum_eq, dvalB, scoreMatrixB]
+  ring
+
+/-- The shared FFN creates a gated signed decision at the active label only. -/
+theorem feedForwardB_apply_shape [Fintype Counter] [Fintype Label]
+    (input : Vec (DimB Counter Label)) (active : Label)
+    (labelOneHot : ∀ label,
+      input (.label label) = if label = active then 1 else 0)
+    (bounded : ∀ label, |dvalB label input| ≤ 2) :
+    (feedForwardB (Counter := Counter) (Label := Label)).apply input =
+      fun coordinate =>
+        match coordinate with
+        | .gate label => if label = active then dvalB label input else 0
+        | _ => 0 := by
+  funext coordinate
+  cases coordinate with
+  | label label =>
+      simp [FeedForward.apply, feedForwardB, matrixVectorProduct,
+        CoordinateB.sum_eq, ExtraB.sum_eq]
+  | extra extra =>
+      simp [FeedForward.apply, feedForwardB, matrixVectorProduct,
+        CoordinateB.sum_eq, ExtraB.sum_eq]
+  | gate label =>
+      rw [FeedForward.apply]
+      have positive := feedForwardB_hidden_inl input label
+      have negative := feedForwardB_hidden_inr input label
+      rw [positive, negative]
+      have hiddenSum :
+          matrixVectorProduct
+            (feedForwardB (Counter := Counter) (Label := Label)).secondWeights
+            ((feedForwardB (Counter := Counter) (Label := Label)).hidden input) (.gate label) =
+          relu (dvalB label input - 2 * (1 - input (.label label))) -
+            relu (-dvalB label input - 2 * (1 - input (.label label))) := by
+        simp [feedForwardB, matrixVectorProduct, Finset.sum_sum_type]
+      rw [hiddenSum]
+      by_cases activeLabel : label = active
+      · subst label
+        simp [labelOneHot active]
+        exact relu_sub_relu_neg (dvalB active input)
+      · have inactive : input (.label label) = 0 := by
+          simp [labelOneHot, activeLabel]
+        rw [inactive]
+        have lower := (abs_le.mp (bounded label)).1
+        have upper := (abs_le.mp (bounded label)).2
+        have positiveArgument :
+            dvalB label input - 2 ≤ 0 := by linarith
+        have negativeArgument :
+            -dvalB label input - 2 ≤ 0 := by linarith
+        simp [relu_of_nonpos positiveArgument, relu_of_nonpos negativeArgument]
+
 /-- Route-B residual-stream FFN. -/
 def feedForwardB [DecidableEq Label] :
     FeedForward (DimB Counter Label) (Label ⊕ Label) where
