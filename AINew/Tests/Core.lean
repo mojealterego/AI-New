@@ -107,3 +107,21 @@ example :
     fun _ : Fin 1 => fun column : Fin 2 =>
       if column = 0 then 9 else 5 := by
   exact deltaWrite_oneHot_overwrite _ _ _
+
+
+/-- Additive attention updates the normalizer by exactly key dot query. -/
+example :
+    normalizer
+      (linearWrite (emptyMemory (Key := Fin 2) (Value := Fin 1))
+        (fun i => if i = 0 then (1 : ℚ) else 0)
+        (fun _ => 2))
+      (fun i => if i = 0 then (3 : ℚ) else 0) = 3 := by
+  norm_num [normalizer, linearWrite, emptyMemory, dotProduct, Fin.sum_univ_succ]
+
+/-- Delta-rule overwrite test covers the selected and unselected columns. -/
+example :
+    deltaWrite 1 1
+      (fun _ : Fin 1 => fun _ : Fin 2 => (5 : ℚ))
+      (oneHotKey (0 : Fin 2))
+      (fun _ : Fin 1 => (9 : ℚ)) 0 1 = 5 := by
+  norm_num [deltaWrite, oneHotKey, Fin.sum_univ_succ]
