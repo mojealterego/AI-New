@@ -1,3 +1,4 @@
+import AINew.Simulation.RouteAInvariant
 import AINew.Simulation.RouteA
 
 open AINew.Machine.Counter
@@ -145,3 +146,22 @@ example :
   rw [score_eq_nextToken]
   simp [nextToken, routeADoubleMachine, MachineToken.label,
     MachineToken.operation, Operation.apply, Function.update]
+
+
+open AINew.Simulation.RouteAInvariant
+
+/-- Route A has the same unbounded partial result as the counter-machine evaluator. -/
+example (input : Nat) :
+    Decoder.run (compile routeADoubleMachine 0)
+      (canonicalDecodingConvention routeADoubleMachine) .bos
+      (List.replicate input .input) =
+    AINew.Machine.Counter.runInput routeADoubleMachine 0 input := by
+  exact AINew.Simulation.RouteAInvariant.run_eq routeADoubleMachine 0 input
+
+/-- Route A halts exactly on the same inputs as its counter machine. -/
+example (input : Nat) :
+    (Decoder.run (compile routeADoubleMachine 0)
+      (canonicalDecodingConvention routeADoubleMachine) .bos
+      (List.replicate input .input)).Dom ↔
+    (AINew.Machine.Counter.runInput routeADoubleMachine 0 input).Dom := by
+  exact AINew.Simulation.RouteAInvariant.run_dom routeADoubleMachine 0 input
