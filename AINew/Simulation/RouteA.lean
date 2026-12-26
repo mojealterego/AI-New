@@ -133,6 +133,20 @@ theorem relu_zero_test (counter : Nat) :
     rw [relu_of_nonpos (by linarith)]
     simp [zero]
 
+/-- Reading a one-hot query returns the selected counter slot; a zero query returns zero. -/
+theorem readSelectedCounter [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label)
+    (label : Label) (state : Matrix Unit Counter) :
+    matrixVectorProduct state
+      (fun counter =>
+        if testedCounter machine label = some counter then 1 else 0) () =
+      match testedCounter machine label with
+      | none => 0
+      | some selected => state () selected := by
+  cases h : testedCounter machine label <;>
+    simp [matrixVectorProduct, h]
+
 /-- The ReLU zero-test feature is one exactly at the active label with a zero tested counter. -/
 def zeroFeature [DecidableEq Label] (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat) (candidate : Label) : ℚ :=
