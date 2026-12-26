@@ -339,7 +339,7 @@ theorem headReadout_testValue [Fintype Counter] [Fintype Label]
     (memoryRepresents : ∀ counter,
       memory.state () counter = (counters counter : ℚ))
     (token : MachineToken Counter Label)
-    (legal : Operation.Legal (token.operation inputCounter)) :
+    (legal : Operation.Legal (token.operation inputCounter) counters) :
     ((attentionHead machine inputCounter).readout
       ((attentionHead machine inputCounter).write memory
         (embedding machine inputCounter token))
