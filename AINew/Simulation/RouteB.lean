@@ -1217,6 +1217,19 @@ def residualFromMemoryB [DecidableEq Counter] [DecidableEq Label]
         | .readUp => readUpMemoryB machine memory token
         | .readDown => readDownMemoryB machine memory token
 
+/-- Every label coordinate in the attention residual is the token's one-hot label. -/
+theorem afterAttentionB_labelOneHot [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit) (token : MachineToken Counter Label) :
+    ∀ label,
+      afterAttentionB machine inputCounter memory token (.label label) =
+        if label = token.label machine.start then 1 else 0 := by
+  intro label
+  rw [afterAttentionB_label]
+  by_cases same : token.label machine.start = label
+  · simp [same]
+  · simp [same]
+
 /-- The attention residual retains the current token's one-hot label. -/
 theorem afterAttentionB_label [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter)
