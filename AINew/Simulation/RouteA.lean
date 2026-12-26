@@ -369,6 +369,35 @@ theorem headReadout_testValue [Fintype Counter] [Fintype Label]
   | none => simp [testValue, h]
   | some selected => simp [testValue, h]
 
+/-! ## Output projections and the Route-A feed-forward gadget -/
+
+/-- The output projection places a head's scalar readout only in the readout coordinate. -/
+theorem projectedRead_shape [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : Memory Counter Unit) (input : Vec (Coordinate Counter Label)) :
+    (attentionHead machine inputCounter).projectedRead memory input =
+      fun coordinate =>
+        if coordinate = .readout then
+          (attentionHead machine inputCounter).readout memory input ()
+        else 0 := by
+  funext coordinate
+  simp [AttentionHead.projectedRead, attentionHead, matrixVectorProduct]
+
+/-- The Route-A feed-forward network writes the ReLU zero-test features and no other values. -/
+theorem feedForward_apply_shape [Fintype Counter] [Fintype Label]
+    [DecidableEq Label]
+    (input : Vec (Coordinate Counter Label)) :
+    (feedForward (Counter := Counter) (Label := Label)).apply input =
+      fun coordinate =>
+        match coordinate with
+        | .zeroTest label => relu (input (.label label) - input .readout)
+        | _ => 0 := by
+  funext coordinate
+  cases coordinate <;>
+    simp [FeedForward.apply, FeedForward.hidden, feedForward,
+      matrixVectorProduct, Coordinate.sum_eq]
+
 /-- The Route-A FFN computes ReLU(label-indicator minus attention readout). -/
 def feedForward [DecidableEq Label] :
     FeedForward (Coordinate Counter Label) Label where
