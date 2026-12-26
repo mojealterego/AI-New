@@ -124,13 +124,28 @@ def testValue (machine : CounterMachine Counter Label)
   | none => 0
 
 /-- The ReLU zero-test feature is one exactly at the active label with a zero tested counter. -/
-def zeroFeature (machine : CounterMachine Counter Label)
+def zeroFeature [DecidableEq Label] (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat) (candidate : Label) : ℚ :=
-  relu ((if candidate = label then (1 : ℚ) else 0) -
-    (testValue machine label counters : ℚ))
+  if candidate = label ∧ testValue machine label counters = 0 then 1 else 0
+
+/-- The abstract zero-test feature is exactly the ReLU gadget used by the FFN. -/
+theorem zeroFeature_eq_relu [DecidableEq Label]
+    (machine : CounterMachine Counter Label)
+    (label : Label) (counters : Counter → Nat) (candidate : Label) :
+    zeroFeature machine label counters candidate =
+      relu ((if candidate = label then (1 : ℚ) else 0) -
+        (testValue machine label counters : ℚ)) := by
+  by_cases current : candidate = label
+  · subst candidate
+    simp [zeroFeature, relu_zero_test]
+  · have nonpositive :
+        (0 : ℚ) - (testValue machine label counters : ℚ) ≤ 0 := by
+      exact sub_nonpos.mpr (Nat.cast_nonneg _)
+    simp [zeroFeature, current, relu_of_nonpos nonpositive]
 
 /-- The exact Route-A logit formula: positive branch plus the signed zero-branch correction. -/
-def score (machine : CounterMachine Counter Label)
+def score [Fintype Label] [DecidableEq Label]
+    (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat)
     (candidate : MachineToken Counter Label) : ℚ :=
   (if positiveBranchToken machine label = some candidate then 1 else 0) +
@@ -144,7 +159,7 @@ def StrictWinner {Token : Type u} (scores : Token → ℚ) (winner : Token) : Pr
   ∀ candidate, candidate ≠ winner → scores candidate < scores winner
 
 /-- The Route-A score is exactly one for the machine's next token and zero for every other token. -/
-theorem score_eq_nextToken [Fintype Label]
+theorem score_eq_nextToken [Fintype Label] [DecidableEq Label]
     (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat)
     (candidate : MachineToken Counter Label) :
@@ -170,7 +185,7 @@ theorem score_eq_nextToken [Fintype Label]
         positiveBranchToken, nextToken, instruction]
 
 /-- Every non-halting Route-A configuration has a strict greedy winner. -/
-theorem score_strictWinner [Fintype Label]
+theorem score_strictWinner [Fintype Label] [DecidableEq Label]
     (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat)
     {winner : MachineToken Counter Label}
@@ -182,7 +197,8 @@ theorem score_strictWinner [Fintype Label]
   simp [next, different]
 
 /-- Embed a token as its label indicator, one-hot key and signed value. -/
-def embedding (machine : CounterMachine Counter Label) (inputCounter : Counter)
+def embedding [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
     (token : MachineToken Counter Label) :
     Vec (Coordinate Counter Label) :=
   fun coordinate =>
@@ -235,7 +251,8 @@ def feedForward [DecidableEq Label] :
   secondBias := fun _ => 0
 
 /-- The logit unembedding adds the positive move and the zero-test correction. -/
-def unembedding (machine : CounterMachine Counter Label) :
+def unembedding [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) :
     Matrix (MachineToken Counter Label) (Coordinate Counter Label) :=
   fun token coordinate =>
     match coordinate with
@@ -274,9 +291,9 @@ theorem relu_zero_test (counter : Nat) :
     relu (1 - (counter : ℚ)) = if counter = 0 then 1 else 0 := by
   by_cases zero : counter = 0
   · simp [zero, relu]
-  · have positive : 1 ≤ counter := Nat.one_le_iff_ne_zero.mpr zero
-    have nonpositive : (1 : ℚ) - (counter : ℚ) ≤ 0 := by
-      exact_mod_cast (Nat.sub_nonpos_of_le positive)
-    simp [relu, zero, max_eq_right nonpositive]
+  · have positive : (1 : ℚ) ≤ (counter : ℚ) := by
+      exact_mod_cast (Nat.one_le_iff_ne_zero.mpr zero)
+    rw [relu_of_nonpos (by linarith)]
+    simp [zero]
 
 end AINew.Simulation.RouteA
