@@ -1494,4 +1494,63 @@ theorem compileB_logits_strictWinner [Fintype Counter] [Fintype Label]
       exact Operation.counts (token.operation inputCounter) invariant.1 legal selected)
     next
 
+/-! ## Current-state logit and feed correspondence -/
+
+/-- The canonical Route-B residual's unembedding is exactly the score
+computed from the counters represented by the two memories. -/
+theorem residualFromMemoryB_unembedding_score [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (candidate : MachineToken Counter Label) :
+    matrixVectorProduct (unembeddingB machine)
+      (residualFromMemoryB machine inputCounter memory token) candidate =
+      scoreB machine (token.label machine.start) increments decrements candidate := by
+  rw [CoordinateB.sum_eq]
+  simp [matrixVectorProduct, unembeddingB, residualFromMemoryB,
+    successorCoefficient, signCoefficient, scoreB]
+  rw [decisionFromMemoryB_eq machine memory increments decrements
+    counters invariant token]
+  ring
+
+/-- The current Route-B transformer logits are the score of its current recurrent memory. -/
+theorem compileB_current_logits [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label) :
+    (compileB machine inputCounter).logits
+      (memory, residualFromMemoryB machine inputCounter memory token) =
+      scoreB machine (token.label machine.start) increments decrements := by
+  funext candidate
+  change matrixVectorProduct (unembeddingB machine)
+    (residualFromMemoryB machine inputCounter memory token) candidate = _
+  exact residualFromMemoryB_unembedding_score machine inputCounter memory
+    increments decrements counters invariant token candidate
+
+/-- Feeding one legal token is exactly a memory update plus its canonical Route-B residual. -/
+theorem compileB_feed_represents [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit) (previous : Vec (DimB Counter Label))
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter) counters) :
+    (compileB machine inputCounter).feed (memory, previous) token =
+      (updatedMemoryB machine inputCounter memory token,
+        residualFromMemoryB machine inputCounter
+          (updatedMemoryB machine inputCounter memory token) token) := by
+  change (layerB machine inputCounter).forward memory
+    (embeddingB machine inputCounter token) = _
+  rw [layerB_forward_eq]
+  congr 1
+  exact residualB_eq_residualFromMemoryB machine inputCounter memory
+    increments decrements counters invariant token legal
+
 end AINew.Simulation.RouteB
