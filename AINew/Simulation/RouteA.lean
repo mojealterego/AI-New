@@ -307,6 +307,68 @@ theorem queryProjection [Fintype Counter] [Fintype Label]
   simp [matrixVectorProduct, embedding]
 
 
+/-! ## Memory-state simulation for a single Route-A write -/
+
+/-- One vanilla head write updates each RAM slot by the signed token operation. -/
+theorem headWrite_state [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : Memory Counter Unit) (counters : Counter → Nat)
+    (memoryRepresents : ∀ counter,
+      memory.state () counter = (counters counter : ℚ))
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter) counters)
+    (selected : Counter) :
+    ((attentionHead machine inputCounter).write memory
+      (embedding machine inputCounter token)).state () selected =
+      (Operation.apply (token.operation inputCounter) counters selected : ℚ) := by
+  change
+    (linearWrite memory
+      (matrixVectorProduct (attentionHead machine inputCounter).keyWeights
+        (embedding machine inputCounter token))
+      (matrixVectorProduct (attentionHead machine inputCounter).valueWeights
+        (embedding machine inputCounter token))).state () selected = _
+  rw [linearWrite_state, keyProjection, valueProjection, memoryRepresents selected]
+  exact (Operation.apply_cast (token.operation inputCounter) counters legal selected).symm
+
+/-- After a legal write, the vanilla attention readout equals the tested machine counter. -/
+theorem headReadout_testValue [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : Memory Counter Unit) (counters : Counter → Nat)
+    (memoryRepresents : ∀ counter,
+      memory.state () counter = (counters counter : ℚ))
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter)) :
+    ((attentionHead machine inputCounter).readout
+      ((attentionHead machine inputCounter).write memory
+        (embedding machine inputCounter token))
+      (embedding machine inputCounter token)) () =
+      (testValue machine (token.label machine.start)
+        (Operation.apply (token.operation inputCounter) counters) : ℚ) := by
+  have memoryAfter : ∀ counter,
+      ((attentionHead machine inputCounter).write memory
+        (embedding machine inputCounter token)).state () counter =
+        (Operation.apply (token.operation inputCounter) counters counter : ℚ) := by
+    intro counter
+    exact headWrite_state machine inputCounter memory counters
+      memoryRepresents token legal counter
+  change matrixVectorProduct
+      ((attentionHead machine inputCounter).write memory
+        (embedding machine inputCounter token)).state
+      (matrixVectorProduct (attentionHead machine inputCounter).queryWeights
+        (embedding machine inputCounter token)) () = _
+  rw [queryProjection]
+  have selectedRead := readSelectedCounter machine
+    (token.label machine.start)
+    ((attentionHead machine inputCounter).write memory
+      (embedding machine inputCounter token)).state
+  rw [selectedRead]
+  simp only [memoryAfter]
+  cases h : testedCounter machine (token.label machine.start) with
+  | none => simp [testValue, h]
+  | some selected => simp [testValue, h]
+
 /-- The Route-A FFN computes ReLU(label-indicator minus attention readout). -/
 def feedForward [DecidableEq Label] :
     FeedForward (Coordinate Counter Label) Label where
