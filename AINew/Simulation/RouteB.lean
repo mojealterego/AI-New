@@ -1,0 +1,420 @@
+import AINew.Simulation.RouteA
+import AINew.Simulation.Interface
+
+/-!
+# Route B: two delta-rule heads
+
+Route B uses an up head and a down head. Each head writes constant value 1
+with strength beta = 1/2 and decay alpha = 1. Its slot stores
+1 - 2^(-numberOfWrites), rather than the natural counter itself.
+
+For a tested counter with a increments and b decrements, the machine counter
+is c = a - b and the decision value is
+
+  d = 3/2 * up - down - 1/2
+    = 2^(-b) - 3/2 * 2^(-a).
+
+The sign is negative exactly when c = 0 and positive when c > 0. The sign
+magnitude can be exponentially small, so the shared scoring FFN must preserve
+the sign without relying on a fixed positive margin.
+-/
+
+namespace AINew.Simulation.RouteB
+
+open AINew.Machine.Counter
+open AINew.Machine.Tokens
+open AINew.Model.LinearAttention
+open AINew.Model.Nonlinear
+open AINew.Model.Transformer
+open AINew.Model.Decoder
+open AINew.Simulation.RouteA
+
+universe u
+
+variable {Counter Label : Type u}
+
+/-! ## Route-specific coordinates -/
+
+/-- Extra memory and readout coordinates used by the two delta heads. -/
+inductive ExtraB (Counter : Type u) where
+  | one
+  | incReg (counter : Counter)
+  | decReg (counter : Counter)
+  | readUp
+  | readDown
+  deriving DecidableEq, Repr
+
+namespace ExtraB
+
+/-- Finite sum representation of the extra Route-B coordinates. -/
+def equivSum (Counter : Type u) :
+    ExtraB Counter ≃ Unit ⊕ Counter ⊕ Counter ⊕ Unit ⊕ Unit where
+  toFun
+    | .one => .inl ()
+    | .incReg counter => .inr (.inl counter)
+    | .decReg counter => .inr (.inr (.inl counter))
+    | .readUp => .inr (.inr (.inr (.inl ())))
+    | .readDown => .inr (.inr (.inr (.inr ())))
+  invFun
+    | .inl _ => .one
+    | .inr (.inl counter) => .incReg counter
+    | .inr (.inr (.inl counter)) => .decReg counter
+    | .inr (.inr (.inr (.inl _))) => .readUp
+    | .inr (.inr (.inr (.inr _))) => .readDown
+  left_inv := by
+    intro extra
+    cases extra <;> rfl
+  right_inv := by
+    intro value
+    cases value with
+    | inl unit => cases unit; rfl
+    | inr value =>
+      cases value with
+      | inl counter => rfl
+      | inr value =>
+        cases value with
+        | inl counter => rfl
+        | inr value =>
+          cases value with
+          | inl unit => cases unit; rfl
+          | inr unit => cases unit; rfl
+
+instance [Fintype Counter] : Fintype (ExtraB Counter) :=
+  Fintype.ofEquiv _ (equivSum Counter).symm
+
+/-- Decompose a finite sum over all extra Route-B coordinates. -/
+theorem sum_eq [Fintype Counter] (f : ExtraB Counter → ℚ) :
+    (∑ extra : ExtraB Counter, f extra) =
+      f .one + (∑ counter : Counter, f (.incReg counter)) +
+        (∑ counter : Counter, f (.decReg counter)) + f .readUp + f .readDown := by
+  rw [← (equivSum Counter).symm.sum_comp f]
+  simp only [Fintype.sum_sum_type, equivSum, Equiv.coe_fn_symm_mk,
+    Finset.univ_unique, Finset.sum_singleton]
+  ring
+
+end ExtraB
+
+/-- Residual coordinates for Route B: active label, gated decision and route-specific extras. -/
+inductive CoordinateB (Counter Label : Type u) where
+  | label (label : Label)
+  | gate (label : Label)
+  | extra (extra : ExtraB Counter)
+  deriving DecidableEq, Repr
+
+namespace CoordinateB
+
+/-- Finite sum representation of Route-B residual coordinates. -/
+def equivSum (Counter Label : Type u) :
+    CoordinateB Counter Label ≃ Label ⊕ Label ⊕ ExtraB Counter where
+  toFun
+    | .label label => .inl label
+    | .gate label => .inr (.inl label)
+    | .extra extra => .inr (.inr extra)
+  invFun
+    | .inl label => .label label
+    | .inr (.inl label) => .gate label
+    | .inr (.inr extra) => .extra extra
+  left_inv := by
+    intro coordinate
+    cases coordinate <;> rfl
+  right_inv := by
+    intro value
+    cases value with
+    | inl label => rfl
+    | inr value =>
+      cases value with
+      | inl label => rfl
+      | inr extra => rfl
+
+instance [Fintype Counter] [Fintype Label] :
+    Fintype (CoordinateB Counter Label) :=
+  Fintype.ofEquiv _ (equivSum Counter Label).symm
+
+/-- Decompose a finite sum over Route-B residual coordinates. -/
+theorem sum_eq [Fintype Counter] [Fintype Label]
+    (f : CoordinateB Counter Label → ℚ) :
+    (∑ coordinate : CoordinateB Counter Label, f coordinate) =
+      (∑ label : Label, f (.label label)) +
+        (∑ label : Label, f (.gate label)) +
+        (∑ extra : ExtraB Counter, f (.extra extra)) := by
+  rw [← (equivSum Counter Label).symm.sum_comp f]
+  simp only [Fintype.sum_sum_type, equivSum, Equiv.coe_fn_symm_mk]
+  ring
+
+end CoordinateB
+
+abbrev DimB (Counter Label : Type u) := CoordinateB Counter Label
+
+/-! ## Increment/decrement bookkeeping -/
+
+namespace Operation
+
+/-- One-hot key for the up head. -/
+def incKey [DecidableEq Counter] (operation : Operation Counter) : Counter → ℚ :=
+  fun counter =>
+    match operation with
+    | .increment selected => if selected = counter then 1 else 0
+    | _ => 0
+
+/-- One-hot key for the down head. -/
+def decKey [DecidableEq Counter] (operation : Operation Counter) : Counter → ℚ :=
+  fun counter =>
+    match operation with
+    | .decrement selected => if selected = counter then 1 else 0
+    | _ => 0
+
+/-- Number of increments of a selected counter performed by one operation. -/
+def incCount (operation : Operation Counter) (counter : Counter) : Nat :=
+  match operation with
+  | .increment selected => if selected = counter then 1 else 0
+  | _ => 0
+
+/-- Number of decrements of a selected counter performed by one operation. -/
+def decCount (operation : Operation Counter) (counter : Counter) : Nat :=
+  match operation with
+  | .decrement selected => if selected = counter then 1 else 0
+  | _ => 0
+
+/-- The equation a = c + b is preserved by every legal machine operation. -/
+theorem counts [DecidableEq Counter]
+    (operation : Operation Counter)
+    {increments decrements counters : Counter → Nat}
+    (invariant : ∀ counter, increments counter = counters counter + decrements counter)
+    (legal : Legal operation counters)
+    (counter : Counter) :
+    increments counter + incCount operation counter =
+      apply operation counters counter + (decrements counter + decCount operation counter) := by
+  cases operation with
+  | noop =>
+      simpa [incCount, decCount, apply] using invariant counter
+  | emit =>
+      simpa [incCount, decCount, apply] using invariant counter
+  | increment selected =>
+      by_cases same : selected = counter
+      · subst counter
+        have h := invariant selected
+        simp [incCount, decCount, apply, Function.update] at *
+        omega
+      · have h := invariant counter
+        simp [incCount, decCount, apply,
+          Function.update_of_ne (Ne.symm same), same] at *
+        omega
+  | decrement selected =>
+      by_cases same : selected = counter
+      · subst counter
+        have positive : 0 < counters selected := legal
+        have h := invariant selected
+        simp [incCount, decCount, apply, Function.update] at *
+        omega
+      · have h := invariant counter
+        simp [incCount, decCount, apply,
+          Function.update_of_ne (Ne.symm same), same] at *
+        omega
+
+end Operation
+
+/-! ## Exponential decision arithmetic -/
+
+/-- Decision value computed from the up/down memory slots. -/
+def decisionValue (increments decrements : Nat) : ℚ :=
+  3 / 2 * (1 - (1 / 2 : ℚ) ^ increments) -
+    (1 - (1 / 2 : ℚ) ^ decrements) - 1 / 2
+
+/-- The Route-B decision value is bounded and has the sign of a nonzero counter. -/
+theorem decisionValue_bounds (increments decrements counter : Nat)
+    (invariant : increments = counter + decrements) :
+    |decisionValue increments decrements| ≤ 2 ∧
+      (counter = 0 → decisionValue increments decrements < 0) ∧
+      (counter ≠ 0 → 0 < decisionValue increments decrements) := by
+  subst invariant
+  have hp : (0 : ℚ) < (1 / 2 : ℚ) ^ decrements := by positivity
+  have hp1 : (1 / 2 : ℚ) ^ decrements ≤ 1 := by
+    exact pow_le_one₀ (by norm_num) (by norm_num)
+  have hq : (0 : ℚ) < (1 / 2 : ℚ) ^ counter := by positivity
+  have hq1 : (1 / 2 : ℚ) ^ counter ≤ 1 := by
+    exact pow_le_one₀ (by norm_num) (by norm_num)
+  have expanded :
+      decisionValue (counter + decrements) decrements =
+        (1 / 2 : ℚ) ^ decrements -
+          3 / 2 * ((1 / 2 : ℚ) ^ counter * (1 / 2 : ℚ) ^ decrements) := by
+    simp [decisionValue, pow_add]
+    ring
+  have productPositive :
+      (0 : ℚ) < (1 / 2 : ℚ) ^ counter * (1 / 2 : ℚ) ^ decrements :=
+    mul_pos hq hp
+  have productBound :
+      (1 / 2 : ℚ) ^ counter * (1 / 2 : ℚ) ^ decrements ≤
+        (1 / 2 : ℚ) ^ decrements :=
+    mul_le_of_le_one_left hp.le hq1
+  rw [expanded]
+  refine ⟨abs_le.mpr ⟨by linarith, by linarith⟩, ?_, ?_⟩
+  · intro zero
+    subst counter
+    simp
+    linarith
+  · intro nonzero
+    have positiveCounter : 1 ≤ counter :=
+      Nat.one_le_iff_ne_zero.mpr nonzero
+    have halfPower : (1 / 2 : ℚ) ^ counter ≤ 1 / 2 := by
+      calc
+        (1 / 2 : ℚ) ^ counter ≤ (1 / 2 : ℚ) ^ 1 :=
+          pow_le_pow_of_le_one (by norm_num) (by norm_num) positiveCounter
+        _ = 1 / 2 := by norm_num
+    have productHalf :
+        (1 / 2 : ℚ) ^ counter * (1 / 2 : ℚ) ^ decrements ≤
+          1 / 2 * (1 / 2 : ℚ) ^ decrements :=
+      mul_le_mul_of_nonneg_right halfPower hp.le
+    linarith
+
+/-! ## Token embedding -/
+
+/-- The one-hot key written by the up head. -/
+def embeddingUpKey [DecidableEq Counter] (operation : Operation Counter)
+    (counter : Counter) : ℚ :=
+  Operation.incKey operation counter
+
+/-- The one-hot key written by the down head. -/
+def embeddingDownKey [DecidableEq Counter] (operation : Operation Counter)
+    (counter : Counter) : ℚ :=
+  Operation.decKey operation counter
+
+/-- Route-B token embedding. Both heads see constant value 1 in the one coordinate. -/
+def embeddingB [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) : Vec (DimB Counter Label) :=
+  fun coordinate =>
+    match coordinate with
+    | .label label =>
+        if token.label machine.start = label then 1 else 0
+    | .gate _ => 0
+    | .extra extra =>
+        match extra with
+        | .one => 1
+        | .incReg counter => embeddingUpKey (token.operation inputCounter) counter
+        | .decReg counter => embeddingDownKey (token.operation inputCounter) counter
+        | .readUp => 0
+        | .readDown => 0
+
+/-! ## The two delta-rule heads -/
+
+def headUp [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    AttentionHead (DimB Counter Label) Counter Unit where
+  queryWeights := fun counter coordinate =>
+    match coordinate with
+    | .label label => if testedCounter machine label = some counter then 1 else 0
+    | _ => 0
+  keyWeights := fun counter coordinate =>
+    match coordinate with
+    | .extra (.incReg selected) => if selected = counter then 1 else 0
+    | _ => 0
+  valueWeights := fun _ coordinate =>
+    match coordinate with
+    | .extra .one => 1
+    | _ => 0
+  outputWeights := fun coordinate _ =>
+    match coordinate with
+    | .extra .readUp => 1
+    | _ => 0
+  mode := .deltaRule
+  decayGate := Gate.constant 1
+  writeGate :=
+    { weights := fun coordinate =>
+        match coordinate with
+        | .extra (.incReg _) => 1 / 2
+        | _ => 0
+      bias := 0 }
+
+def headDown [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    AttentionHead (DimB Counter Label) Counter Unit where
+  queryWeights := fun counter coordinate =>
+    match coordinate with
+    | .label label => if testedCounter machine label = some counter then 1 else 0
+    | _ => 0
+  keyWeights := fun counter coordinate =>
+    match coordinate with
+    | .extra (.decReg selected) => if selected = counter then 1 else 0
+    | _ => 0
+  valueWeights := fun _ coordinate =>
+    match coordinate with
+    | .extra .one => 1
+    | _ => 0
+  outputWeights := fun coordinate _ =>
+    match coordinate with
+    | .extra .readDown => 1
+    | _ => 0
+  mode := .deltaRule
+  decayGate := Gate.constant 1
+  writeGate :=
+    { weights := fun coordinate =>
+        match coordinate with
+        | .extra (.decReg _) => 1 / 2
+        | _ => 0
+      bias := 0 }
+
+/-- Shared affine score 3/2 * up - down - 1/2. -/
+def scoreMatrixB : Matrix Label (ExtraB Counter) ℚ :=
+  fun _ extra =>
+    match extra with
+    | .readUp => 3 / 2
+    | .readDown => -1
+    | _ => 0
+
+def scoreBiasB : Label → ℚ := fun _ => -1 / 2
+
+/-- Unembedding coefficient for a successor of the current label. -/
+def successorCoefficient (machine : CounterMachine Counter Label)
+    (label : Label) (candidate : MachineToken Counter Label) : ℚ :=
+  if zeroBranchToken machine label = some candidate ∨
+      positiveBranchToken machine label = some candidate then 1 else 0
+
+/-- Sign coefficient: positive branch gets +1, zero branch gets -1. -/
+def signCoefficient (machine : CounterMachine Counter Label)
+    (label : Label) (candidate : MachineToken Counter Label) : ℚ :=
+  (if positiveBranchToken machine label = some candidate then 1 else 0) -
+    (if zeroBranchToken machine label = some candidate then 1 else 0)
+
+/-- Route-B residual-stream FFN. -/
+def feedForwardB [DecidableEq Label] :
+    FeedForward (DimB Counter Label) (Label ⊕ Label) where
+  firstWeights := fun hidden coordinate =>
+    match hidden, coordinate with
+    | .inl label, .label selected => if selected = label then 2 else 0
+    | .inl label, .extra extra => scoreMatrixB label extra
+    | .inr label, .label selected => if selected = label then 2 else 0
+    | .inr label, .extra extra => -scoreMatrixB label extra
+    | _, _ => 0
+  firstBias := fun hidden =>
+    match hidden with
+    | .inl _ => -5 / 2
+    | .inr _ => -3 / 2
+  secondWeights := fun coordinate hidden =>
+    match coordinate, hidden with
+    | .gate label, .inl selected => if selected = label then 1 else 0
+    | .gate label, .inr selected => if selected = label then -1 else 0
+    | _, _ => 0
+  secondBias := fun _ => 0
+
+/-- Route-B unembedding combines successor labels with the gated signed decision. -/
+def unembeddingB (machine : CounterMachine Counter Label) :
+    Matrix (MachineToken Counter Label) (DimB Counter Label) :=
+  fun candidate coordinate =>
+    match coordinate with
+    | .label label => successorCoefficient machine label candidate
+    | .gate label => signCoefficient machine label candidate
+    | .extra _ => 0
+
+/-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
+def compileB [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    Transformer (MachineToken Counter Label)
+      (DimB Counter Label) Bool Counter Unit (Label ⊕ Label) where
+  embedding := embeddingB machine inputCounter
+  layer :=
+    { heads := fun selected =>
+        if selected then headUp machine inputCounter else headDown machine inputCounter
+      feedForward := feedForwardB }
+  unembedding := unembeddingB machine
+
+end AINew.Simulation.RouteB
