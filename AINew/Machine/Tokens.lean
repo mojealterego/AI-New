@@ -172,12 +172,14 @@ instance [Fintype Counter] [Fintype Label] :
   Fintype.ofEquiv _ (equivSum Counter Label).symm
 
 /-- A fixed finite token order used by deterministic greedy decoding. -/
-def allTokens [Fintype Counter] [Fintype Label] :
+def allTokens [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label] :
     List (MachineToken Counter Label) :=
   Finset.univ.toList
 
 /-- Every machine token occurs in the canonical finite token order. -/
 theorem mem_allTokens [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
     (token : MachineToken Counter Label) :
     token ∈ allTokens (Counter := Counter) (Label := Label) := by
   simp [allTokens]
