@@ -1,0 +1,214 @@
+# Roadmap AI-New
+
+Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS.
+
+## Gate 0 — Source and reproducibility baseline
+
+Status: IN PROGRESS
+
+Zakres:
+- [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
+- [x] zidentyfikować źródłową formalizację wskazaną przy pracy;
+- [x] ustalić wersje Lean 4.33.0 i Mathlib 4.33.0;
+- [x] potwierdzić, że referencyjny commit 5927054 odpowiada autorowi Shaotong Sun;
+- [x] wykryć brak pliku LICENSE w repozytorium referencyjnym;
+- [x] utworzyć oryginalną bazę AI-New bez kopiowania nieobjętego licencją kodu;
+- [ ] uruchomić czysty build na przypiętym toolchainie;
+- [ ] zapisać pełny raport reprodukowalności.
+
+Kryterium zamknięcia: clean build i testy na Lean 4.33.0/Mathlib 4.33.0 oraz artefakt z wersjami, komendami i wynikami.
+
+## Gate 1 — Exact mathematical core
+
+Status: IN PROGRESS
+
+Zakres:
+- [x] typy Vec, Matrix nad ℚ;
+- [x] iloczyn skalarny, macierz-wektor i iloczyn zewnętrzny;
+- [x] struktura pamięci (S, z);
+- [x] additive write i odczyt vanilla/normalized;
+- [x] delta-rule update;
+- [ ] dowód tożsamości postaci równoległej i rekurencyjnej;
+- [ ] dowód overwrite dla one-hot key w delta-rule;
+- [ ] testy własności dla wymiarów 1–8 i wygenerowanych danych;
+- [ ] porównanie niezależnego ewaluatora z definicją matematyczną.
+
+Kryterium zamknięcia: wszystkie definicje i lemmy kompilują się; testy własnościowe pokrywają przypadki graniczne i odrzucają błędne mutacje wzorów.
+
+## Gate 2 — Counter machine semantics
+
+Status: IN PROGRESS
+
+Zakres:
+- [x] instrukcje increment, zero/decrement, emit, halt;
+- [x] konfiguracja i deterministyczny krok;
+- [x] inicjalizacja input counter;
+- [x] evaluator z ograniczeniem paliwa;
+- [ ] formalna relacja kroków i twierdzenia deterministyczności;
+- [ ] maszyny przykładowe: identity, double, dodawanie;
+- [ ] testy przypadków z zerem, wieloma licznikami, natychmiastowym stopem i wyczerpaniem paliwa.
+
+Kryterium zamknięcia: semantyka i własności przechodzą build; testy nie mylą wyczerpania paliwa z dowodem diverging.
+
+## Gate 3 — Transformer and decoder formalization
+
+Status: PLANNED
+
+Zakres:
+- [ ] token vocabulary i embedding;
+- [ ] vanilla/normalized/delta heads jako typy rozłączne;
+- [ ] residual stream, FFN ReLU i unembedding;
+- [ ] zapis wszystkich headów przed odczytem;
+- [ ] rekurencyjny model token-po-tokenie;
+- [ ] greedy argmax z jawnie ustalonym tie-break;
+- [ ] stop/output i partial result;
+- [ ] theorem: poprzedni residual vector nie jest ukrytym kanałem pamięci.
+
+Kryterium zamknięcia: pełny forward pass i dekoder mają formalne definicje oraz niezależne testy zgodności.
+
+## Gate 4 — Route A: vanilla linear attention
+
+Status: PLANNED
+
+Zakres:
+- [ ] reprezentacja liczników w kolumnach stanu;
+- [ ] kompilator etykiet/instrukcji;
+- [ ] ReLU gadget do testu zera;
+- [ ] ścisły zwycięski logit;
+- [ ] lokalne lemmy initialize/feed/decide/stop/output;
+- [ ] twierdzenie symulacji.
+
+Kryterium zamknięcia: jeden token na jeden krok dowolnej zadanej maszyny licznikowej, dowiedziony w Lean.
+
+## Gate 5 — Shared simulation theorem
+
+Status: PLANNED
+
+Zakres:
+- [ ] abstrakcja relacji reprezentacji;
+- [ ] dowód zgodności przejść przez StateTransition.Respects;
+- [ ] równoważność halting/stopping;
+- [ ] równość liczby emitowanych tokenów i output maszyny;
+- [ ] testy przykładowych sekwencji tokenów.
+
+Kryterium zamknięcia: wspólny theorem używany przez wszystkie trzy trasy.
+
+## Gate 6 — Route B: delta rule
+
+Status: PLANNED
+
+Zakres:
+- [ ] dwa heady: up/down;
+- [ ] proof slots 1 - 2^-a oraz 1 - 2^-b;
+- [ ] proof dodatniego/ujemnego znaku decyzji;
+- [ ] proof dolnego ograniczenia luki decyzyjnej;
+- [ ] test brzegowy liczników zero i dużych wartości;
+- [ ] jawny warunek decay gate α = 1.
+
+Kryterium zamknięcia: formalny proof dla delta rule bez pozornego rozszerzania na sigmoidowe α < 1.
+
+## Gate 7 — Route C: normalized linear attention
+
+Status: PLANNED
+
+Zakres:
+- [ ] constant key/query;
+- [ ] BOS flag i licznik liczby tokenów;
+- [ ] dodatniość normalizatora;
+- [ ] reprezentacja c_r/t i 1/t;
+- [ ] proof znaku decyzji przez próg 1/2;
+- [ ] testy normalizatora i przypadków granicznych.
+
+Kryterium zamknięcia: formalny proof Route C oraz dowód niezerowego dodatniego mianownika.
+
+## Gate 8 — Minsky universality bridge
+
+Status: PLANNED
+
+Zakres:
+- [ ] język strukturalnych programów licznikowych;
+- [ ] semantyka big-step zachowująca divergence;
+- [ ] kompilacja Nat.Partrec' (zero, successor, projekcje, composition, primitive recursion, μ-search);
+- [ ] kompilacja programu strukturalnego do płaskiej maszyny;
+- [ ] dowód poprawności w obu kierunkach;
+- [ ] output loop unary;
+- [ ] testy dla identity, double i funkcji częściowej.
+
+Kryterium zamknięcia: unconditional theorem Minsky'ego w Lean, bez sorry.
+
+## Gate 9 — Main theorems
+
+Status: PLANNED
+
+Zakres:
+- [ ] theorem Turing-completeness vanilla;
+- [ ] theorem Turing-completeness delta;
+- [ ] theorem Turing-completeness normalized;
+- [ ] universal partial recursive function;
+- [ ] undecidable halting dla każdego wariantu;
+- [ ] statements oddzielone od proof construction.
+
+Kryterium zamknięcia: wszystkie twierdzenia przechodzą kernel Lean i zgadzają się z challenge file.
+
+## Gate 10 — Independent proof audit
+
+Status: PLANNED
+
+Zakres:
+- [ ] Mathlib-only challenge;
+- [ ] comparator typów twierdzeń i identyczności definicji;
+- [ ] axiom audit wszystkich deklaracji;
+- [ ] wykluczenie sorry, axiom, opaque, unsafe, partial w proof-critical scope;
+- [ ] kernel replay w świeżym środowisku;
+- [ ] mutation tests dla semantyki, head types i tez;
+- [ ] raport trusted base oraz jawne ograniczenia audytu.
+
+Kryterium zamknięcia: komplet audytu i dowód, że kontroler odrzuca zmienione twierdzenia.
+
+## Gate 11 — Finite-precision runtime
+
+Status: PLANNED — oddzielny kontrakt
+
+Zakres:
+- [ ] implementacja niezależnego runtime na liczbach wymiernych/float;
+- [ ] symulator zaokrągleń FP16/BF16/FP32;
+- [ ] pomiar błędu i marginów logitów;
+- [ ] testy driftu, overflow, underflow, NaN/Inf i anulowania;
+- [ ] testy losowych sekwencji i długich przebiegów;
+- [ ] porównanie tras A/B/C;
+- [ ] raport bit-budget i failure boundary.
+
+Kryterium zamknięcia: powtarzalny raport eksperymentalny. Runtime nie otrzymuje etykiety Turing-complete na mocy modelu exact-ℚ.
+
+## Gate 12 — Practical architecture adapters
+
+Status: PLANNED — badania i rozszerzenia
+
+Zakres:
+- [ ] osobna analiza RMSNorm i output normalization;
+- [ ] osobna analiza SwiGLU/SiLU;
+- [ ] osobna analiza sigmoidowych bramek i decay;
+- [ ] integracje Qwen/Kimi/DeltaNet jako adaptery;
+- [ ] testy kontraktów i niezmienników;
+- [ ] jawny status każdego gap: proved / experimentally supported / unsupported.
+
+Kryterium zamknięcia: żadne rozszerzenie nie dziedziczy twierdzenia formalnego bez dowodu adaptacji.
+
+## Gate 13 — Performance and release
+
+Status: PLANNED
+
+Zakres:
+- [ ] benchmark czasu kroku i kosztu pamięci;
+- [ ] p50/p95/p99 opóźnień;
+- [ ] profile CPU/RAM/GPU i skalowania precyzji;
+- [ ] reproducible build;
+- [ ] release notes i SBOM zależności;
+- [ ] rollback wersji artefaktów;
+- [ ] dokumentacja API i przykłady.
+
+Kryterium zamknięcia: publikacja dopiero po przejściu wszystkich wymaganych testów, audytu i kontroli licencji.
+
+## Zasada statusów
+
+Plik, opis, wygenerowany kod lub zielony status w CI nie wystarczają do PASS. Każdy punkt zamyka się dowodem: build, theorem, test, audyt lub mierzalny artefakt.
