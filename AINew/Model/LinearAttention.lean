@@ -178,6 +178,26 @@ def deltaWrite [Fintype Key] [DecidableEq Key]
             - strength * key inner * key column))
     + strength * value row * key column
 
+/-- With zero write strength, the delta rule only applies the decay gate. -/
+theorem deltaWrite_zero_strength [Fintype Key] [DecidableEq Key]
+    (decay : ℚ) (state : Matrix Value Key)
+    (key : Vec Key) (value : Vec Value) :
+    deltaWrite decay 0 state key value =
+      fun row column => decay * state row column := by
+  funext row
+  funext column
+  simp [deltaWrite]
+
+/-- With zero decay, the delta rule writes only the scaled current outer product. -/
+theorem deltaWrite_zero_decay [Fintype Key] [DecidableEq Key]
+    (strength : ℚ) (state : Matrix Value Key)
+    (key : Vec Key) (value : Vec Value) :
+    deltaWrite 0 strength state key value =
+      fun row column => strength * value row * key column := by
+  funext row
+  funext column
+  simp [deltaWrite]
+
 /-- Delta-rule readout S q. -/
 def deltaRead [Fintype Key]
     (state : Matrix Value Key) (query : Vec Key) : Vec Value :=
