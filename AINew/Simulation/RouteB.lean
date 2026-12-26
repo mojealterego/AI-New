@@ -921,7 +921,7 @@ theorem feedForwardB_apply_shape [Fintype Counter] [Fintype Label]
             ((feedForwardB (Counter := Counter) (Label := Label)).hidden input) (.gate label) =
           relu (dvalB label input - 2 * (1 - input (.label label))) -
             relu (-dvalB label input - 2 * (1 - input (.label label))) := by
-        simp [feedForwardB, matrixVectorProduct, Finset.sum_sum_type]
+        simp [feedForwardB, matrixVectorProduct, Fintype.sum_sum_type]
       rw [hiddenSum]
       by_cases activeLabel : label = active
       · subst label
