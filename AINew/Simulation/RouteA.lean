@@ -584,6 +584,67 @@ def unembedding [DecidableEq Counter] [DecidableEq Label]
         (if positiveBranchToken machine label = some token then 1 else 0)
     | _ => 0
 
+/-! ## Logits and strict greedy decision -/
+
+/-- The compiled unembedding applied to the residual representation is exactly Route-A scoring. -/
+theorem unembedding_residual_score [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) (counters : Counter → Nat)
+    (candidate : MachineToken Counter Label) :
+    matrixVectorProduct (unembedding machine)
+      (residualVector machine inputCounter token counters) candidate =
+      score machine (token.label machine.start) counters candidate := by
+  rw [Coordinate.sum_eq]
+  simp [matrixVectorProduct, unembedding, residualVector, score,
+    zeroFeature_eq_relu]
+
+/-- After one legal token feed, the compiled transformer's logits equal the Route-A score. -/
+theorem compile_logits_after_step [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Unit Counter Unit) (previous : Vec (Coordinate Counter Label))
+    (counters : Counter → Nat)
+    (memoryRepresents : ∀ counter,
+      (memory ()).state () counter = (counters counter : ℚ))
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter) counters) :
+    (compile machine inputCounter).logits
+      ((compile machine inputCounter).feed (memory, previous) token) =
+      score machine (token.label machine.start)
+        (Operation.apply (token.operation inputCounter) counters) := by
+  change matrixVectorProduct (unembedding machine)
+    (((compile machine inputCounter).feed (memory, previous) token).2) = _
+  have fed := compile_feed_represents machine inputCounter memory previous
+    counters memoryRepresents token legal
+  rw [fed.2]
+  exact unembedding_residual_score machine inputCounter token
+    (Operation.apply (token.operation inputCounter) counters)
+
+/-- A legal next machine transition is the unique strict greedy winner of the compiled logits. -/
+theorem compile_logits_strictWinner [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Unit Counter Unit) (previous : Vec (Coordinate Counter Label))
+    (counters : Counter → Nat)
+    (memoryRepresents : ∀ counter,
+      (memory ()).state () counter = (counters counter : ℚ))
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter) counters)
+    {winner : MachineToken Counter Label}
+    (next : nextToken machine
+      { label := token.label machine.start
+        counters := Operation.apply (token.operation inputCounter) counters
+        output := 0 } = some winner) :
+    StrictWinner
+      ((compile machine inputCounter).logits
+        ((compile machine inputCounter).feed (memory, previous) token))
+      winner := by
+  rw [compile_logits_after_step machine inputCounter memory previous counters
+    memoryRepresents token legal]
+  exact score_strictWinner machine (token.label machine.start)
+    (Operation.apply (token.operation inputCounter) counters) next
+
 /-- One-head, one-layer Route-A transformer. -/
 def compile [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter) :
