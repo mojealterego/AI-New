@@ -75,6 +75,31 @@ def isOutput : Operation Counter → Bool
 @[simp] theorem sign_decrement (counter : Counter) :
     sign (.decrement counter) = -1 := rfl
 
+
+
+/-- Exact rational effect of an operation on each counter slot. -/
+theorem apply_cast [DecidableEq Counter]
+    (operation : Operation Counter) (counters : Counter → Nat)
+    (legal : Legal operation counters) (index : Counter) :
+    (apply operation counters index : ℚ) =
+      (counters index : ℚ) + sign operation * key operation index := by
+  cases operation with
+  | noop =>
+      simp [apply, sign, key]
+  | increment counter =>
+      by_cases same : index = counter
+      · subst index
+        simp [apply, sign, key]
+      · simp [apply, sign, key, same]
+  | decrement counter =>
+      have positive : 0 < counters counter := legal
+      by_cases same : index = counter
+      · subst index
+        simp [apply, sign, key, positive, Nat.cast_sub positive]
+      · simp [apply, sign, key, same]
+  | emit =>
+      simp [apply, sign, key]
+
 end Operation
 
 /-- Vocabulary: BOS, unary input, and one transition token per destination/op pair. -/
