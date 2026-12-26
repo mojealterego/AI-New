@@ -122,4 +122,21 @@ def runFuel [DecidableEq Counter]
     runFuel machine 0 configuration = .halted configuration := by
   simp [runFuel, hHalt]
 
+/-- With positive fuel, a halt instruction stops immediately without changing state. -/
+@[simp] theorem runFuel_succ_halted [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (configuration : Configuration Counter Label)
+    (fuel : Nat)
+    (hHalt : machine.instruction configuration.label = .halt) :
+    runFuel machine (fuel + 1) configuration = .halted configuration := by
+  simp [runFuel, step, hHalt]
+
+/-- Exhausted zero fuel at a non-halt instruction is not reported as halt. -/
+@[simp] theorem runFuel_zero_exhausted [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (configuration : Configuration Counter Label)
+    (hNotHalt : machine.instruction configuration.label ≠ .halt) :
+    runFuel machine 0 configuration = .fuelExhausted configuration := by
+  simp [runFuel, hNotHalt]
+
 end AINew.Machine.Counter
