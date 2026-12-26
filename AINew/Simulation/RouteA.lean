@@ -225,6 +225,48 @@ def embedding [DecidableEq Counter] [DecidableEq Label]
     | .readout => 0
     | .zeroTest _ => 0
 
+/-! ## Projection laws for the compiled head -/
+
+/-- The compiled key projection is exactly the token's one-hot counter key. -/
+theorem keyProjection [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct
+      (attentionHead machine inputCounter).keyWeights
+      (embedding machine inputCounter token) =
+      (token.operation inputCounter).key := by
+  funext selected
+  rw [Coordinate.sum_eq]
+  simp [matrixVectorProduct, embedding, Operation.key]
+
+/-- The compiled value projection is exactly the token's signed write value. -/
+theorem valueProjection [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct
+      (attentionHead machine inputCounter).valueWeights
+      (embedding machine inputCounter token) =
+      fun _ : Unit => (token.operation inputCounter).sign := by
+  funext unit
+  rw [Coordinate.sum_eq]
+  simp [matrixVectorProduct, embedding, Operation.sign]
+
+/-- The compiled query projection selects exactly the counter tested at the token's label. -/
+theorem queryProjection [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct
+      (attentionHead machine inputCounter).queryWeights
+      (embedding machine inputCounter token) =
+      fun counter =>
+        if testedCounter machine (token.label machine.start) = some counter then 1 else 0 := by
+  funext selected
+  rw [Coordinate.sum_eq]
+  simp [matrixVectorProduct, embedding]
+
 /-- The Route-A vanilla head: queries tested counters, writes one-hot keys and signed values. -/
 def attentionHead [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter) :
