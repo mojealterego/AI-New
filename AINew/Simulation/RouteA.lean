@@ -479,8 +479,7 @@ def residualVector [DecidableEq Counter] [DecidableEq Label]
     | .sign => (token.operation inputCounter).sign
     | .readout => (testValue machine (token.label machine.start) counters : ℚ)
     | .zeroTest label =>
-        relu ((if token.label machine.start = label then (1 : ℚ) else 0) -
-          (testValue machine (token.label machine.start) counters : ℚ))
+        zeroFeature machine (token.label machine.start) counters label
 
 /-- The actual attention-plus-FFN output represents the operation's updated counters. -/
 theorem routeAOutput_represents [Fintype Counter] [Fintype Label]
@@ -522,7 +521,8 @@ theorem routeAOutput_represents [Fintype Counter] [Fintype Label]
   rw [afterAttention, feedForward_apply_shape]
   funext coordinate
   cases coordinate <;>
-    simp [residualVector, embedding, MachineToken.label, Operation.key, Operation.sign]
+    simp [residualVector, embedding, MachineToken.label, Operation.key, Operation.sign,
+      zeroFeature_eq_relu]
 
 /-- One complete Route-A layer step updates the RAM memory and computes its residual representation. -/
 theorem routeALayer_forward_represents [Fintype Counter] [Fintype Label]
