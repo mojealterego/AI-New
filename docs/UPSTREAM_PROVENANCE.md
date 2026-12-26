@@ -6,6 +6,9 @@ Shaotong Sun, Linear-Attention Transformers Are Turing Complete: A Machine-Check
 
 - Abstract and metadata: https://arxiv.org/abs/2612.39772
 - PDF: https://arxiv.org/pdf/2612.39772
+- License shown by arXiv/PDF metadata: Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+AI-New attributes the paper as the source of the research result and mathematical architecture. When adapting or reproducing material from the paper, retain attribution, identify modifications, link the license, and do not imply endorsement.
 
 ## Reference formalization
 
@@ -21,12 +24,12 @@ The paper listing identifies the formalization repository:
 
 The commit prefix 5927054 matches the revision named alongside the paper. This is strong provenance evidence that the public repository is the formalization associated with the paper.
 
-## Licensing observation
+## Separate source-code licensing boundary
 
-A recursive listing of the reference repository's default branch did not contain a LICENSE file. Public availability is not a license grant. AI-New therefore does not copy, vendor, or adapt the reference repository's source files verbatim.
+A recursive listing of the reference GitHub repository's default branch did not contain a LICENSE file. The paper's CC BY 4.0 license does not by itself establish the license of every separate repository file. AI-New therefore treats the reference source repository as a technical source for inspection, not as permission to vendor or copy its Lean files.
 
-AI-New's initial Lean modules are independently authored from the mathematical definitions presented in the user-provided paper. The paper is cited as the source of the ideas and theorem targets. Before any direct code reuse, obtain a license or written permission from the relevant copyright holder and record it here.
+AI-New's initial Lean modules are independently authored from the paper's mathematical definitions and architectural description. No Lean source file from the reference repository is copied into AI-New. Any future direct reuse of that repository's code requires a clear license or written permission from the copyright holder.
 
 ## Verification boundary
 
-The GitHub repository metadata and commit metadata were inspected. The reference source has not yet been cloned and built in this environment. No claim is made here that the reference project's build or audit scripts were rerun by AI-New.
+The GitHub repository metadata, reference commit metadata, file tree and pinned Mathlib revision were inspected. The reference source has not yet been cloned and built in this environment. No claim is made here that the reference project's build or audit scripts were rerun by AI-New.
