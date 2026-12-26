@@ -95,14 +95,6 @@ theorem step_eq_none_iff_halt [DecidableEq Counter]
   cases hInstruction : machine.instruction configuration.label <;>
     simp [step, hInstruction]
 
-/-- At zero fuel, the evaluator recognizes an already-halted current label. -/
-@[simp] theorem runFuel_zero_halted [DecidableEq Counter]
-    (machine : CounterMachine Counter Label)
-    (configuration : Configuration Counter Label)
-    (hHalt : machine.instruction configuration.label = .halt) :
-    runFuel machine 0 configuration = .halted configuration := by
-  simp [runFuel, hHalt]
-
 /--
 Run for at most fuel machine transitions.
 
@@ -121,5 +113,13 @@ def runFuel [DecidableEq Counter]
       match step machine configuration with
       | none => .halted configuration
       | some next => runFuel machine fuel next
+
+/-- At zero fuel, the evaluator recognizes an already-halted current label. -/
+@[simp] theorem runFuel_zero_halted [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (configuration : Configuration Counter Label)
+    (hHalt : machine.instruction configuration.label = .halt) :
+    runFuel machine 0 configuration = .halted configuration := by
+  simp [runFuel, hHalt]
 
 end AINew.Machine.Counter
