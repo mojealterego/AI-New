@@ -137,6 +137,10 @@ def runFuel [DecidableEq Counter]
     (configuration : Configuration Counter Label)
     (hNotHalt : machine.instruction configuration.label ≠ .halt) :
     runFuel machine 0 configuration = .fuelExhausted configuration := by
-  simp [runFuel, hNotHalt]
+  cases hInstruction : machine.instruction configuration.label with
+  | increment counter next => rfl
+  | zeroOrDecrement counter zeroBranch positiveBranch => rfl
+  | emit next => rfl
+  | halt => exact False.elim (hNotHalt hInstruction)
 
 end AINew.Machine.Counter
