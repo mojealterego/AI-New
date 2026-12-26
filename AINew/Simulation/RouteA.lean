@@ -144,7 +144,7 @@ theorem zeroFeature_eq_relu [DecidableEq Label]
     simp [zeroFeature, current, relu_of_nonpos nonpositive]
 
 /-- The exact Route-A logit formula: positive branch plus the signed zero-branch correction. -/
-def score [Fintype Label] [DecidableEq Label]
+def score [Fintype Label] [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat)
     (candidate : MachineToken Counter Label) : ℚ :=
@@ -159,7 +159,7 @@ def StrictWinner {Token : Type u} (scores : Token → ℚ) (winner : Token) : Pr
   ∀ candidate, candidate ≠ winner → scores candidate < scores winner
 
 /-- The Route-A score is exactly one for the machine's next token and zero for every other token. -/
-theorem score_eq_nextToken [Fintype Label] [DecidableEq Label]
+theorem score_eq_nextToken [Fintype Label] [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat)
     (candidate : MachineToken Counter Label) :
@@ -174,8 +174,7 @@ theorem score_eq_nextToken [Fintype Label] [DecidableEq Label]
       by_cases zero : counters counter = 0
       · simp [score, zeroFeature, testValue, testedCounter, zeroBranchToken,
           positiveBranchToken, nextToken, instruction, zero]
-      · have positive : 0 < counters counter := Nat.pos_of_ne_zero zero
-        simp [score, zeroFeature, testValue, testedCounter, zeroBranchToken,
+      · simp [score, zeroFeature, testValue, testedCounter, zeroBranchToken,
           positiveBranchToken, nextToken, instruction, zero]
   | emit next =>
       simp [score, zeroFeature, testValue, testedCounter, zeroBranchToken,
@@ -185,7 +184,7 @@ theorem score_eq_nextToken [Fintype Label] [DecidableEq Label]
         positiveBranchToken, nextToken, instruction]
 
 /-- Every non-halting Route-A configuration has a strict greedy winner. -/
-theorem score_strictWinner [Fintype Label] [DecidableEq Label]
+theorem score_strictWinner [Fintype Label] [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat)
     {winner : MachineToken Counter Label}
@@ -193,8 +192,14 @@ theorem score_strictWinner [Fintype Label] [DecidableEq Label]
       { label := label, counters := counters, output := 0 } = some winner) :
     StrictWinner (score machine label counters) winner := by
   intro candidate different
-  rw [score_eq_nextToken, score_eq_nextToken]
-  simp [next, different]
+  have candidateScore : score machine label counters candidate = 0 := by
+    rw [score_eq_nextToken]
+    simp [next, different]
+  have winnerScore : score machine label counters winner = 1 := by
+    rw [score_eq_nextToken]
+    simp [next]
+  rw [candidateScore, winnerScore]
+  norm_num
 
 /-- Embed a token as its label indicator, one-hot key and signed value. -/
 def embedding [DecidableEq Counter] [DecidableEq Label]
