@@ -1,0 +1,57 @@
+import AINew.Simulation.RouteA
+
+open AINew.Machine.Counter
+open AINew.Machine.Tokens
+open AINew.Simulation.RouteA
+
+/-- One-counter program: emit twice for every input unit, then halt. -/
+def routeADoubleMachine : CounterMachine (Fin 1) (Fin 4) where
+  start := 0
+  instruction := fun label =>
+    if label = 0 then .zeroOrDecrement 0 3 1
+    else if label = 1 then .emit 2
+    else if label = 2 then .emit 0
+    else .halt
+
+/-- A zero counter selects the zero branch and performs no decrement. -/
+example :
+    nextToken routeADoubleMachine
+      { label := 0, counters := fun _ => 0, output := 0 } =
+      some (.step 3 .noop) := by
+  simp [nextToken, routeADoubleMachine]
+
+/-- A positive counter selects the decrement branch. -/
+example :
+    nextToken routeADoubleMachine
+      { label := 0, counters := fun _ => 1, output := 0 } =
+      some (.step 1 (.decrement 0)) := by
+  simp [nextToken, routeADoubleMachine]
+
+/-- Route A assigns logit one to the zero branch for a zero counter. -/
+example :
+    score routeADoubleMachine 0 (fun _ => 0) (.step 3 .noop) = 1 := by
+  rw [score_eq_nextToken]
+  simp [nextToken, routeADoubleMachine]
+
+/-- Route A assigns logit one to the positive branch for a positive counter. -/
+example :
+    score routeADoubleMachine 0 (fun _ => 1) (.step 1 (.decrement 0)) = 1 := by
+  rw [score_eq_nextToken]
+  simp [nextToken, routeADoubleMachine]
+
+/-- The selected zero-branch token strictly beats every other vocabulary item. -/
+example :
+    StrictWinner (score routeADoubleMachine 0 (fun _ => 0))
+      (.step 3 .noop) := by
+  apply score_strictWinner
+  simp [nextToken, routeADoubleMachine]
+
+/-- The ReLU zero-test gadget maps zero to one. -/
+example :
+    zeroFeature routeADoubleMachine 0 (fun _ => 0) 0 = 1 := by
+  simp [zeroFeature, testValue, testedCounter, routeADoubleMachine]
+
+/-- The ReLU zero-test gadget maps a positive counter to zero. -/
+example :
+    zeroFeature routeADoubleMachine 0 (fun _ => 1) 0 = 0 := by
+  simp [zeroFeature, testValue, testedCounter, routeADoubleMachine]
