@@ -129,4 +129,159 @@ def routeASimulates
   stop_spec := stop_spec machine
   output_spec := output_spec machine
 
+
+
+/-- Counter store loaded by the unary prompt. -/
+def inputCounters (inputCounter : Counter) (input : Nat) : Counter → Nat :=
+  fun counter => if counter = inputCounter then input else 0
+
+/-- Last token of BOS followed by a unary prompt. -/
+def promptLast (input : Nat) : MachineToken Counter Label :=
+  if input = 0 then .bos else .input
+
+/-- Feed a fixed number of unary input tokens to a model state. -/
+def feedInputs
+    (model : Transformer (MachineToken Counter Label)
+      (Coordinate Counter Label) Unit Counter Unit Label) :
+    Nat → model.State → model.State
+  | 0, state => state
+  | count + 1, state =>
+      model.feed (feedInputs model count state) .input
+
+/-- Folding a repeated input-token list is the same as feedInputs. -/
+theorem feedInputs_eq_foldl_replicate
+    (model : Transformer (MachineToken Counter Label)
+      (Coordinate Counter Label) Unit Counter Unit Label)
+    (count : Nat) (state : model.State) :
+    feedInputs model count state =
+      (List.replicate count (MachineToken.input : MachineToken Counter Label))
+        .foldl model.feed state := by
+  induction count with
+  | zero => rfl
+  | succ count ih =>
+      rw [feedInputs, List.replicate_succ', List.foldl_append, ih]
+      rfl
+
+/-- The final prompt token is BOS for empty input and input-token otherwise. -/
+theorem promptLast_fold (input : Nat) :
+    (List.replicate input (MachineToken.input : MachineToken Counter Label))
+      .foldl (fun _ token => token) MachineToken.bos = promptLast input := by
+  induction input with
+  | zero => rfl
+  | succ input ih =>
+      rw [List.replicate_succ', List.foldl_append]
+      simp [promptLast, ih]
+
+/-- The model state produced by Decoder.start is the BOS feed followed by all unary input feeds. -/
+theorem decoderStart_state
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (input : Nat) :
+    (Decoder.start (compile machine inputCounter)
+      (canonicalDecodingConvention machine)
+      .bos (List.replicate input .input)).modelState =
+      feedInputs (compile machine inputCounter) input
+        ((compile machine inputCounter).feed
+          (compile machine inputCounter).initialState .bos) := by
+  simp [Decoder.start, feedInputs_eq_foldl_replicate]
+
+/-- The last token retained by Decoder.start agrees with promptLast. -/
+theorem decoderStart_last
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (input : Nat) :
+    (Decoder.start (compile machine inputCounter)
+      (canonicalDecodingConvention machine)
+      .bos (List.replicate input .input)).lastToken = promptLast input := by
+  simp [Decoder.start, promptLast_fold, promptLast]
+
+/-- Reading BOS establishes the zero-counter Route-A invariant. -/
+theorem bos_represents
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    Represents machine inputCounter
+      ((compile machine inputCounter).feed
+        (compile machine inputCounter).initialState .bos)
+      .bos (inputCounters inputCounter 0) 0 := by
+  have fed := compile_feed_represents machine inputCounter
+    (fun _ => emptyMemory (Key := Counter) (Value := Unit))
+    (fun _ => 0)
+    (fun _ => 0)
+    (by intro counter; simp [emptyMemory])
+    .bos
+    (by trivial)
+  simpa [Represents, Transformer.initialState, inputCounters,
+    Operation.apply, compile] using fed
+
+/-- Every additional unary input token increments only the designated input counter. -/
+theorem feed_input_represents
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    {state : (compile machine inputCounter).State}
+    {last : MachineToken Counter Label} {input : Nat}
+    (representation : Represents machine inputCounter state last
+      (inputCounters inputCounter input) 0) :
+    Represents machine inputCounter
+      ((compile machine inputCounter).feed state .input)
+      .input (inputCounters inputCounter (input + 1)) 0 := by
+  rcases state with ⟨memory, residual⟩
+  rcases representation with ⟨memoryInvariant, residualInvariant⟩
+  have fed := compile_feed_represents machine inputCounter
+    memory residual (inputCounters inputCounter input) memoryInvariant
+    .input (by trivial)
+  have increment :
+      Operation.apply (Operation.increment inputCounter)
+        (inputCounters inputCounter input) =
+        inputCounters inputCounter (input + 1) := by
+    funext counter
+    by_cases same : counter = inputCounter
+    · subst counter
+      simp [Operation.apply, inputCounters, Function.update]
+    · simp [Operation.apply, inputCounters, Function.update, same]
+  rw [increment] at fed
+  exact ⟨fed.1, fed.2⟩
+
+/-- BOS followed by n unary input tokens establishes the full Route-A invariant. -/
+theorem prompt_represents
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (input : Nat) :
+    Represents machine inputCounter
+      (feedInputs (compile machine inputCounter) input
+        ((compile machine inputCounter).feed
+          (compile machine inputCounter).initialState .bos))
+      (promptLast input)
+      (inputCounters inputCounter input) 0 := by
+  induction input with
+  | zero =>
+      simpa [feedInputs, promptLast, inputCounters] using
+        bos_represents machine inputCounter
+  | succ input ih =>
+      simpa [feedInputs, promptLast] using
+        feed_input_represents machine inputCounter ih
+
+/-- Prompt initialization proof for the complete Route-A simulation contract. -/
+theorem start_spec
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    ∀ input,
+      SimRel machine (compile machine inputCounter)
+        (Represents machine inputCounter)
+        (initialConfiguration machine inputCounter input)
+        (Decoder.start (compile machine inputCounter)
+          (canonicalDecodingConvention machine)
+          .bos (List.replicate input .input)) := by
+  intro input
+  have stateEquality := decoderStart_state machine inputCounter input
+  have lastEquality := decoderStart_last machine inputCounter input
+  have promptInvariant := prompt_represents machine inputCounter input
+  refine ⟨?_, ?_, rfl⟩
+  · rw [lastEquality]
+    cases input <;> rfl
+  · rw [stateEquality, lastEquality]
+    simpa [initialConfiguration, promptLast, inputCounters] using promptInvariant
+
+/-- Fully instantiate the shared run-level interface for Route A. -/
+def completeRouteASimulation
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    Simulates machine inputCounter
+      (compile machine inputCounter)
+      (canonicalDecodingConvention machine)
+      (Represents machine inputCounter) :=
+  routeASimulates machine inputCounter (start_spec machine inputCounter)
+
 end AINew.Simulation.RouteAInvariant
