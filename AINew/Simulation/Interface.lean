@@ -192,8 +192,8 @@ theorem run_eq
     have decoderStops : Decoder.step model convention modelFinal = none :=
       decoderFacts.2
     have machineStops :
-        CounterMachine.step machine machineFinal = none := by
-      cases machineStep : CounterMachine.step machine machineFinal with
+        AINew.Machine.Counter.step machine machineFinal = none := by
+      cases machineStep : AINew.Machine.Counter.step machine machineFinal with
       | none => rfl
       | some nextConfiguration =>
           have nextRespect := respect finalRelation
