@@ -32,3 +32,21 @@ example :
           if counter = (0 : Fin 1) then 3 else 2
         output := 0 } := by
   rfl
+
+/-- A halt at the current label is reported even when no fuel remains. -/
+def immediatelyHalting : CounterMachine (Fin 1) (Fin 1) where
+  start := 0
+  instruction := fun _ => .halt
+
+example :
+    runFuel immediatelyHalting 0
+      (initialConfiguration immediatelyHalting 0 5) =
+    .halted (initialConfiguration immediatelyHalting 0 5) := by
+  rfl
+
+/-- Exhausting fuel preserves the current configuration and is not halt. -/
+example :
+    runFuel oneStepIncrement 0
+      (initialConfiguration oneStepIncrement 0 5) =
+    .fuelExhausted (initialConfiguration oneStepIncrement 0 5) := by
+  rfl
