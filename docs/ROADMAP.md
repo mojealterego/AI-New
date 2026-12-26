@@ -28,7 +28,7 @@ Zakres:
 - [x] struktura pamięci (S, z);
 - [x] additive write i odczyt vanilla/normalized;
 - [x] delta-rule update;
-- [ ] dowód tożsamości postaci równoległej i rekurencyjnej;
+- [x] dodać twierdzenie równoważności odczytu równoległego i rekurencyjnego (wymaga jeszcze clean build);
 - [ ] dowód overwrite dla one-hot key w delta-rule;
 - [ ] testy własności dla wymiarów 1–8 i wygenerowanych danych;
 - [ ] porównanie niezależnego ewaluatora z definicją matematyczną.
@@ -44,9 +44,9 @@ Zakres:
 - [x] konfiguracja i deterministyczny krok;
 - [x] inicjalizacja input counter;
 - [x] evaluator z ograniczeniem paliwa;
-- [ ] formalna relacja kroków i twierdzenia deterministyczności;
+- [x] dodać twierdzenia deterministyczności kroku oraz charakterystyki instrukcji halt (wymagają jeszcze clean build);
 - [ ] maszyny przykładowe: identity, double, dodawanie;
-- [ ] testy przypadków z zerem, wieloma licznikami, natychmiastowym stopem i wyczerpaniem paliwa.
+- [x] dodać przykłady zero/decrement, emit, natychmiastowego stopu i wyczerpania paliwa (wymagają jeszcze clean build).
 
 Kryterium zamknięcia: semantyka i własności przechodzą build; testy nie mylą wyczerpania paliwa z dowodem diverging.
 
