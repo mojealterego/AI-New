@@ -169,21 +169,21 @@ theorem nextToken_operation_legal [DecidableEq Counter]
   | increment counter next =>
       simp [nextToken, instruction] at h
       cases h
-      simp [MachineToken.operation, Operation.Legal]
+      exact ⟨trivial, by simp, by simp⟩
   | zeroOrDecrement counter zeroBranch positiveBranch =>
       by_cases zero : configuration.counters counter = 0
       · simp [nextToken, instruction, zero] at h
         cases h
-        have positive : 0 < configuration.counters counter := Nat.pos_of_ne_zero zero
-      simp only [MachineToken.operation, Operation.Legal]
-      exact ⟨positive, by simp, by simp⟩
-      · simp [nextToken, instruction, zero] at h
+        exact ⟨trivial, by simp, by simp⟩
+      · have positive : 0 < configuration.counters counter :=
+          Nat.pos_of_ne_zero zero
+        simp [nextToken, instruction, zero] at h
         cases h
-        simp [MachineToken.operation, Operation.Legal, zero]
+        exact ⟨positive, by simp, by simp⟩
   | emit next =>
       simp [nextToken, instruction] at h
       cases h
-      simp [MachineToken.operation, Operation.Legal]
+      exact ⟨trivial, by simp, by simp⟩
   | halt =>
       simp [nextToken, instruction] at h
 
