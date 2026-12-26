@@ -1351,6 +1351,67 @@ theorem residualB_extra [Fintype Counter] [Fintype Label]
     (token.label machine.start) labelOneHot bounded]
   rfl
 
+/-! ## Recurrent-state representation law -/
+
+/-- The residual returned by the real Route-B layer is exactly the canonical
+residual decoded from the two updated recurrent memories and the current token. -/
+theorem residualB_eq_residualFromMemoryB [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter)) :
+    residualB machine inputCounter memory token =
+      residualFromMemoryB machine inputCounter
+        (updatedMemoryB machine inputCounter memory token) token := by
+  have invariantNext := updatedMemoryB_preserves machine inputCounter memory
+    increments decrements counters invariant token legal
+  have decisionEq := decisionFromMemoryB_eq machine
+    (updatedMemoryB machine inputCounter memory token)
+    (fun selected =>
+      increments selected + Operation.incCount (token.operation inputCounter) selected)
+    (fun selected =>
+      decrements selected + Operation.decCount (token.operation inputCounter) selected)
+    (Operation.apply (token.operation inputCounter) counters)
+    invariantNext token
+  funext coordinate
+  cases coordinate with
+  | label label =>
+      simp [residualB_label, residualFromMemoryB, invariant, legal]
+  | gate label =>
+      rw [residualB_gate machine inputCounter memory increments decrements
+        counters invariant token legal label]
+      simp [residualFromMemoryB, decisionEq]
+  | extra extra =>
+      cases extra with
+      | one =>
+          rw [residualB_extra machine inputCounter memory increments decrements
+            counters invariant token legal .one]
+          simp [afterAttentionB, residualFromMemoryB, embeddingB,
+            updatedMemoryB]
+      | incReg selected =>
+          rw [residualB_extra machine inputCounter memory increments decrements
+            counters invariant token legal (.incReg selected)]
+          simp [afterAttentionB, residualFromMemoryB, embeddingB,
+            updatedMemoryB]
+      | decReg selected =>
+          rw [residualB_extra machine inputCounter memory increments decrements
+            counters invariant token legal (.decReg selected)]
+          simp [afterAttentionB, residualFromMemoryB, embeddingB,
+            updatedMemoryB]
+      | readUp =>
+          rw [residualB_extra machine inputCounter memory increments decrements
+            counters invariant token legal .readUp]
+          rw [afterAttentionB_readUp]
+          simp [residualFromMemoryB, readUpMemoryB, updatedMemoryB]
+      | readDown =>
+          rw [residualB_extra machine inputCounter memory increments decrements
+            counters invariant token legal .readDown]
+          rw [afterAttentionB_readDown]
+          simp [residualFromMemoryB, readDownMemoryB, updatedMemoryB]
+
 /-! ## Unembedding and concrete transformer logits -/
 
 /-- The Route-B unembedding of the actual post-FFN residual equals the abstract score. -/
