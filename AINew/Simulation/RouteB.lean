@@ -565,6 +565,71 @@ theorem headDown_write [Fintype Counter] [Fintype Label]
       rw [deltaWrite_zero_strength]
       simp [Operation.decCount, Operation.decKey, memoryInvariant]
 
+/-! ## Query and readout laws -/
+
+/-- The query vector selecting the counter tested at a label. -/
+def testQuery (machine : CounterMachine Counter Label) (label : Label) : Vec Counter :=
+  fun counter => if testedCounter machine label = some counter then 1 else 0
+
+/-- Both heads query the counter tested by the current token label. -/
+theorem headUp_query [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct (headUp machine inputCounter).queryWeights
+      (embeddingB machine inputCounter token) =
+      testQuery machine (token.label machine.start) := by
+  funext counter
+  rw [CoordinateB.sum_eq]
+  rw [ExtraB.sum_eq]
+  simp [matrixVectorProduct, headUp, embeddingB, testQuery]
+
+/-- The up head reads the tested up-memory slot, or zero when no counter is tested. -/
+theorem headUp_readout [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : Memory Counter Unit) (token : MachineToken Counter Label) :
+    ((headUp machine inputCounter).readout memory
+      (embeddingB machine inputCounter token)) () =
+      match testedCounter machine (token.label machine.start) with
+      | none => 0
+      | some selected => memory.state () selected := by
+  change matrixVectorProduct memory.state
+      (matrixVectorProduct (headUp machine inputCounter).queryWeights
+        (embeddingB machine inputCounter token)) () = _
+  rw [headUp_query]
+  cases h : testedCounter machine (token.label machine.start) with
+  | none => simp [testQuery, h, matrixVectorProduct]
+  | some selected =>
+      have queryEq : testQuery machine (token.label machine.start) =
+          oneHotKey selected := by
+        funext counter
+        simp [testQuery, h, oneHotKey]
+      rw [queryEq, matrixVectorProduct_oneHot]
+
+/-- The down head reads the tested down-memory slot, or zero when no counter is tested. -/
+theorem headDown_readout [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : Memory Counter Unit) (token : MachineToken Counter Label) :
+    ((headDown machine inputCounter).readout memory
+      (embeddingB machine inputCounter token)) () =
+      match testedCounter machine (token.label machine.start) with
+      | none => 0
+      | some selected => memory.state () selected := by
+  change matrixVectorProduct memory.state
+      (matrixVectorProduct (headDown machine inputCounter).queryWeights
+        (embeddingB machine inputCounter token)) () = _
+  rw [headDown_query]
+  cases h : testedCounter machine (token.label machine.start) with
+  | none => simp [testQuery, h, matrixVectorProduct]
+  | some selected =>
+      have queryEq : testQuery machine (token.label machine.start) =
+          oneHotKey selected := by
+        funext counter
+        simp [testQuery, h, oneHotKey]
+      rw [queryEq, matrixVectorProduct_oneHot]
+
 /-- Shared affine score 3/2 * up - down - 1/2. -/
 def scoreMatrixB : Matrix Label (ExtraB Counter) ℚ :=
   fun _ extra =>
