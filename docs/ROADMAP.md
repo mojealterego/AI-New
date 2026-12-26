@@ -1,6 +1,6 @@
 # Roadmap AI-New
 
-Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS. Checkbox [x] oznacza, że dany artefakt lub definicja zostały przygotowane; nie oznacza przejścia bramki ani udanego kompilowania. Bramy 0–2 pozostają IN PROGRESS do czasu clean build i testów.
+Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS. Checkbox [x] oznacza, że dany artefakt lub definicja zostały przygotowane; nie oznacza przejścia bramki ani udanego kompilowania. Bramy 0–3 pozostają IN PROGRESS do czasu clean build i testów.
 
 ## Gate 0 — Source and reproducibility baseline
 
@@ -55,19 +55,24 @@ Kryterium zamknięcia: semantyka i własności przechodzą build; testy nie myl�
 
 ## Gate 3 — Transformer and decoder formalization
 
-Status: PLANNED
+Status: IN PROGRESS
 
 Zakres:
-- [ ] token vocabulary i embedding;
-- [ ] vanilla/normalized/delta heads jako typy rozłączne;
-- [ ] residual stream, FFN ReLU i unembedding;
-- [ ] zapis wszystkich headów przed odczytem;
-- [ ] rekurencyjny model token-po-tokenie;
-- [ ] greedy argmax z jawnie ustalonym tie-break;
-- [ ] stop/output i partial result;
-- [ ] theorem: poprzedni residual vector nie jest ukrytym kanałem pamięci.
+- [x] embedding token-only bez positional encoding;
+- [x] vanilla/normalized/delta heads jako tryby rozłączne;
+- [x] residual stream, FFN ReLU i unembedding;
+- [x] aktualizacja pamięci wszystkich headów przed jakimkolwiek odczytem;
+- [x] recurrent model state: attention memory plus ostatni residual;
+- [x] theorem feed_output_irrelevant;
+- [x] greedy argmax ze stałym porządkiem tie-break;
+- [x] odczyt niepustego promptu i predykaty stop/output;
+- [x] bounded decoding z rozróżnieniem stopped/fuelExhausted;
+- [ ] unbounded run jako częściowa wartość Mathlib Part Nat;
+- [ ] test end-to-end rzeczywistego jednowarstwowego transformera;
+- [ ] dowód ścisłego zwycięzcy i zgodności argmax dla dowolnego skończonego słownika;
+- [ ] clean build i uruchomienie wszystkich przykładów.
 
-Kryterium zamknięcia: pełny forward pass i dekoder mają formalne definicje oraz niezależne testy zgodności.
+Kryterium zamknięcia: pełny forward pass i dekoder mają formalne definicje, unbounded semantykę stopu i wykonane testy end-to-end po clean build.
 
 ## Gate 4 — Route A: vanilla linear attention
 
