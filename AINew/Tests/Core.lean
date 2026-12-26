@@ -50,3 +50,49 @@ example :
       (initialConfiguration oneStepIncrement 0 5) =
     .fuelExhausted (initialConfiguration oneStepIncrement 0 5) := by
   rfl
+
+
+/-- Delta-style zero/decrement takes the zero branch without changing counters. -/
+def zeroDecrementMachine : CounterMachine (Fin 1) (Fin 3) where
+  start := 0
+  instruction := fun _ => .zeroOrDecrement 0 1 2
+
+example :
+    (step zeroDecrementMachine
+      { label := 0, counters := fun _ => 0, output := 7 }).map
+        (fun next => (next.label, next.counters 0, next.output)) =
+      some (1, 0, 7) := by
+  rfl
+
+/-- A positive zero/decrement test takes the positive branch and decrements once. -/
+example :
+    (step zeroDecrementMachine
+      { label := 0, counters := fun _ => 4, output := 7 }).map
+        (fun next => (next.label, next.counters 0, next.output)) =
+      some (2, 3, 7) := by
+  rfl
+
+/-- Emit increments only the output count. -/
+def emitMachine : CounterMachine (Fin 1) (Fin 2) where
+  start := 0
+  instruction := fun _ => .emit 1
+
+example :
+    (step emitMachine
+      { label := 0, counters := fun _ => 9, output := 4 }).map
+        (fun next => (next.label, next.counters 0, next.output)) =
+      some (1, 9, 5) := by
+  rfl
+
+/-- The theorem-level parallel/recurrent identity handles arbitrary finite histories. -/
+example [Fintype (Fin 2)] :
+    matrixVectorProduct
+      (recurrentState
+        [ (fun i : Fin 2 => if i = 0 then (1 : ℚ) else 0,
+           fun _ : Fin 1 => 3) ])
+      (fun i : Fin 2 => if i = 0 then (2 : ℚ) else 0) =
+    parallelRead
+      [ (fun i : Fin 2 => if i = 0 then (1 : ℚ) else 0,
+         fun _ : Fin 1 => 3) ]
+      (fun i : Fin 2 => if i = 0 then (2 : ℚ) else 0) := by
+  exact parallel_eq_recurrent _ _
