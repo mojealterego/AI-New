@@ -284,4 +284,28 @@ def completeRouteASimulation
       (Represents machine inputCounter) :=
   routeASimulates machine inputCounter (start_spec machine inputCounter)
 
+
+
+/-- Route A computes exactly the same partial output function as its counter machine. -/
+theorem run_eq
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (input : Nat) :
+    Decoder.run (compile machine inputCounter)
+      (canonicalDecodingConvention machine) .bos
+      (List.replicate input .input) =
+    AINew.Machine.Counter.runInput machine inputCounter input := by
+  exact AINew.Simulation.Interface.run_eq
+    (completeRouteASimulation machine inputCounter) input
+
+/-- Route A and its counter machine have identical halting domains. -/
+theorem run_dom
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (input : Nat) :
+    (Decoder.run (compile machine inputCounter)
+      (canonicalDecodingConvention machine) .bos
+      (List.replicate input .input)).Dom ↔
+    (AINew.Machine.Counter.runInput machine inputCounter input).Dom := by
+  exact AINew.Simulation.Interface.run_dom
+    (completeRouteASimulation machine inputCounter) input
+
 end AINew.Simulation.RouteAInvariant
