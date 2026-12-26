@@ -1481,18 +1481,25 @@ theorem compileB_logits_strictWinner [Fintype Counter] [Fintype Label]
       ((compileB machine inputCounter).logits
         ((compileB machine inputCounter).feed (memory, previous) token))
       winner := by
+  intro candidate different
   rw [compileB_logits_after_step machine inputCounter memory previous
-    increments decrements counters invariant token legal]
-  exact scoreB_strictWinner machine (token.label machine.start)
-    (Operation.apply (token.operation inputCounter) counters)
-    (fun selected =>
-      increments selected + Operation.incCount (token.operation inputCounter) selected)
-    (fun selected =>
-      decrements selected + Operation.decCount (token.operation inputCounter) selected)
-    (by
-      intro selected
-      exact Operation.counts (token.operation inputCounter) invariant.1 legal selected)
-    next
+    increments decrements counters invariant token legal candidate]
+  have nextUpdated :
+      nextToken machine
+        { label := token.label machine.start
+          counters := Operation.apply (token.operation inputCounter) counters
+          output := 0 } = some winner := next
+  exact
+    (scoreB_strictWinner machine (token.label machine.start)
+      (Operation.apply (token.operation inputCounter) counters)
+      (fun selected =>
+        increments selected + Operation.incCount (token.operation inputCounter) selected)
+      (fun selected =>
+        decrements selected + Operation.decCount (token.operation inputCounter) selected)
+      (by
+        intro selected
+        exact Operation.counts (token.operation inputCounter) invariant.1 legal selected)
+      nextUpdated) candidate different
 
 /-! ## Current-state logit and feed correspondence -/
 
