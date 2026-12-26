@@ -55,3 +55,30 @@ example :
 example :
     zeroFeature routeADoubleMachine 0 (fun _ => 1) 0 = 0 := by
   simp [zeroFeature, testValue, testedCounter, routeADoubleMachine]
+
+
+/-- After reading the unary input token, the vanilla memory stores counter zero as one. -/
+example :
+    ((attentionHead routeADoubleMachine 0).write
+      (emptyMemory (Key := Fin 1) (Value := Unit))
+      (embedding routeADoubleMachine 0 .input)).state () 0 = 1 := by
+  have written := headWrite_state routeADoubleMachine 0
+    (emptyMemory (Key := Fin 1) (Value := Unit))
+    (fun _ => 0) (by intro counter; simp [emptyMemory])
+    .input (by trivial) 0
+  simpa [MachineToken.operation, Operation.apply, Function.update] using written
+
+/-- The actual vanilla head readout after the input prompt equals the tested counter value. -/
+example :
+    ((attentionHead routeADoubleMachine 0).readout
+      ((attentionHead routeADoubleMachine 0).write
+        (emptyMemory (Key := Fin 1) (Value := Unit))
+        (embedding routeADoubleMachine 0 .input))
+      (embedding routeADoubleMachine 0 .input)) () = 1 := by
+  have readout := headReadout_testValue routeADoubleMachine 0
+    (emptyMemory (Key := Fin 1) (Value := Unit))
+    (fun _ => 0)
+    (by intro counter; simp [emptyMemory])
+    .input (by trivial)
+  simpa [testValue, testedCounter, routeADoubleMachine,
+    MachineToken.operation, Operation.apply, Function.update] using readout
