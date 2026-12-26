@@ -665,6 +665,23 @@ def signCoefficient (machine : CounterMachine Counter Label)
   (if positiveBranchToken machine label = some candidate then 1 else 0) -
     (if zeroBranchToken machine label = some candidate then 1 else 0)
 
+/-! ## Route-B scoring function -/
+
+/-- Decision value associated with the current instruction label. -/
+def decisionValueForLabel (machine : CounterMachine Counter Label)
+    (label : Label) (increments decrements : Counter → Nat) : ℚ :=
+  match testedCounter machine label with
+  | none => 0
+  | some selected => decisionValue (increments selected) (decrements selected)
+
+/-- Exact abstract score implemented by Route-B unembedding. -/
+def scoreB (machine : CounterMachine Counter Label)
+    (label : Label) (increments decrements : Counter → Nat)
+    (candidate : MachineToken Counter Label) : ℚ :=
+  successorCoefficient machine label candidate +
+    decisionValueForLabel machine label increments decrements *
+      signCoefficient machine label candidate
+
 /-- Route-B residual-stream FFN. -/
 def feedForwardB [DecidableEq Label] :
     FeedForward (DimB Counter Label) (Label ⊕ Label) where
