@@ -584,6 +584,19 @@ theorem headUp_query [Fintype Counter] [Fintype Label]
   rw [ExtraB.sum_eq]
   simp [matrixVectorProduct, headUp, embeddingB, testQuery]
 
+/-- The down head uses the same query vector as the up head. -/
+theorem headDown_query [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (token : MachineToken Counter Label) :
+    matrixVectorProduct (headDown machine inputCounter).queryWeights
+      (embeddingB machine inputCounter token) =
+      testQuery machine (token.label machine.start) := by
+  funext counter
+  rw [CoordinateB.sum_eq]
+  rw [ExtraB.sum_eq]
+  simp [matrixVectorProduct, headDown, embeddingB, testQuery]
+
 /-- The up head reads the tested up-memory slot, or zero when no counter is tested. -/
 theorem headUp_readout [Fintype Counter] [Fintype Label]
     [DecidableEq Counter] [DecidableEq Label]
