@@ -123,6 +123,16 @@ def testValue (machine : CounterMachine Counter Label)
   | some counter => counters counter
   | none => 0
 
+/-- ReLU distinguishes a zero natural counter from every positive natural counter. -/
+theorem relu_zero_test (counter : Nat) :
+    relu (1 - (counter : ℚ)) = if counter = 0 then 1 else 0 := by
+  by_cases zero : counter = 0
+  · simp [zero, relu]
+  · have positive : (1 : ℚ) ≤ (counter : ℚ) := by
+      exact_mod_cast (Nat.one_le_iff_ne_zero.mpr zero)
+    rw [relu_of_nonpos (by linarith)]
+    simp [zero]
+
 /-- The ReLU zero-test feature is one exactly at the active label with a zero tested counter. -/
 def zeroFeature [DecidableEq Label] (machine : CounterMachine Counter Label)
     (label : Label) (counters : Counter → Nat) (candidate : Label) : ℚ :=
@@ -290,15 +300,5 @@ def decodingConvention (machine : CounterMachine Counter Label)
   complete := complete
   isStop := isStopToken machine
   isOutput := isOutputToken
-
-/-- ReLU distinguishes a zero natural counter from every positive natural counter. -/
-theorem relu_zero_test (counter : Nat) :
-    relu (1 - (counter : ℚ)) = if counter = 0 then 1 else 0 := by
-  by_cases zero : counter = 0
-  · simp [zero, relu]
-  · have positive : (1 : ℚ) ≤ (counter : ℚ) := by
-      exact_mod_cast (Nat.one_le_iff_ne_zero.mpr zero)
-    rw [relu_of_nonpos (by linarith)]
-    simp [zero]
 
 end AINew.Simulation.RouteA
