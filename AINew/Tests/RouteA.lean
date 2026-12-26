@@ -2,6 +2,7 @@ import AINew.Simulation.RouteAInvariant
 import AINew.Simulation.RouteA
 
 open AINew.Machine.Counter
+open AINew.Model.Decoder
 open AINew.Machine.Tokens
 open AINew.Simulation.RouteA
 
