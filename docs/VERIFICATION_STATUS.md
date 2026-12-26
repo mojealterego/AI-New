@@ -33,9 +33,11 @@ Date: 26 December 2026
 | Lake dependency resolution | NOT RUN | Lake executable not installed |
 | Mathlib cache download | NOT RUN | Lake unavailable |
 | lake build | NOT RUN | Lake unavailable |
-| Lean examples in AINew/Tests/Core.lean | NOT RUN | They are compile-time Lean examples; no Lean runtime available |
+| Lean examples across AINew/Tests | NOT RUN | They are compile-time Lean examples; no Lean runtime available |
 | Proof audit / axiom audit | NOT RUN | Audit subsystem has not yet been implemented in AI-New |
 | Runtime benchmarks | NOT RUN | Runtime is not yet implemented |
+| Hugging Face Sandbox compilation attempt | BLOCKED | Sandbox creation returned HTTP 402: billing, payment method or PRO subscription required |
+| Local network installation attempt | BLOCKED | DNS resolution for github.com failed; no network route to download elan/Lean |
 
 No PASS claim is made for checks that were not executed. The next closure criterion is a clean build using the exact pinned toolchain and Mathlib revision.
 
@@ -49,6 +51,11 @@ No PASS claim is made for checks that were not executed. The next closure criter
 - Added counter-machine determinism and halt/step correspondence theorems.
 - Added fuel-boundary theorems distinguishing immediate halt from fuel exhaustion.
 - Added concrete zero/decrement and emit examples.
+- Added rational ReLU and clamp01 gates, including range lemmas.
+- Added a one-layer transformer with three head modes, query/key/value/output projections, write-before-read attention, residual ReLU FFN, embedding and unembedding.
+- Added feed_output_irrelevant and logits projection.
+- Added a greedy decoder with first-in-order tie breaking, nonempty prompt ingestion, stop/output convention and fuel-bounded status.
+- Added decoder tie-break and fallback examples.
 - All these new Lean declarations are present on `main`, but remain **UNVERIFIED** until a clean Lean build executes.
 
 ## Known technical risks
@@ -56,5 +63,5 @@ No PASS claim is made for checks that were not executed. The next closure criter
 1. Lean source may still require elaboration fixes. Static source inspection cannot substitute for a Lean build.
 2. The current model module contains source-level proofs for parallel/recurrent equivalence, the one-write read decomposition, normalized denominator updates, zero-gate delta-rule boundaries and one-hot column overwrite. None has yet been elaborated by Lean in this environment.
 3. The counter-machine evaluator is fuel-bounded. It preserves the machine configuration and distinguishes fuel exhaustion from halt, but it does not decide nontermination.
-4. The transformer forward pass, three simulation routes, Minsky compiler and independent proof audit are not yet implemented.
+4. The one-layer transformer and bounded decoder are now defined, but no end-to-end transformer test or unbounded Part Nat evaluator exists yet. The three simulation routes, Minsky compiler and independent proof audit are not implemented.
 5. The reference repository has no detected license file. AI-New does not copy its source.
