@@ -1,6 +1,6 @@
 # Roadmap AI-New
 
-Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS.
+Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej implementacji; PLANNED dla pracy jeszcze niewykonanej. Sam opis lub obecność pliku nie oznacza PASS. Checkbox [x] oznacza, że dany artefakt lub definicja zostały przygotowane; nie oznacza przejścia bramki ani udanego kompilowania. Bramy 0–2 pozostają IN PROGRESS do czasu clean build i testów.
 
 ## Gate 0 — Source and reproducibility baseline
 
