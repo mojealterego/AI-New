@@ -415,6 +415,55 @@ theorem feedForward_apply_shape [Fintype Counter] [Fintype Label]
     simp [FeedForward.apply, FeedForward.hidden, feedForward,
       matrixVectorProduct, Coordinate.sum_eq]
 
+/-! ## The one-layer Route-A forward pass -/
+
+/-- The single layer used by Route A. -/
+def routeALayer [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    Layer (Coordinate Counter Label) Unit Counter Unit Label :=
+  { heads := fun _ => attentionHead machine inputCounter
+    feedForward := feedForward }
+
+/-- Attention residual after the sole head has written the current token. -/
+def routeAAfterAttention [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Unit Counter Unit)
+    (token : MachineToken Counter Label) :
+    Vec (Coordinate Counter Label) :=
+  let input := embedding machine inputCounter token
+  let updated := (attentionHead machine inputCounter).write (memory ()) input
+  fun coordinate =>
+    input coordinate +
+      (attentionHead machine inputCounter).projectedRead updated input coordinate
+
+/-- Final residual after the Route-A feed-forward sublayer. -/
+def routeAOutput [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Unit Counter Unit)
+    (token : MachineToken Counter Label) :
+    Vec (Coordinate Counter Label) :=
+  let afterAttention := routeAAfterAttention machine inputCounter memory token
+  fun coordinate =>
+    afterAttention coordinate +
+      (feedForward (Counter := Counter) (Label := Label)).apply afterAttention coordinate
+
+/-- The concrete Layer.forward implementation is exactly the one-head Route-A pass. -/
+theorem routeALayer_forward_eq [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Unit Counter Unit)
+    (token : MachineToken Counter Label) :
+    (routeALayer machine inputCounter).forward memory
+        (embedding machine inputCounter token) =
+      (fun headIndex =>
+          (attentionHead machine inputCounter).write
+            (memory headIndex) (embedding machine inputCounter token),
+       routeAOutput machine inputCounter memory token) := by
+  simp [Layer.forward, routeALayer, routeAOutput, routeAAfterAttention,
+    Finset.univ_unique, Finset.sum_singleton]
+
 /-- The logit unembedding adds the positive move and the zero-test correction. -/
 def unembedding [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) :
@@ -434,9 +483,7 @@ def compile [DecidableEq Counter] [DecidableEq Label]
     Transformer (MachineToken Counter Label)
       (Coordinate Counter Label) Unit Counter Unit Label where
   embedding := embedding machine inputCounter
-  layer :=
-    { heads := fun _ => attentionHead machine inputCounter
-      feedForward := feedForward }
+  layer := routeALayer machine inputCounter
   unembedding := unembedding machine
 
 /-- Bind a complete finite token order to the machine's stop and output predicates. -/
