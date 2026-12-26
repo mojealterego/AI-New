@@ -17,6 +17,8 @@ compiled matrix products are the next proof obligations.
 
 namespace AINew.Simulation.RouteA
 
+open AINew.Machine.Counter
+
 open AINew.Model.LinearAttention
 open AINew.Model.Nonlinear
 open AINew.Model.Transformer
