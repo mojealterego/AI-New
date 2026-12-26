@@ -13,12 +13,18 @@ it is not a floating-point deployment implementation.
 
 namespace AINew.Model.LinearAttention
 
-abbrev Vec (ι : Type) := ι → ℚ
-abbrev Matrix (Rows Cols : Type) := Rows → Cols → ℚ
+universe u v
+
+abbrev Vec (ι : Type u) := ι → ℚ
+abbrev Matrix (Rows : Type u) (Cols : Type v) := Rows → Cols → ℚ
+
+variable {ι : Type u}
 
 /-- Exact dot product over a finite coordinate type. -/
 def dotProduct [Fintype ι] (x y : Vec ι) : ℚ :=
   ∑ i : ι, x i * y i
+
+variable {Rows : Type u} {Cols : Type v}
 
 /-- Matrix-vector multiplication over exact rationals. -/
 def matrixVectorProduct [Fintype Cols]
@@ -30,9 +36,11 @@ def outerProduct (value : Vec Rows) (key : Vec Cols) : Matrix Rows Cols :=
   fun row column => value row * key column
 
 /-- Linear-attention memory: accumulated value-key matrix and key sum. -/
-structure Memory (Key Value : Type) where
+structure Memory (Key : Type u) (Value : Type v) where
   state : Matrix Value Key
   keySum : Vec Key
+
+variable {Key : Type u} {Value : Type v}
 
 /-- Empty memory before any token has been processed. -/
 def emptyMemory : Memory Key Value :=
