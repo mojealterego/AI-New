@@ -384,6 +384,8 @@ theorem projectedRead_shape [Fintype Counter] [Fintype Label]
   funext coordinate
   simp [AttentionHead.projectedRead, attentionHead, matrixVectorProduct]
 
+
+
 /-- The Route-A feed-forward network writes the ReLU zero-test features and no other values. -/
 theorem feedForward_apply_shape [Fintype Counter] [Fintype Label]
     [DecidableEq Label]
@@ -397,21 +399,6 @@ theorem feedForward_apply_shape [Fintype Counter] [Fintype Label]
   cases coordinate <;>
     simp [FeedForward.apply, FeedForward.hidden, feedForward,
       matrixVectorProduct, Coordinate.sum_eq]
-
-/-- The Route-A FFN computes ReLU(label-indicator minus attention readout). -/
-def feedForward [DecidableEq Label] :
-    FeedForward (Coordinate Counter Label) Label where
-  firstWeights := fun label coordinate =>
-    match coordinate with
-    | .label selected => if selected = label then 1 else 0
-    | .readout => -1
-    | _ => 0
-  firstBias := fun _ => 0
-  secondWeights := fun coordinate label =>
-    match coordinate with
-    | .zeroTest selected => if selected = label then 1 else 0
-    | _ => 0
-  secondBias := fun _ => 0
 
 /-- The logit unembedding adds the positive move and the zero-test correction. -/
 def unembedding [DecidableEq Counter] [DecidableEq Label]
