@@ -11,4 +11,5 @@ import AINew.Tests.RouteA
 import AINew.Simulation.Interface
 import AINew.Simulation.RouteAInvariant
 import AINew.Simulation.RouteB
+import AINew.Simulation.RouteBInvariant
 import AINew.Tests.RouteB
