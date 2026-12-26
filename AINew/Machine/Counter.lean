@@ -19,7 +19,6 @@ inductive Instruction (Counter : Type u) (Label : Type v) where
   | zeroOrDecrement (counter : Counter) (zeroBranch positiveBranch : Label)
   | emit (next : Label)
   | halt
-  deriving Repr
 
 /-- A deterministic counter machine with one instruction per label. -/
 structure CounterMachine (Counter : Type u) (Label : Type v) where
@@ -31,13 +30,11 @@ structure Configuration (Counter : Type u) (Label : Type v) where
   label : Label
   counters : Counter → Nat
   output : Nat
-  deriving Repr
 
 /-- Result of a bounded run, retaining the final or current configuration. -/
 inductive RunResult (Counter : Type u) (Label : Type v) where
   | halted (finalConfiguration : Configuration Counter Label)
   | fuelExhausted (currentConfiguration : Configuration Counter Label)
-  deriving Repr
 
 variable {Counter : Type u} {Label : Type v}
 
