@@ -2,13 +2,15 @@
 
 ## Cel systemu
 
-Zbudować audytowalny silnik obliczeniowy oparty na modelu transformera z liniową uwagą, którego podstawowe własności są zapisane formalnie w Lean 4. System rozdziela model matematyczny, maszynę abstrakcyjną, symulację, dekoder, warstwę wykonawczą i audyt.
+Zbudować audytowalny silnik obliczeniowy oparty na modelu transformera z liniową uwagą, którego podstawowe własności są zapisane formalnie w Lean 4. Rozdzielamy model matematyczny, maszynę abstrakcyjną, symulację, dekoder, warstwę wykonawczą i audyt.
 
-Nie utożsamia się uniwersalności obliczeniowej z jakością modelu językowego ani z AGI.
+Nie utożsamiamy uniwersalności obliczeniowej z jakością modelu językowego ani z AGI.
 
 ## Warstwy
 
 ### 1. Mathematical Core
+
+Moduł: AINew/Model/LinearAttention.lean
 
 Odpowiedzialność:
 - typy wektorów i macierzy nad ℚ;
@@ -17,13 +19,35 @@ Odpowiedzialność:
 - zapis i odczyt vanilla/normalized;
 - aktualizacja delta-rule.
 
+Wprowadzone własności:
+- odczyt równoległy jest równy odczytowi z rekurencyjnego stanu;
+- odczyt vanilla po pojedynczym zapisie ma postać starego odczytu plus wkład (v · (k · q));
+- normalizator zmienia się o k · q;
+- dla one-hot key, α = β = 1, delta-rule nadpisuje wskazaną kolumnę;
+- przypadki β = 0 i α = 0 mają osobne lemmy.
+
 Niezmienniki:
 - pamięć początkowa jest zerowa;
 - S' = S + v kᵀ dla vanilla/normalized;
-- normalizator w konstrukcji Route C jest dodatni po odczytaniu BOS;
+- konstrukcja Route C musi dowieść dodatniości z · q;
 - delta update realizuje dokładnie α S (I - β k kᵀ) + β v kᵀ.
 
-### 2. Abstract Machine
+Wszystkie powyższe twierdzenia pozostają niezweryfikowane przez kompilator do czasu clean build.
+
+### 2. Nonlinear primitives
+
+Moduł: AINew/Model/Nonlinear.lean
+
+- ReLU nad dokładnymi liczbami wymiernymi;
+- clamp01 do przedziału [0, 1];
+- typ Gate z mapą afiniczną i obcięciem wyniku;
+- twierdzenia o zakresie wartości bramek.
+
+Clamp jest racjonalnym odpowiednikiem bramki sigmoidowej używanym w formalnym modelu, a nie numeryczną implementacją sigmoid.
+
+### 3. Abstract Machine
+
+Moduł: AINew/Machine/Counter.lean
 
 Odpowiedzialność:
 - instrukcje counter machine;
@@ -32,21 +56,61 @@ Odpowiedzialność:
 - semantyka stopu;
 - evaluator ograniczony paliwem dla testów wykonywalnych.
 
-Evaluator z ograniczeniem paliwa nie może rozstrzygać nierozstrzygalności problemu stopu. Zwrócenie konfiguracji po wyczerpaniu paliwa nie jest dowodem nieskończonego działania.
+Wprowadzone twierdzenia:
+- deterministyczność przejścia;
+- brak następnego kroku wtedy i tylko wtedy, gdy aktywna instrukcja to halt;
+- rozpoznawanie halt przy zerowym i dodatnim paliwie;
+- rozróżnienie fuelExhausted od halted.
 
-### 3. Transformer Model
+Evaluator z ograniczeniem paliwa nie rozstrzyga problemu stopu. Zwrócenie konfiguracji po wyczerpaniu paliwa nie jest dowodem nieskończonego działania.
 
-Docelowe moduły:
-- embedding tokenów;
-- heady i pamięci;
-- warstwa residual + feed-forward ReLU;
-- projekcja logits;
-- przejście rekurencyjne token-po-tokenie;
-- deterministyczne greedy decoding ze stałym porządkiem tie-break.
+### 4. Transformer Model
 
-Warstwa musi formalnie dowodzić, że poprzedni wektor residual nie jest przekazywany do kolejnego kroku jako ukryty kanał pamięci. Między krokami przechodzą tylko stan pamięci i token.
+Moduł: AINew/Model/Transformer.lean
 
-### 4. Counter-Machine Simulation
+Model jest na razie celowo jednowarstwowy, ponieważ taki jest model, dla którego artykuł dowodzi twierdzeń głównych.
+
+Definicje:
+- HeadMode: vanilla, normalized, deltaRule;
+- AttentionHead: projekcje query/key/value/output i dwie bramki;
+- FeedForward: W₂ ReLU(W₁x + b₁) + b₂;
+- Layer: skończona rodzina głowic i FFN;
+- Transformer: embedding token-only, jedna warstwa, unembedding;
+- pamięć recurrent: osobna para (S, z) dla każdej głowicy.
+
+Kontrakt kroku:
+1. token jest mapowany przez embedding zależny wyłącznie od tokenu;
+2. wszystkie głowice zapisują aktualny token do własnej pamięci;
+3. dopiero po wszystkich zapisach wykonywane są odczyty;
+4. projekcje WO odczytów są sumowane do residual stream;
+5. FFN ReLU jest stosowany z połączeniem residual;
+6. unembedding zamienia ostatni residual na logity.
+
+Dla głowic normalized konstrukcja musi osobno wykazać dodatniość normalizatora. Obecna funkcja readout odwzorowuje totalną semantykę ℚ, gdzie odwrotność zera jest zerem; nie traktujemy tego jako dowodu poprawności konstrukcji Route C.
+
+Theorem feed_output_irrelevant stwierdza, że poprzedni residual vector nie wpływa na przetworzenie nowego tokenu. Jest on przechowywany jedynie dla obliczenia logits.
+
+Ograniczenia obecnej implementacji:
+- dokładnie jedna warstwa;
+- wszystkie głowice w warstwie współdzielą typy wymiarów K i V;
+- nie ma positional encoding, layer norm, krótkich konwolucji ani output gate;
+- nie ma treningu ani estymacji wag;
+- wszystkie obliczenia formalne są dokładne w ℚ.
+
+### 5. Decoder
+
+Moduł: AINew/Model/Decoder.lean
+
+- niepusty prompt jest czytany token po tokenie;
+- stop predicate sprawdza ostatni token;
+- greedy argmax zachowuje pierwszego kandydata przy remisie;
+- token wybrany z logitów zostaje dopisany i przekazany ponownie do modelu;
+- licznik output zwiększa się wyłącznie dla wygenerowanych tokenów oznaczonych jako output;
+- bounded decoder odróżnia stop od wyczerpania paliwa i przechowuje wygenerowane tokeny.
+
+Brak jeszcze unbounded evaluator zwracającego Mathlib Part Nat oraz wspólnego twierdzenia zgodności dekodera z maszyną licznikową.
+
+### 6. Counter-Machine Simulation
 
 Trzy niezależne konstrukcje:
 - Route A: jawne liczniki w stanie macierzy;
@@ -59,26 +123,16 @@ Każda trasa dostarcza relację reprezentacji oraz dowody:
 3. ścisłej dominacji logitu prawidłowego tokenu;
 4. poprawności stop/output.
 
-Wspólna abstrakcja symulacji łączy krok maszyny z jednym krokiem dekodera.
+Wspólna abstrakcja symulacji ma łączyć krok maszyny z dokładnie jednym krokiem dekodera.
 
-### 5. Computability Bridge
+### 7. Computability Bridge
 
 Docelowy kompilator:
 Nat.Partrec' → structured counter programs → counter machines → transformer.
 
 Konwencja wywołania musi zachowywać argumenty, zapisywać wynik do rejestru wyjściowego i utrzymywać rejestry scratch w stanie wymaganym przez specyfikację. Poprawność ma być dwukierunkowa względem terminacji.
 
-### 6. Decoder
-
-- wejście niepuste: BOS + unary input;
-- greedy argmax nad skończonym słownikiem;
-- jedno wygenerowanie tokenu na krok maszyny;
-- liczenie tokenów output;
-- zatrzymanie wyłącznie na określonych tokenach stop.
-
-Nie wolno wykonywać dodatkowej logiki poza modelem, która ukrywałaby obliczenia nieujęte w formalizacji.
-
-### 7. Audit
+### 8. Audit
 
 Docelowe artefakty:
 - niezależny plik challenge z definicjami i twierdzeniami;
@@ -97,12 +151,8 @@ Wersja matematyczna działa na dokładnych ℚ. Runtime sprzętowy działa na sk
 | Arytmetyka | dokładna ℚ | FP lub inny ograniczony format |
 | Precyzja | rosnąca bez ograniczeń | skończona |
 | Pamięć stanu | stała liczba pól, rosnąca precyzja | ograniczona liczba bitów |
-| Dowód Turing-complete | tak, po ukończeniu dowodów | nie wynika z twierdzenia |
+| Dowód Turing-complete | po ukończeniu dowodów | nie wynika z twierdzenia |
 | Błędy numeryczne | brak zaokrągleń | wymagają analizy |
 | Wydajność | konstrukcja teoretyczna | wymaga benchmarków |
 
 Każdy adapter do Qwen/Kimi/DeltaNet i każdy backend GPU/CPU jest rozszerzeniem wymagającym oddzielnych dowodów lub jawnie słabszego kontraktu.
-
-## Stan implementacji
-
-Na starcie repozytorium zawiera prymitywy dokładnej liniowej uwagi, semantykę maszyny licznikowej i podstawowe sanity checks. Pełny transformer, trzy kompilatory tras, most do Nat.Partrec' oraz audyt challenge pozostają kolejnymi etapami roadmapy.
