@@ -184,29 +184,8 @@ theorem run_eq
     AINew.Machine.Counter.runUntilHalt, Part.mem_map_iff]
   constructor
   · rintro ⟨modelFinal, modelEvaluation, rfl⟩
-    obtain ⟨machineFinal, decodedFinal, decoderReach, finalRelation, machineReach⟩ :=
+    obtain ⟨machineFinal, finalRelation, machineEvaluation⟩ :=
       StateTransition.tr_eval_rev respect initialRelation modelEvaluation
-    have finalStateEq : decodedFinal = modelFinal :=
-      (StateTransition.eval_maximal modelEvaluation).mp decoderReach
-    subst decodedFinal
-    have decoderFacts := (StateTransition.mem_eval).mp modelEvaluation
-    have decoderStops : Decoder.step model convention modelFinal = none :=
-      decoderFacts.2
-    have machineStops :
-        AINew.Machine.Counter.step machine machineFinal = none := by
-      cases machineStep : AINew.Machine.Counter.step machine machineFinal with
-      | none => rfl
-      | some nextConfiguration =>
-          have nextRespect := respect finalRelation
-          rw [machineStep] at nextRespect
-          rcases nextRespect with ⟨nextDecodeState, _, reach⟩
-          rcases Relation.TransGen.head'_iff.1 reach with
-            ⟨firstDecodeState, firstStep, _⟩
-          simp [decoderStops] at firstStep
-    have machineEvaluation :
-        machineFinal ∈ StateTransition.eval (AINew.Machine.Counter.step machine)
-          (initialConfiguration machine inputCounter input) :=
-      StateTransition.mem_eval.mpr ⟨machineReach, machineStops⟩
     exact ⟨machineFinal, machineEvaluation, finalRelation.2.2.symm⟩
   · rintro ⟨machineFinal, machineEvaluation, rfl⟩
     obtain ⟨modelFinal, finalRelation, modelEvaluation⟩ :=
