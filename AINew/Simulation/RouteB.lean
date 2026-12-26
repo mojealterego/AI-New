@@ -1143,6 +1143,71 @@ theorem dvalB_afterAttention [Fintype Counter] [Fintype Label]
 
 /-! ## Label and decision bounds in the concrete attention residual -/
 
+/-! ## Canonical residual representation from the current memories -/
+
+/-- Up-memory read for the counter tested at the latest token label. -/
+def readUpMemoryB (machine : CounterMachine Counter Label)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) : ℚ :=
+  match testedCounter machine (token.label machine.start) with
+  | none => 0
+  | some selected => (memory true).state () selected
+
+/-- Down-memory read for the counter tested at the latest token label. -/
+def readDownMemoryB (machine : CounterMachine Counter Label)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) : ℚ :=
+  match testedCounter machine (token.label machine.start) with
+  | none => 0
+  | some selected => (memory false).state () selected
+
+/-- Decision value computed directly from the two recurrent memories. -/
+def decisionFromMemoryB (machine : CounterMachine Counter Label)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) : ℚ :=
+  3 / 2 * readUpMemoryB machine memory token -
+    readDownMemoryB machine memory token - 1 / 2
+
+/-- The two stored exponential slots decode to the algebraic decisionValue. -/
+theorem decisionFromMemoryB_eq [Fintype Counter] [Fintype Label]
+    (machine : CounterMachine Counter Label)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label) :
+    decisionFromMemoryB machine memory token =
+      decisionValueForLabel machine (token.label machine.start) increments decrements := by
+  unfold decisionFromMemoryB
+  cases tested : testedCounter machine (token.label machine.start) with
+  | none => simp [readUpMemoryB, readDownMemoryB, decisionValueForLabel, tested]
+  | some selected =>
+      simp [readUpMemoryB, readDownMemoryB, decisionValueForLabel, tested,
+        invariant.2.1 selected, invariant.2.2 selected, decisionValue]
+      ring
+
+/-- Canonical Route-B residual recovered from the current two-head memories and last token. -/
+def residualFromMemoryB [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (token : MachineToken Counter Label) : Vec (DimB Counter Label) :=
+  fun coordinate =>
+    match coordinate with
+    | .label label =>
+        if token.label machine.start = label then 1 else 0
+    | .gate label =>
+        if label = token.label machine.start then
+          decisionFromMemoryB machine memory token
+        else 0
+    | .extra extra =>
+        match extra with
+        | .one => 1
+        | .incReg counter =>
+            Operation.incKey (token.operation inputCounter) counter
+        | .decReg counter =>
+            Operation.decKey (token.operation inputCounter) counter
+        | .readUp => readUpMemoryB machine memory token
+        | .readDown => readDownMemoryB machine memory token
+
 /-- The attention residual retains the current token's one-hot label. -/
 theorem afterAttentionB_label [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter)
