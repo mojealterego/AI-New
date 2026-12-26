@@ -1,3 +1,5 @@
+import Mathlib.Computability.StateTransition
+import Mathlib.Data.Part
 import AINew.Model.Transformer
 
 /-!
@@ -160,6 +162,13 @@ def step (model : Transformer Token D H K V Hidden)
         outputCount := state.outputCount +
           (if convention.isOutput token then 1 else 0)
         generatedReversed := token :: state.generatedReversed }
+
+/-- Unbounded greedy decoding. The result is defined exactly when the decoder reaches a stop token. -/
+def run (model : Transformer Token D H K V Hidden)
+    (convention : DecodingConvention Token)
+    (first : Token) (rest : List Token) : Part Nat :=
+  (StateTransition.eval (step model convention)
+    (start model convention first rest)).map DecodeState.outputCount
 
 /-- Run at most fuel generation steps without conflating exhaustion with halting. -/
 def runFuel (model : Transformer Token D H K V Hidden)
