@@ -11,8 +11,10 @@ problem and does not turn a bounded run into a proof of nontermination.
 
 namespace AINew.Machine.Counter
 
+universe u v
+
 /-- One instruction at a machine label. -/
-inductive Instruction (Counter Label : Type) where
+inductive Instruction (Counter : Type u) (Label : Type v) where
   | increment (counter : Counter) (next : Label)
   | zeroOrDecrement (counter : Counter) (zeroBranch positiveBranch : Label)
   | emit (next : Label)
@@ -20,16 +22,18 @@ inductive Instruction (Counter Label : Type) where
   deriving Repr
 
 /-- A deterministic counter machine with one instruction per label. -/
-structure CounterMachine (Counter Label : Type) where
+structure CounterMachine (Counter : Type u) (Label : Type v) where
   start : Label
   instruction : Label → Instruction Counter Label
 
 /-- Machine configuration: instruction label, counter store and output count. -/
-structure Configuration (Counter Label : Type) where
+structure Configuration (Counter : Type u) (Label : Type v) where
   label : Label
   counters : Counter → Nat
   output : Nat
   deriving Repr
+
+variable {Counter : Type u} {Label : Type v}
 
 /-- Initial store: input is loaded into the designated input counter. -/
 def initialConfiguration (machine : CounterMachine Counter Label)
