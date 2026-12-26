@@ -29,7 +29,7 @@ Zakres:
 - [x] additive write i odczyt vanilla/normalized;
 - [x] delta-rule update;
 - [x] dodać twierdzenie równoważności odczytu równoległego i rekurencyjnego (wymaga jeszcze clean build);
-- [ ] dowód overwrite dla one-hot key w delta-rule;
+- [x] dodać twierdzenie overwrite dla one-hot key w delta-rule (wymaga jeszcze clean build);
 - [ ] testy własności dla wymiarów 1–8 i wygenerowanych danych;
 - [ ] porównanie niezależnego ewaluatora z definicją matematyczną.
 
