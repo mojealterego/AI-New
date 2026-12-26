@@ -416,8 +416,8 @@ theorem headUp_beta [Fintype Counter] [Fintype Label]
       | .increment _ => 1 / 2
       | _ => 0 := by
   cases operation : token.operation inputCounter <;>
-    simp [Gate.eval, headUp, dotProduct, CoordinateB.sum_eq,
-      ExtraB.sum_eq, embeddingB, Operation.incKey, operation]
+    norm_num [Gate.eval, headUp, dotProduct, CoordinateB.sum_eq,
+      ExtraB.sum_eq, embeddingB, Operation.incKey, operation, clamp01]
 
 /-- The down head writes at strength one half exactly on decrement tokens. -/
 theorem headDown_beta [Fintype Counter] [Fintype Label]
@@ -430,8 +430,8 @@ theorem headDown_beta [Fintype Counter] [Fintype Label]
       | .decrement _ => 1 / 2
       | _ => 0 := by
   cases operation : token.operation inputCounter <;>
-    simp [Gate.eval, headDown, dotProduct, CoordinateB.sum_eq,
-      ExtraB.sum_eq, embeddingB, Operation.decKey, operation]
+    norm_num [Gate.eval, headDown, dotProduct, CoordinateB.sum_eq,
+      ExtraB.sum_eq, embeddingB, Operation.decKey, operation, clamp01]
 
 /-- The decay gate of both Route-B heads is fixed to one. -/
 theorem headUp_decay [Fintype Counter] [Fintype Label]
