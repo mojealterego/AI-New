@@ -957,6 +957,15 @@ def layerB [DecidableEq Counter] [DecidableEq Label]
     if selected then headUp machine inputCounter else headDown machine inputCounter
   feedForward := feedForwardB
 
+/-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
+def compileB [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    Transformer (MachineToken Counter Label)
+      (DimB Counter Label) Bool Counter Unit (Label ⊕ Label) where
+  embedding := embeddingB machine inputCounter
+  layer := layerB machine inputCounter
+  unembedding := unembeddingB machine
+
 /-- Apply the current token write independently to the two head memories. -/
 def updatedMemoryB [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter)
@@ -1329,19 +1338,6 @@ theorem residualB_extra [Fintype Counter] [Fintype Label]
     (token.label machine.start) labelOneHot bounded]
   rfl
 
-/-- The attention residual has a one-hot active label. -/
-theorem afterAttentionB_labelOneHot [DecidableEq Counter] [DecidableEq Label]
-    (machine : CounterMachine Counter Label) (inputCounter : Counter)
-    (memory : LayerMemory Bool Counter Unit) (token : MachineToken Counter Label) :
-    ∀ label,
-      afterAttentionB machine inputCounter memory token (.label label) =
-        if label = token.label machine.start then 1 else 0 := by
-  intro label
-  rw [afterAttentionB_label]
-  by_cases same : token.label machine.start = label
-  · simp [same]
-  · simp [same]
-
 /-! ## Unembedding and concrete transformer logits -/
 
 /-- The Route-B unembedding of the actual post-FFN residual equals the abstract score. -/
@@ -1423,14 +1419,5 @@ theorem compileB_logits_strictWinner [Fintype Counter] [Fintype Label]
       intro selected
       exact Operation.counts (token.operation inputCounter) invariant.1 legal selected)
     next
-
-/-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
-def compileB [DecidableEq Counter] [DecidableEq Label]
-    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
-    Transformer (MachineToken Counter Label)
-      (DimB Counter Label) Bool Counter Unit (Label ⊕ Label) where
-  embedding := embeddingB machine inputCounter
-  layer := layerB machine inputCounter
-  unembedding := unembeddingB machine
 
 end AINew.Simulation.RouteB
