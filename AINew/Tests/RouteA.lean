@@ -82,3 +82,30 @@ example :
     .input (by trivial)
   simpa [testValue, testedCounter, routeADoubleMachine,
     MachineToken.operation, Operation.apply, Function.update] using readout
+
+
+/-- The concrete single-layer forward pass stores the input counter in vanilla memory. -/
+example :
+    (((routeALayer routeADoubleMachine 0).forward
+      (fun _ => emptyMemory (Key := Fin 1) (Value := Unit))
+      (embedding routeADoubleMachine 0 .input)).1 ()).state () 0 = 1 := by
+  have represented := routeALayer_forward_represents routeADoubleMachine 0
+    (fun _ => emptyMemory (Key := Fin 1) (Value := Unit))
+    (fun _ => 0)
+    (by intro counter; simp [emptyMemory])
+    .input (by trivial)
+  exact represented.1 0
+
+/-- The concrete layer output exposes the tested counter in the readout residual coordinate. -/
+example :
+    ((routeALayer routeADoubleMachine 0).forward
+      (fun _ => emptyMemory (Key := Fin 1) (Value := Unit))
+      (embedding routeADoubleMachine 0 .input)).2 .readout = 1 := by
+  have represented := routeALayer_forward_represents routeADoubleMachine 0
+    (fun _ => emptyMemory (Key := Fin 1) (Value := Unit))
+    (fun _ => 0)
+    (by intro counter; simp [emptyMemory])
+    .input (by trivial)
+  rw [represented.2]
+  simp [residualVector, testValue, testedCounter, routeADoubleMachine,
+    MachineToken.operation, Operation.apply, Function.update]
