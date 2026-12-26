@@ -1,3 +1,6 @@
+import Mathlib.Computability.StateTransition
+import Mathlib.Data.Part
+
 /-!
 # Counter-machine semantics
 
@@ -113,6 +116,17 @@ def runFuel [DecidableEq Counter]
       match step machine configuration with
       | none => .halted configuration
       | some next => runFuel machine fuel next
+
+/-- Unbounded machine evaluation. The result is defined exactly when the machine halts. -/
+def runUntilHalt (machine : CounterMachine Counter Label)
+    (initial : Configuration Counter Label) : Part Nat :=
+  (StateTransition.eval (step machine) initial).map Configuration.output
+
+/-- Run a counter machine from an input-loaded initial configuration. -/
+def runInput [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (inputCounter : Counter) (input : Nat) : Part Nat :=
+  runUntilHalt machine (initialConfiguration machine inputCounter input)
 
 /-- At zero fuel, the evaluator recognizes an already-halted current label. -/
 @[simp] theorem runFuel_zero_halted [DecidableEq Counter]
