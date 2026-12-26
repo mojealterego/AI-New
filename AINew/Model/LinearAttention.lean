@@ -164,6 +164,13 @@ def normalizer [Fintype Key]
     (memory : Memory Key Value) (query : Vec Key) : ℚ :=
   dotProduct memory.keySum query
 
+/-- An additive write adds exactly one key-query term to the normalizer. -/
+@[simp] theorem linearWrite_normalizer [Fintype Key]
+    (memory : Memory Key Value) (key query : Vec Key) (value : Vec Value) :
+    normalizer (linearWrite memory key value) query =
+      normalizer memory query + dotProduct key query := by
+  simp [normalizer, linearWrite, dotProduct, Finset.sum_add_distrib, add_mul]
+
 /--
 Normalized readout: inverse of z dot q multiplied by S q.
 
@@ -173,6 +180,16 @@ construction must separately prove that the normalizer is strictly positive.
 def normalizedRead [Fintype Key]
     (memory : Memory Key Value) (query : Vec Key) : Vec Value :=
   fun row => (normalizer memory query)⁻¹ * vanillaRead memory query row
+
+/-- The normalized read after one additive write has an explicit numerator and denominator. -/
+theorem normalizedRead_after_linearWrite [Fintype Key]
+    (memory : Memory Key Value) (key query : Vec Key) (value : Vec Value) :
+    normalizedRead (linearWrite memory key value) query =
+      fun row =>
+        (normalizer memory query + dotProduct key query)⁻¹ *
+          (vanillaRead memory query row + value row * dotProduct key query) := by
+  funext row
+  simp [normalizedRead, linearWrite_normalizer, linearWrite_vanillaRead]
 
 /--
 Normalized readout with its required positive-normalizer precondition made
