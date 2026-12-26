@@ -11,6 +11,8 @@ exactly one subsequent machine transition.
 
 namespace AINew.Machine.Tokens
 
+open AINew.Machine.Counter
+
 universe u
 
 /-- The counter effect carried by one token. -/
