@@ -682,6 +682,155 @@ def scoreB (machine : CounterMachine Counter Label)
     decisionValueForLabel machine label increments decrements *
       signCoefficient machine label candidate
 
+/-! ## Strict Route-B next-token decision -/
+
+/-- The Route-B score has the machine's next token as its strict winner. -/
+theorem scoreB_strictWinner [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label)
+    (label : Label) (counters increments decrements : Counter → Nat)
+    (invariant : ∀ counter,
+      increments counter = counters counter + decrements counter)
+    {winner : MachineToken Counter Label}
+    (next : nextToken machine
+      { label := label, counters := counters, output := 0 } = some winner) :
+    StrictWinner (scoreB machine label increments decrements) winner := by
+  intro candidate different
+  cases instruction : machine.instruction label with
+  | increment counter nextLabel =>
+      have winnerEq : winner = .step nextLabel (.increment counter) := by
+        have h : some (.step nextLabel (.increment counter)) = some winner := by
+          simpa [nextToken, instruction] using next
+        injection h with equality
+        exact equality.symm
+      subst winner
+      by_cases same : candidate = .step nextLabel (.increment counter)
+      · exact (different same)
+      · have candidateScore :
+            scoreB machine label increments decrements candidate = 0 := by
+          simp [scoreB, decisionValueForLabel, successorCoefficient,
+            signCoefficient, zeroBranchToken, positiveBranchToken,
+            instruction, same]
+        have winnerScore :
+            scoreB machine label increments decrements
+              (.step nextLabel (.increment counter)) = 1 := by
+          simp [scoreB, decisionValueForLabel, successorCoefficient,
+            signCoefficient, zeroBranchToken, positiveBranchToken,
+            instruction]
+        rw [candidateScore, winnerScore]
+        norm_num
+  | emit nextLabel =>
+      have winnerEq : winner = .step nextLabel .emit := by
+        have h : some (.step nextLabel .emit) = some winner := by
+          simpa [nextToken, instruction] using next
+        injection h with equality
+        exact equality.symm
+      subst winner
+      by_cases same : candidate = .step nextLabel .emit
+      · exact (different same)
+      · have candidateScore :
+            scoreB machine label increments decrements candidate = 0 := by
+          simp [scoreB, decisionValueForLabel, successorCoefficient,
+            signCoefficient, zeroBranchToken, positiveBranchToken,
+            instruction, same]
+        have winnerScore :
+            scoreB machine label increments decrements
+              (.step nextLabel .emit) = 1 := by
+          simp [scoreB, decisionValueForLabel, successorCoefficient,
+            signCoefficient, zeroBranchToken, positiveBranchToken,
+            instruction]
+        rw [candidateScore, winnerScore]
+        norm_num
+  | zeroOrDecrement counter zeroBranch positiveBranch =>
+      by_cases zero : counters counter = 0
+      · have winnerEq : winner = .step zeroBranch .noop := by
+          have h : some (.step zeroBranch .noop) = some winner := by
+            simpa [nextToken, instruction, zero] using next
+          injection h with equality
+          exact equality.symm
+        subst winner
+        have decision := decisionValue_bounds
+          (increments counter) (decrements counter) (counters counter)
+          (invariant counter)
+        have negative : decisionValue (increments counter) (decrements counter) < 0 :=
+          decision.2.1 zero
+        by_cases isPositive : candidate =
+            .step positiveBranch (.decrement counter)
+        · have candidateScore :
+              scoreB machine label increments decrements candidate =
+                1 + decisionValue (increments counter) (decrements counter) := by
+            subst candidate
+            simp [scoreB, decisionValueForLabel, successorCoefficient,
+              signCoefficient, testedCounter, zeroBranchToken,
+              positiveBranchToken, instruction]
+          have winnerScore :
+              scoreB machine label increments decrements
+                (.step zeroBranch .noop) =
+                  1 - decisionValue (increments counter) (decrements counter) := by
+            simp [scoreB, decisionValueForLabel, successorCoefficient,
+              signCoefficient, testedCounter, zeroBranchToken,
+              positiveBranchToken, instruction]
+          rw [candidateScore, winnerScore]
+          linarith
+        · have candidateScore :
+              scoreB machine label increments decrements candidate = 0 := by
+            simp [scoreB, decisionValueForLabel, successorCoefficient,
+              signCoefficient, testedCounter, zeroBranchToken,
+              positiveBranchToken, instruction, isPositive, different]
+          have winnerScore :
+              scoreB machine label increments decrements
+                (.step zeroBranch .noop) =
+                  1 - decisionValue (increments counter) (decrements counter) := by
+            simp [scoreB, decisionValueForLabel, successorCoefficient,
+              signCoefficient, testedCounter, zeroBranchToken,
+              positiveBranchToken, instruction]
+          rw [candidateScore, winnerScore]
+          linarith
+      · have winnerEq : winner = .step positiveBranch (.decrement counter) := by
+          have h : some (.step positiveBranch (.decrement counter)) = some winner := by
+            simpa [nextToken, instruction, zero] using next
+          injection h with equality
+          exact equality.symm
+        subst winner
+        have decision := decisionValue_bounds
+          (increments counter) (decrements counter) (counters counter)
+          (invariant counter)
+        have positiveCounter : counters counter ≠ 0 := zero
+        have positive : 0 < decisionValue (increments counter) (decrements counter) :=
+          decision.2.2 positiveCounter
+        by_cases isZero : candidate = .step zeroBranch .noop
+        · have candidateScore :
+              scoreB machine label increments decrements candidate =
+                1 - decisionValue (increments counter) (decrements counter) := by
+            subst candidate
+            simp [scoreB, decisionValueForLabel, successorCoefficient,
+              signCoefficient, testedCounter, zeroBranchToken,
+              positiveBranchToken, instruction]
+          have winnerScore :
+              scoreB machine label increments decrements
+                (.step positiveBranch (.decrement counter)) =
+                  1 + decisionValue (increments counter) (decrements counter) := by
+            simp [scoreB, decisionValueForLabel, successorCoefficient,
+              signCoefficient, testedCounter, zeroBranchToken,
+              positiveBranchToken, instruction]
+          rw [candidateScore, winnerScore]
+          linarith
+        · have candidateScore :
+              scoreB machine label increments decrements candidate = 0 := by
+            simp [scoreB, decisionValueForLabel, successorCoefficient,
+              signCoefficient, testedCounter, zeroBranchToken,
+              positiveBranchToken, instruction, isZero, different]
+          have winnerScore :
+              scoreB machine label increments decrements
+                (.step positiveBranch (.decrement counter)) =
+                  1 + decisionValue (increments counter) (decrements counter) := by
+            simp [scoreB, decisionValueForLabel, successorCoefficient,
+              signCoefficient, testedCounter, zeroBranchToken,
+              positiveBranchToken, instruction]
+          rw [candidateScore, winnerScore]
+          linarith
+  | halt =>
+      simp [nextToken, instruction] at next
+
 /-- Route-B residual-stream FFN. -/
 def feedForwardB [DecidableEq Label] :
     FeedForward (DimB Counter Label) (Label ⊕ Label) where
