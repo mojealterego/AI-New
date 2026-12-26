@@ -128,7 +128,9 @@ theorem apply_cast [DecidableEq Counter]
       have positive : 0 < counters counter := legal
       by_cases same : index = counter
       · subst index
-        simp [apply, sign, key, positive, Nat.cast_sub positive]
+        have one_le : 1 ≤ counters counter :=
+          Nat.one_le_iff_ne_zero.mpr (Nat.ne_of_gt positive)
+        simp [apply, sign, key, Function.update, Nat.cast_sub one_le]
       · simp [apply, sign, key, same]
   | emit =>
       simp [apply, sign, key]
