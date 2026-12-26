@@ -180,10 +180,6 @@ def score [Fintype Label] [DecidableEq Counter] [DecidableEq Label]
         ((if zeroBranchToken machine currentLabel = some candidate then 1 else 0) -
          (if positiveBranchToken machine currentLabel = some candidate then 1 else 0))
 
-/-- A score vector has a strict winner when every other token scores strictly lower. -/
-def StrictWinner {Token : Type u} (scores : Token → ℚ) (winner : Token) : Prop :=
-  ∀ candidate, candidate ≠ winner → scores candidate < scores winner
-
 /-- The Route-A score is exactly one for the machine's next token and zero for every other token. -/
 theorem score_eq_nextToken [Fintype Label] [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label)
