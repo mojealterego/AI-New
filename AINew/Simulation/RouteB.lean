@@ -1277,6 +1277,89 @@ theorem afterAttentionB_labelOneHot [DecidableEq Counter] [DecidableEq Label]
   · simp [same]
   · simp [same]
 
+/-! ## Unembedding and concrete transformer logits -/
+
+/-- The Route-B unembedding of the actual post-FFN residual equals the abstract score. -/
+theorem residualB_unembedding_score [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    (candidate : MachineToken Counter Label) :
+    matrixVectorProduct (unembeddingB machine)
+      (residualB machine inputCounter memory token) candidate =
+      scoreB machine (token.label machine.start)
+        (fun selected =>
+          increments selected + Operation.incCount (token.operation inputCounter) selected)
+        (fun selected =>
+          decrements selected + Operation.decCount (token.operation inputCounter) selected)
+        candidate := by
+  rw [CoordinateB.sum_eq]
+  simp [matrixVectorProduct, unembeddingB, residualB_label, residualB_gate,
+    residualB_extra, successorCoefficient, signCoefficient,
+    scoreB, decisionValueForLabel]
+  ring
+
+/-- The compiled Route-B transformer logits after a token feed are exactly the Route-B score. -/
+theorem compileB_logits_after_step [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit) (previous : Vec (DimB Counter Label))
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    (candidate : MachineToken Counter Label) :
+    (compileB machine inputCounter).logits
+      ((compileB machine inputCounter).feed (memory, previous) token) candidate =
+      scoreB machine (token.label machine.start)
+        (fun selected =>
+          increments selected + Operation.incCount (token.operation inputCounter) selected)
+        (fun selected =>
+          decrements selected + Operation.decCount (token.operation inputCounter) selected)
+        candidate := by
+  change matrixVectorProduct (unembeddingB machine)
+    (((layerB machine inputCounter).forward memory
+      (embeddingB machine inputCounter token)).2) candidate = _
+  rw [layerB_forward_eq]
+  exact residualB_unembedding_score machine inputCounter memory
+    increments decrements counters invariant token legal candidate
+
+/-- The compiled Route-B transformer has the machine's next token as its strict greedy winner. -/
+theorem compileB_logits_strictWinner [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit) (previous : Vec (DimB Counter Label))
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    {winner : MachineToken Counter Label}
+    (next : nextToken machine
+      { label := token.label machine.start
+        counters := Operation.apply (token.operation inputCounter) counters
+        output := 0 } = some winner) :
+    StrictWinner
+      ((compileB machine inputCounter).logits
+        ((compileB machine inputCounter).feed (memory, previous) token))
+      winner := by
+  funext candidate
+  rw [compileB_logits_after_step machine inputCounter memory previous
+    increments decrements counters invariant token legal]
+  exact scoreB_strictWinner machine (token.label machine.start)
+    (Operation.apply (token.operation inputCounter) counters)
+    (fun selected =>
+      increments selected + Operation.incCount (token.operation inputCounter) selected)
+    (fun selected =>
+      decrements selected + Operation.decCount (token.operation inputCounter) selected)
+    (by
+      intro selected
+      exact Operation.counts (token.operation inputCounter) invariant.1 legal selected)
+    next
+
 /-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
 def compileB [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter) :
