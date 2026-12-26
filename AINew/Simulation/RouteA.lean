@@ -668,4 +668,15 @@ def decodingConvention (machine : CounterMachine Counter Label)
   isStop := isStopToken machine
   isOutput := isOutputToken
 
+/-- Canonical Route-A decoding convention over the complete finite machine vocabulary. -/
+def canonicalDecodingConvention [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) :
+    DecodingConvention (MachineToken Counter Label) where
+  order := MachineToken.allTokens
+  fallback := .bos
+  complete := MachineToken.mem_allTokens
+  isStop := isStopToken machine
+  isOutput := isOutputToken
+
 end AINew.Simulation.RouteA
