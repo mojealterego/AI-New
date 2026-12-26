@@ -35,6 +35,21 @@ def matrixVectorProduct [Fintype Cols]
 def outerProduct (value : Vec Rows) (key : Vec Cols) : Matrix Rows Cols :=
   fun row column => value row * key column
 
+/-- Multiplication by the zero query returns the zero vector. -/
+theorem matrixVectorProduct_zero [Fintype Cols]
+    (matrix : Matrix Rows Cols) :
+    matrixVectorProduct matrix (fun _ => 0) = fun _ => 0 := by
+  funext row
+  simp [matrixVectorProduct]
+
+/-- A one-hot query reads exactly the selected matrix column. -/
+theorem matrixVectorProduct_oneHot [Fintype Cols] [DecidableEq Cols]
+    (matrix : Matrix Rows Cols) (selected : Cols) :
+    matrixVectorProduct matrix (oneHotKey selected) =
+      fun row => matrix row selected := by
+  funext row
+  simp [matrixVectorProduct, oneHotKey]
+
 /-- Matrix-vector multiplication distributes over pointwise matrix addition. -/
 theorem matrixVectorProduct_add [Fintype Cols]
     (left right : Matrix Rows Cols) (query : Vec Cols) :
