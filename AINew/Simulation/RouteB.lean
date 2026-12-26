@@ -709,9 +709,9 @@ theorem feedForwardB_hidden_inl [Fintype Counter] [Fintype Label]
     (feedForwardB (Counter := Counter) (Label := Label)).hidden input (.inl label) =
       relu (dvalB label input - 2 * (1 - input (.label label))) := by
   simp only [FeedForward.hidden, feedForwardB, matrixVectorProduct,
-    CoordinateB.sum_eq, ExtraB.sum_eq, dvalB]
+    CoordinateB.sum_eq, dvalB]
   congr 1
-  simp [scoreMatrixB]
+  simp [ExtraB.sum_eq, scoreMatrixB]
   ring
 
 /-- The negative ReLU channel for label ℓ equals relu(-dℓ - 2(1 - Iℓ)). -/
@@ -720,9 +720,9 @@ theorem feedForwardB_hidden_inr [Fintype Counter] [Fintype Label]
     (feedForwardB (Counter := Counter) (Label := Label)).hidden input (.inr label) =
       relu (-dvalB label input - 2 * (1 - input (.label label))) := by
   simp only [FeedForward.hidden, feedForwardB, matrixVectorProduct,
-    CoordinateB.sum_eq, ExtraB.sum_eq, dvalB]
+    CoordinateB.sum_eq, dvalB]
   congr 1
-  simp [scoreMatrixB, Finset.sum_neg_distrib]
+  simp [ExtraB.sum_eq, scoreMatrixB, Finset.sum_neg_distrib]
   ring
 
 /-- The shared FFN creates a gated signed decision at the active label only. -/
@@ -970,7 +970,10 @@ theorem dvalB_afterAttention [Fintype Counter] [Fintype Label]
   cases tested : testedCounter machine (token.label machine.start) with
   | none => norm_num
   | some selected =>
-      rw [headUp_write, headDown_write]
+      rw [headUp_write machine inputCounter (memory true) increments
+        invariant.2.1 token selected]
+      rw [headDown_write machine inputCounter (memory false) decrements
+        invariant.2.2 token selected]
       simp [decisionValue]
 
 /-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
