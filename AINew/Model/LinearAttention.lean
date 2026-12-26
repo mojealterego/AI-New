@@ -135,6 +135,30 @@ def vanillaRead [Fintype Key]
     (memory : Memory Key Value) (query : Vec Key) : Vec Value :=
   matrixVectorProduct memory.state query
 
+
+
+/-- A single additive write adds exactly one key-value contribution to a vanilla read. -/
+theorem linearWrite_vanillaRead [Fintype Key]
+    (memory : Memory Key Value) (key query : Vec Key) (value : Vec Value) :
+    vanillaRead (linearWrite memory key value) query =
+      fun row => vanillaRead memory query row + value row * dotProduct key query := by
+  change
+    matrixVectorProduct
+      (fun row column => memory.state row column + value row * key column) query =
+      fun row => matrixVectorProduct memory.state query row +
+        value row * dotProduct key query
+  calc
+    matrixVectorProduct
+        (fun row column => memory.state row column + value row * key column) query
+        =
+      (matrixVectorProduct memory.state query) +
+        matrixVectorProduct (outerProduct value key) query := by
+          simpa [outerProduct] using
+            (matrixVectorProduct_add memory.state (outerProduct value key) query)
+    _ = _ := by
+          rw [matrixVectorProduct_outerProduct]
+
+
 /-- Normalizer z dot q used by normalized linear attention. -/
 def normalizer [Fintype Key]
     (memory : Memory Key Value) (query : Vec Key) : ℚ :=
