@@ -846,6 +846,78 @@ theorem layerB_forward_eq [Fintype Counter] [Fintype Label]
     Fintype.sum_bool, Finset.univ_unique,
     Finset.sum_singleton, headUp, headDown]
 
+/-! ## Joint RAM invariant -/
+
+/-- The two delta memories encode increment and decrement counts while
+their difference remains the abstract natural counter store. -/
+def MemoryInvariantB
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat) : Prop :=
+  (∀ counter, increments counter = counters counter + decrements counter) ∧
+  (∀ counter,
+    (memory true).state () counter = 1 - (1 / 2 : ℚ) ^ increments counter) ∧
+  (∀ counter,
+    (memory false).state () counter = 1 - (1 / 2 : ℚ) ^ decrements counter)
+
+/-- One legal operation preserves the joint up/down exponential memory invariant. -/
+theorem updatedMemoryB_preserves [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter)) :
+    MemoryInvariantB
+      (updatedMemoryB machine inputCounter memory token)
+      (fun counter =>
+        increments counter + Operation.incCount (token.operation inputCounter) counter)
+      (fun counter =>
+        decrements counter + Operation.decCount (token.operation inputCounter) counter)
+      (Operation.apply (token.operation inputCounter) counters) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro counter
+    exact Operation.counts (token.operation inputCounter)
+      invariant.1 legal counter
+  · intro counter
+    exact headUp_write machine inputCounter (memory true) increments
+      invariant.2.1 token counter
+  · intro counter
+    exact headDown_write machine inputCounter (memory false) decrements
+      invariant.2.2 token counter
+
+/-- After a legal Route-B write, the tested up slot encodes the updated increment count. -/
+theorem updatedUpRead [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    (selected : Counter) :
+    (updatedMemoryB machine inputCounter memory token true).state () selected =
+      1 - (1 / 2 : ℚ) ^
+        (increments selected + Operation.incCount (token.operation inputCounter) selected) := by
+  exact headUp_write machine inputCounter (memory true) increments
+    invariant.2.1 token selected
+
+/-- After a legal Route-B write, the tested down slot encodes the updated decrement count. -/
+theorem updatedDownRead [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    (selected : Counter) :
+    (updatedMemoryB machine inputCounter memory token false).state () selected =
+      1 - (1 / 2 : ℚ) ^
+        (decrements selected + Operation.decCount (token.operation inputCounter) selected) := by
+  exact headDown_write machine inputCounter (memory false) decrements
+    invariant.2.2 token selected
+
 /-- Single-layer Route-B transformer with exactly two delta-rule heads. -/
 def compileB [DecidableEq Counter] [DecidableEq Label]
     (machine : CounterMachine Counter Label) (inputCounter : Counter) :
