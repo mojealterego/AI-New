@@ -225,6 +225,31 @@ def embedding [DecidableEq Counter] [DecidableEq Label]
     | .readout => 0
     | .zeroTest _ => 0
 
+/-- The Route-A vanilla head: queries tested counters, writes one-hot keys and signed values. -/
+def attentionHead [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
+    AttentionHead (Coordinate Counter Label) Counter Unit where
+  queryWeights := fun counter coordinate =>
+    match coordinate with
+    | .label label =>
+        if testedCounter machine label = some counter then 1 else 0
+    | _ => 0
+  keyWeights := fun counter coordinate =>
+    match coordinate with
+    | .counter selected => if selected = counter then 1 else 0
+    | _ => 0
+  valueWeights := fun _ coordinate =>
+    match coordinate with
+    | .sign => 1
+    | _ => 0
+  outputWeights := fun coordinate _ =>
+    match coordinate with
+    | .readout => 1
+    | _ => 0
+  mode := .vanilla
+  decayGate := Gate.constant 1
+  writeGate := Gate.constant 1
+
 /-! ## Projection laws for the compiled head -/
 
 /-- The compiled key projection is exactly the token's one-hot counter key. -/
@@ -267,30 +292,6 @@ theorem queryProjection [Fintype Counter] [Fintype Label]
   rw [Coordinate.sum_eq]
   simp [matrixVectorProduct, embedding]
 
-/-- The Route-A vanilla head: queries tested counters, writes one-hot keys and signed values. -/
-def attentionHead [DecidableEq Counter] [DecidableEq Label]
-    (machine : CounterMachine Counter Label) (inputCounter : Counter) :
-    AttentionHead (Coordinate Counter Label) Counter Unit where
-  queryWeights := fun counter coordinate =>
-    match coordinate with
-    | .label label =>
-        if testedCounter machine label = some counter then 1 else 0
-    | _ => 0
-  keyWeights := fun counter coordinate =>
-    match coordinate with
-    | .counter selected => if selected = counter then 1 else 0
-    | _ => 0
-  valueWeights := fun _ coordinate =>
-    match coordinate with
-    | .sign => 1
-    | _ => 0
-  outputWeights := fun coordinate _ =>
-    match coordinate with
-    | .readout => 1
-    | _ => 0
-  mode := .vanilla
-  decayGate := Gate.constant 1
-  writeGate := Gate.constant 1
 
 /-- The Route-A FFN computes ReLU(label-indicator minus attention readout). -/
 def feedForward [DecidableEq Label] :
