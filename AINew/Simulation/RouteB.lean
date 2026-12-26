@@ -1177,8 +1177,11 @@ theorem afterAttentionB_decision_bound [Fintype Counter] [Fintype Label]
   rw [dvalB_afterAttention machine inputCounter memory increments decrements
     counters invariant token legal]
   cases tested : testedCounter machine (token.label machine.start) with
-  | none => norm_num
+  | none =>
+      simp [decisionValueForLabel, tested]
+      norm_num
   | some selected =>
+      simp only [decisionValueForLabel, tested]
       have countsInvariant := Operation.counts
         (token.operation inputCounter) invariant.1 legal selected
       exact (decisionValue_bounds
@@ -1186,6 +1189,80 @@ theorem afterAttentionB_decision_bound [Fintype Counter] [Fintype Label]
         (decrements selected + Operation.decCount (token.operation inputCounter) selected)
         (Operation.apply (token.operation inputCounter) counters selected)
         countsInvariant).1
+
+/-! ## Residual representation after the Route-B FFN -/
+
+/-- The Route-B FFN leaves label coordinates unchanged. -/
+theorem residualB_label [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    (label : Label) :
+    residualB machine inputCounter memory token (.label label) =
+      if token.label machine.start = label then 1 else 0 := by
+  unfold residualB
+  have labelOneHot := afterAttentionB_labelOneHot machine inputCounter memory token
+  have bounded := fun candidate =>
+    afterAttentionB_decision_bound machine inputCounter memory increments
+      decrements counters invariant token legal candidate
+  rw [feedForwardB_apply_shape
+    (afterAttentionB machine inputCounter memory token)
+    (token.label machine.start) labelOneHot bounded]
+  simp [afterAttentionB_label]
+
+/-- The gate coordinate is the signed decision at the active machine label only. -/
+theorem residualB_gate [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    (label : Label) :
+    residualB machine inputCounter memory token (.gate label) =
+      if label = token.label machine.start then
+        decisionValueForLabel machine (token.label machine.start)
+          (fun selected =>
+            increments selected + Operation.incCount (token.operation inputCounter) selected)
+          (fun selected =>
+            decrements selected + Operation.decCount (token.operation inputCounter) selected)
+      else 0 := by
+  unfold residualB
+  have labelOneHot := afterAttentionB_labelOneHot machine inputCounter memory token
+  have bounded := fun candidate =>
+    afterAttentionB_decision_bound machine inputCounter memory increments
+      decrements counters invariant token legal candidate
+  rw [feedForwardB_apply_shape
+    (afterAttentionB machine inputCounter memory token)
+    (token.label machine.start) labelOneHot bounded]
+  simp [afterAttentionB, embeddingB, dvalB_afterAttention]
+
+/-- FFN output is zero on every extra memory/readout coordinate. -/
+theorem residualB_extra [Fintype Counter] [Fintype Label]
+    [DecidableEq Counter] [DecidableEq Label]
+    (machine : CounterMachine Counter Label) (inputCounter : Counter)
+    (memory : LayerMemory Bool Counter Unit)
+    (increments decrements counters : Counter → Nat)
+    (invariant : MemoryInvariantB memory increments decrements counters)
+    (token : MachineToken Counter Label)
+    (legal : Operation.Legal (token.operation inputCounter))
+    (extra : ExtraB Counter) :
+    residualB machine inputCounter memory token (.extra extra) =
+      afterAttentionB machine inputCounter memory token (.extra extra) := by
+  unfold residualB
+  have labelOneHot := afterAttentionB_labelOneHot machine inputCounter memory token
+  have bounded := fun candidate =>
+    afterAttentionB_decision_bound machine inputCounter memory increments
+      decrements counters invariant token legal candidate
+  rw [feedForwardB_apply_shape
+    (afterAttentionB machine inputCounter memory token)
+    (token.label machine.start) labelOneHot bounded]
+  rfl
 
 /-- The attention residual has a one-hot active label. -/
 theorem afterAttentionB_labelOneHot [DecidableEq Counter] [DecidableEq Label]
