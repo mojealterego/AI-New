@@ -42,14 +42,6 @@ theorem matrixVectorProduct_zero [Fintype Cols]
   funext row
   simp [matrixVectorProduct]
 
-/-- A one-hot query reads exactly the selected matrix column. -/
-theorem matrixVectorProduct_oneHot [Fintype Cols] [DecidableEq Cols]
-    (matrix : Matrix Rows Cols) (selected : Cols) :
-    matrixVectorProduct matrix (oneHotKey selected) =
-      fun row => matrix row selected := by
-  funext row
-  simp [matrixVectorProduct, oneHotKey]
-
 /-- Matrix-vector multiplication distributes over pointwise matrix addition. -/
 theorem matrixVectorProduct_add [Fintype Cols]
     (left right : Matrix Rows Cols) (query : Vec Cols) :
@@ -218,6 +210,14 @@ def normalizedReadPositive [Fintype Key]
 /-- A one-hot key selects exactly one memory column. -/
 def oneHotKey [DecidableEq Key] (selected : Key) : Vec Key :=
   fun key => if key = selected then 1 else 0
+
+/-- A one-hot query reads exactly the selected matrix column. -/
+theorem matrixVectorProduct_oneHot [Fintype Cols] [DecidableEq Cols]
+    (matrix : Matrix Rows Cols) (selected : Cols) :
+    matrixVectorProduct matrix (oneHotKey selected) =
+      fun row => matrix row selected := by
+  funext row
+  simp [matrixVectorProduct, oneHotKey]
 
 /--
 Delta-rule update:
