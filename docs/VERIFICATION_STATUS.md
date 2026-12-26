@@ -39,10 +39,19 @@ Date: 26 December 2026
 
 No PASS claim is made for checks that were not executed. The next closure criterion is a clean build using the exact pinned toolchain and Mathlib revision.
 
+## Additional source changes since the initial baseline
+
+- Added `parallel_eq_recurrent` with supporting matrix-vector addition and outer-product read lemmas.
+- Added delta-rule boundary lemmas for zero write strength and zero decay.
+- Added counter-machine determinism and halt/step correspondence theorems.
+- Added fuel-boundary theorems distinguishing immediate halt from fuel exhaustion.
+- Added concrete zero/decrement and emit examples.
+- All these new Lean declarations are present on `main`, but remain **UNVERIFIED** until a clean Lean build executes.
+
 ## Known technical risks
 
 1. Lean source may still require elaboration fixes. Static source inspection cannot substitute for a Lean build.
-2. The current model module defines the mathematical update primitives but does not yet prove the parallel/recurrent equivalence or delta-rule overwrite property.
+2. The current model module now contains a source-level proof attempt for parallel/recurrent equivalence and zero-gate delta-rule boundary lemmas; these have not been elaborated by Lean. The one-hot overwrite property is still missing.
 3. The counter-machine evaluator is fuel-bounded. It preserves the machine configuration and distinguishes fuel exhaustion from halt, but it does not decide nontermination.
 4. The transformer forward pass, three simulation routes, Minsky compiler and independent proof audit are not yet implemented.
 5. The reference repository has no detected license file. AI-New does not copy its source.
