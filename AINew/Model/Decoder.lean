@@ -105,6 +105,10 @@ theorem greedyArgmax_eq_of_strictWinner {Token : Type u}
           · exact inRest
         exact search rest first memberRest firstEq
 
+/-- A strict winner has a score larger than every distinct candidate. -/
+def StrictWinner {Token : Type u} (scores : Token → ℚ) (winner : Token) : Prop :=
+  ∀ candidate, candidate ≠ winner → scores candidate < scores winner
+
 /-- Decoding policy: fixed token order, stop predicate and output predicate. -/
 structure DecodingConvention (Token : Type u) where
   order : List Token
