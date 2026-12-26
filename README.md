@@ -19,8 +19,9 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 ## Initial repository structure
 
 - AINew/Model/ — exact-rational attention updates, rational gates, one-layer transformer and greedy decoder.
-- AINew/Machine/ — counter-machine semantics and bounded execution.
-- AINew/Tests/ — compile-time Lean examples and regression checks.
+- AINew/Machine/ — counter-machine semantics, operation tokens and bounded execution.
+- AINew/Simulation/RouteA.lean — vanilla attention compiler and one-step counter-machine correspondence.
+- AINew/Tests/ — compile-time Lean examples and Route-A/decoder regression checks.
 - docs/PAPER_ANALYSIS.md — source-derived requirements and limitations.
 - docs/ARCHITECTURE.md — module boundaries and invariants.
 - docs/ROADMAP.md — sequential delivery gates and acceptance criteria.
