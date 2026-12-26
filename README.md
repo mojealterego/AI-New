@@ -18,9 +18,9 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 
 ## Initial repository structure
 
-- AINew/Model/ — exact-rational mathematical definitions of linear-attention state updates.
+- AINew/Model/ — exact-rational attention updates, rational gates, one-layer transformer and greedy decoder.
 - AINew/Machine/ — counter-machine semantics and bounded execution.
-- AINew/Tests/ — executable sanity checks.
+- AINew/Tests/ — compile-time Lean examples and regression checks.
 - docs/PAPER_ANALYSIS.md — source-derived requirements and limitations.
 - docs/ARCHITECTURE.md — module boundaries and invariants.
 - docs/ROADMAP.md — sequential delivery gates and acceptance criteria.
@@ -52,7 +52,7 @@ The initial source and project structure have been committed. A successful Lean 
 - Referenced Lean project: https://github.com/sauceeeeage/linearTransformer_turingCompleteness
 - Reference commit cited with the paper: 59270549521095d01fa71e21f858f9300bc19fa6
 
-The referenced repository currently has no detected LICENSE file. AI-New therefore records it as a technical reference and does not copy or vendor its source code. Reuse of that code requires license clarification or permission from its copyright holder.
+The arXiv paper is marked CC BY 4.0; AI-New attributes the paper and records the license in docs/UPSTREAM_PROVENANCE.md. The separate GitHub repository containing the Lean source has no detected LICENSE file. AI-New therefore does not vendor or copy that repository's source.
 
 ## Working rules
 
