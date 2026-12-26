@@ -25,6 +25,37 @@ namespace Operation
 
 variable {Counter : Type u}
 
+/-- Sum-type encoding of the finite operation vocabulary. -/
+def equivSum (Counter : Type u) :
+    Operation Counter ≃ Unit ⊕ Counter ⊕ Counter ⊕ Unit where
+  toFun
+    | .noop => .inl ()
+    | .increment counter => .inr (.inl counter)
+    | .decrement counter => .inr (.inr (.inl counter))
+    | .emit => .inr (.inr (.inr ()))
+  invFun
+    | .inl _ => .noop
+    | .inr (.inl counter) => .increment counter
+    | .inr (.inr (.inl counter)) => .decrement counter
+    | .inr (.inr (.inr _)) => .emit
+  left_inv := by
+    intro operation
+    cases operation <;> rfl
+  right_inv := by
+    intro value
+    cases value with
+    | inl unit => cases unit; rfl
+    | inr value =>
+      cases value with
+      | inl counter => rfl
+      | inr value =>
+        cases value with
+        | inl counter => rfl
+        | inr unit => cases unit; rfl
+
+instance [Fintype Counter] : Fintype (Operation Counter) :=
+  Fintype.ofEquiv _ (equivSum Counter).symm
+
 /-- The one-hot key written by an increment/decrement operation. -/
 def key [DecidableEq Counter] (operation : Operation Counter) : Counter → ℚ :=
   fun index =>
@@ -112,6 +143,44 @@ inductive MachineToken (Counter Label : Type u) where
 namespace MachineToken
 
 variable {Counter Label : Type u}
+
+/-- Sum-type encoding of the finite token vocabulary. -/
+def equivSum (Counter Label : Type u) :
+    MachineToken Counter Label ≃ Unit ⊕ Unit ⊕ (Label × Operation Counter) where
+  toFun
+    | .bos => .inl ()
+    | .input => .inr (.inl ())
+    | .step label operation => .inr (.inr (label, operation))
+  invFun
+    | .inl _ => .bos
+    | .inr (.inl _) => .input
+    | .inr (.inr (label, operation)) => .step label operation
+  left_inv := by
+    intro token
+    cases token <;> rfl
+  right_inv := by
+    intro value
+    cases value with
+    | inl unit => cases unit; rfl
+    | inr value =>
+      cases value with
+      | inl unit => cases unit; rfl
+      | inr pair => cases pair; rfl
+
+instance [Fintype Counter] [Fintype Label] :
+    Fintype (MachineToken Counter Label) :=
+  Fintype.ofEquiv _ (equivSum Counter Label).symm
+
+/-- A fixed finite token order used by deterministic greedy decoding. -/
+def allTokens [Fintype Counter] [Fintype Label] :
+    List (MachineToken Counter Label) :=
+  Finset.univ.toList
+
+/-- Every machine token occurs in the canonical finite token order. -/
+theorem mem_allTokens [Fintype Counter] [Fintype Label]
+    (token : MachineToken Counter Label) :
+    token ∈ allTokens (Counter := Counter) (Label := Label) := by
+  simp [allTokens]
 
 /-- The label represented by the most recently read token. -/
 def label (start : Label) : MachineToken Counter Label → Label
