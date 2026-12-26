@@ -1,0 +1,44 @@
+import AINew.Simulation.RouteB
+
+open AINew.Machine.Counter
+open AINew.Machine.Tokens
+open AINew.Model.LinearAttention
+open AINew.Simulation.RouteB
+
+/-- With no increments and no decrements, the decision value is negative. -/
+example : decisionValue 0 0 = -(1 / 2 : ℚ) := by
+  norm_num [decisionValue]
+
+/-- One increment and no decrement gives a positive decision value. -/
+example : decisionValue 1 0 = 1 / 4 := by
+  norm_num [decisionValue]
+
+/-- The decision-value theorem proves the zero-counter case. -/
+example :
+    decisionValue 0 0 < 0 := by
+  have result := decisionValue_bounds 0 0 0 (by omega)
+  exact result.2.1 (by rfl)
+
+/-- The decision-value theorem proves the positive-counter case. -/
+example :
+    0 < decisionValue 1 0 := by
+  have result := decisionValue_bounds 1 0 1 (by omega)
+  exact result.2.2 (by omega)
+
+/-- A delta write with beta one half moves a zero slot halfway to the value one. -/
+example :
+    deltaWrite (1 : ℚ) (1 / 2)
+      (fun _ : Unit => fun _ : Fin 2 => (0 : ℚ))
+      (oneHotKey (0 : Fin 2))
+      (fun _ : Unit => (1 : ℚ)) () 0 = 1 / 2 := by
+  rw [deltaWrite_oneHot]
+  norm_num
+
+/-- The same one-hot write leaves all unselected slots unchanged. -/
+example :
+    deltaWrite (1 : ℚ) (1 / 2)
+      (fun _ : Unit => fun _ : Fin 2 => (7 : ℚ))
+      (oneHotKey (0 : Fin 2))
+      (fun _ : Unit => (1 : ℚ)) () 1 = 7 := by
+  rw [deltaWrite_oneHot]
+  norm_num
