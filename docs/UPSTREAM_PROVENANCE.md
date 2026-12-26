@@ -16,7 +16,8 @@ The paper listing identifies the formalization repository:
 - Commit author and committer reported by GitHub: Shaotong Sun
 - Commit subject: audit comparator against a Mathlib-only challenge; statement guide
 - Project toolchain: Lean 4.33.0
-- Mathlib revision: v4.33.0
+- Mathlib tag: v4.33.0
+- Mathlib commit resolved in the reference lake manifest: db584cd6d46c92f209a44c0f1c829460d327499d
 
 The commit prefix 5927054 matches the revision named alongside the paper. This is strong provenance evidence that the public repository is the formalization associated with the paper.
 
