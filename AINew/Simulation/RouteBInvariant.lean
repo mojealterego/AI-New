@@ -189,8 +189,10 @@ theorem feedInputRepresentsB
     by_cases same : counter = inputCounter
     · subst counter
       simp [Operation.apply, inputCounters, Function.update]
-    · simp [Operation.apply, inputCounters, Function.update, same]
-  simpa [countersEq] using invariant
+    · have different : inputCounter ≠ counter := Ne.symm same
+      simp [Operation.apply, inputCounters, Function.update, same, different]
+  rw [countersEq] at invariant
+  exact invariant
 
 /-- Feed n unary input tokens after the BOS token. -/
 def feedInputsB
@@ -229,6 +231,16 @@ theorem decoderStartStateB
           (compileB machine inputCounter).initialState .bos) := by
   simp [Decoder.start, feedInputsB_eq_foldl]
 
+/-- The last token of a unary input list is BOS for length zero and input otherwise. -/
+theorem promptLastFoldB (input : Nat) :
+    (List.replicate input (MachineToken.input : MachineToken Counter Label))
+      .foldl (fun _ token => token) MachineToken.bos = promptLastB input := by
+  induction input with
+  | zero => rfl
+  | succ input ih =>
+      rw [List.replicate_succ', List.foldl_append]
+      simp [promptLastB, ih]
+
 /-- Decoder.start retains BOS for the empty prompt and input for a nonempty unary prompt. -/
 theorem decoderStartLastB
     (machine : CounterMachine Counter Label) (inputCounter : Counter)
@@ -236,10 +248,7 @@ theorem decoderStartLastB
     (Decoder.start (compileB machine inputCounter)
       (canonicalDecodingConvention machine) .bos (List.replicate input .input)).lastToken =
       promptLastB input := by
-  induction input with
-  | zero => rfl
-  | succ input ih =>
-      simp [Decoder.start, promptLastB]
+  simp [Decoder.start, promptLastFoldB]
 
 /-- BOS followed by n unary input tokens establishes the full Route-B invariant. -/
 theorem promptRepresentsB
