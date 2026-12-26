@@ -296,19 +296,19 @@ theorem step_eq_nextToken [DecidableEq Counter]
   cases instruction : machine.instruction configuration.label with
   | increment counter next =>
       simp [AINew.Machine.Counter.step, nextToken, applyToken,
-        MachineToken.label, MachineToken.operation, Operation.apply,
+        MachineToken.label, MachineToken.operation, MachineToken.isOutput, Operation.apply,
         Operation.isOutput, instruction]
   | zeroOrDecrement counter zeroBranch positiveBranch =>
       by_cases zero : configuration.counters counter = 0
       · simp [AINew.Machine.Counter.step, nextToken, applyToken,
-          MachineToken.label, MachineToken.operation, Operation.apply,
+          MachineToken.label, MachineToken.operation, MachineToken.isOutput, Operation.apply,
           Operation.isOutput, instruction, zero]
       · simp [AINew.Machine.Counter.step, nextToken, applyToken,
-          MachineToken.label, MachineToken.operation, Operation.apply,
+          MachineToken.label, MachineToken.operation, MachineToken.isOutput, Operation.apply,
           Operation.isOutput, instruction, zero]
   | emit next =>
       simp [AINew.Machine.Counter.step, nextToken, applyToken,
-        MachineToken.label, MachineToken.operation, Operation.apply,
+        MachineToken.label, MachineToken.operation, MachineToken.isOutput, Operation.apply,
         Operation.isOutput, instruction]
   | halt =>
       simp [AINew.Machine.Counter.step, nextToken, instruction]
