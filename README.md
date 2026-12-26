@@ -21,6 +21,8 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 - AINew/Model/ — exact-rational attention updates, rational gates, one-layer transformer and greedy decoder.
 - AINew/Machine/ — counter-machine semantics, operation tokens and bounded execution.
 - AINew/Simulation/RouteA.lean — vanilla attention compiler and one-step counter-machine correspondence.
+- AINew/Simulation/Interface.lean — route-independent SimRel/Simulates contract and unbounded run equivalence.
+- AINew/Simulation/RouteAInvariant.lean — Route-A prompt invariant, complete simulation contract, run_eq and run_dom theorems.
 - AINew/Tests/ — compile-time Lean examples and Route-A/decoder regression checks.
 - docs/PAPER_ANALYSIS.md — source-derived requirements and limitations.
 - docs/ARCHITECTURE.md — module boundaries and invariants.
