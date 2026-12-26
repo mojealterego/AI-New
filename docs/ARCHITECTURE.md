@@ -108,9 +108,42 @@ Moduł: AINew/Model/Decoder.lean
 - licznik output zwiększa się wyłącznie dla wygenerowanych tokenów oznaczonych jako output;
 - bounded decoder odróżnia stop od wyczerpania paliwa i przechowuje wygenerowane tokeny.
 
-Brak jeszcze unbounded evaluator zwracającego Mathlib Part Nat oraz wspólnego twierdzenia zgodności dekodera z maszyną licznikową.
+Dekoder ma już unbounded evaluator zwracający Mathlib Part Nat. Twierdzenie greedyArgmax_eq_of_strictWinner dowodzi, że przy kompletnej liście tokenów ścisły zwycięzca zostaje wybrany deterministycznie. Wykonanie jest jednak niezweryfikowane do czasu clean build.
 
-### 6. Counter-Machine Simulation
+### 6. Route A — vanilla linear attention
+
+Moduły:
+- AINew/Machine/Tokens.lean
+- AINew/Simulation/RouteA.lean
+- AINew/Simulation/RouteAInvariant.lean
+
+Zaimplementowano:
+- tokeny BOS/input/step(label, operation);
+- operacje noop/increment/decrement/emit oraz warunek legalności dekrementacji;
+- kodowanie label/key/sign w residual stream;
+- pojedynczą vanilla attention head z projekcjami WQ/WK/WV/WO;
+- dowody projekcji one-hot i signed-value;
+- dokładną aktualizację slotu pamięci licznika i odczyt testowanego licznika;
+- ReLU zero-test, residual FFN i unembedding;
+- ścisły zwycięzca i zgodność logitów z maszyną;
+- prompt invariant BOS + n tokenów input;
+- reprezentację recurrent state łączącą pamięć i residual.
+
+Dla Route A istnieją teraz twierdzenia run_eq i run_dom, wyprowadzone przez wspólny interfejs StateTransition.Respects. Łączą częściowy wynik transformera z wynikiem maszyny licznikowej. Nie są jeszcze potwierdzone wykonanym buildem Lean.
+
+### 7. Shared Simulation Interface
+
+Moduł: AINew/Simulation/Interface.lean
+
+- SimRel: relacja między pełnym stanem transformera a konfiguracją maszyny;
+- Simulates: kontrakt start/feed/decide/stop/output;
+- theorem StateTransition.Respects dla zgodności kroku;
+- run_eq dla równości częściowych funkcji Part Nat;
+- run_dom dla równoważności dziedzin stopu.
+
+Interfejs jest niezależny od Route A i ma być użyty również przez Route B i Route C.
+
+### 8. Counter-Machine Simulation
 
 Trzy niezależne konstrukcje:
 - Route A: jawne liczniki w stanie macierzy;
@@ -125,14 +158,14 @@ Każda trasa dostarcza relację reprezentacji oraz dowody:
 
 Wspólna abstrakcja symulacji ma łączyć krok maszyny z dokładnie jednym krokiem dekodera.
 
-### 7. Computability Bridge
+### 9. Computability Bridge
 
 Docelowy kompilator:
 Nat.Partrec' → structured counter programs → counter machines → transformer.
 
 Konwencja wywołania musi zachowywać argumenty, zapisywać wynik do rejestru wyjściowego i utrzymywać rejestry scratch w stanie wymaganym przez specyfikację. Poprawność ma być dwukierunkowa względem terminacji.
 
-### 8. Audit
+### 10. Audit
 
 Docelowe artefakty:
 - niezależny plik challenge z definicjami i twierdzeniami;
