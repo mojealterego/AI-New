@@ -91,8 +91,10 @@ def validate_configuration(machine: Machine, config: Configuration) -> None:
 
 
 def instruction_space(counter_count: int, label_count: int) -> list[Instruction]:
-    if counter_count < 1 or label_count < 1:
-        raise ValueError("counter_count and label_count must both be positive")
+    if not _is_natural(counter_count) or counter_count < 1:
+        raise ValueError("counter_count must be a positive integer")
+    if not _is_natural(label_count) or label_count < 1:
+        raise ValueError("label_count must be a positive integer")
     values: list[Instruction] = []
     values.extend(("inc", counter, target)
                   for counter in range(counter_count)
@@ -107,8 +109,10 @@ def instruction_space(counter_count: int, label_count: int) -> list[Instruction]
 
 
 def token_space(counter_count: int, label_count: int) -> list[Token]:
-    if counter_count < 1 or label_count < 1:
-        raise ValueError("counter_count and label_count must both be positive")
+    if not _is_natural(counter_count) or counter_count < 1:
+        raise ValueError("counter_count must be a positive integer")
+    if not _is_natural(label_count) or label_count < 1:
+        raise ValueError("label_count must be a positive integer")
     operations: list[Operation] = [("noop",)]
     operations.extend(("inc", counter) for counter in range(counter_count))
     operations.extend(("dec", counter) for counter in range(counter_count))
