@@ -1432,6 +1432,105 @@ def SequentialLinkedRun.firstHaltValue
   | .transferRound _ _ _ => initial.counters firstResult
   | .enterSecond _ _ _ => 0
 
+/-- Number of ordinary transitions executed by the first component. -/
+def SequentialLinkedRun.firstStepCount
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    {first : CounterMachine FirstCounter FirstLabel}
+    {second : CounterMachine SecondCounter SecondLabel}
+    {firstResult : FirstCounter}
+    {secondInput : SecondCounter}
+    {fuel : Nat}
+    {initial : Configuration FirstCounter FirstLabel}
+    {secondCounters : SecondCounter → Nat}
+    {secondFinal : Configuration SecondCounter SecondLabel}
+    {finalFirstCounters : FirstCounter → Nat}
+    (trace : SequentialLinkedRun first second firstResult secondInput
+      fuel initial secondCounters secondFinal finalFirstCounters) : Nat :=
+  match trace with
+  | .firstStep _ _ rest => rest.firstStepCount + 1
+  | .transferRound _ _ rest => rest.firstStepCount
+  | .enterSecond _ _ _ => 0
+
+/-- Number of transitions executed by the second component after the zero-exit boundary. -/
+def SequentialLinkedRun.secondStepCount
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    {first : CounterMachine FirstCounter FirstLabel}
+    {second : CounterMachine SecondCounter SecondLabel}
+    {firstResult : FirstCounter}
+    {secondInput : SecondCounter}
+    {fuel : Nat}
+    {initial : Configuration FirstCounter FirstLabel}
+    {secondCounters : SecondCounter → Nat}
+    {secondFinal : Configuration SecondCounter SecondLabel}
+    {finalFirstCounters : FirstCounter → Nat}
+    (trace : SequentialLinkedRun first second firstResult secondInput
+      fuel initial secondCounters secondFinal finalFirstCounters) : Nat :=
+  match trace with
+  | .firstStep _ _ rest => rest.secondStepCount
+  | .transferRound _ _ rest => rest.secondStepCount
+  | .enterSecond _ _ _ => fuel - 1
+
+/-- The certificate's fuel equals the exact sum of its first, transfer and second stages. -/
+theorem SequentialLinkedRun.fuel_decomposition
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    {first : CounterMachine FirstCounter FirstLabel}
+    {second : CounterMachine SecondCounter SecondLabel}
+    {firstResult : FirstCounter}
+    {secondInput : SecondCounter}
+    {fuel : Nat}
+    {initial : Configuration FirstCounter FirstLabel}
+    {secondCounters : SecondCounter → Nat}
+    {secondFinal : Configuration SecondCounter SecondLabel}
+    {finalFirstCounters : FirstCounter → Nat}
+    (trace : SequentialLinkedRun first second firstResult secondInput
+      fuel initial secondCounters secondFinal finalFirstCounters) :
+    fuel =
+      trace.firstStepCount +
+        (2 * trace.transferRoundCount + 1 + trace.secondStepCount) := by
+  induction trace with
+  | firstStep hNotHalt hStep hRest ih =>
+      simp only [SequentialLinkedRun.firstStepCount,
+        SequentialLinkedRun.transferRoundCount,
+        SequentialLinkedRun.secondStepCount] at *
+      omega
+  | transferRound hHalt hPositive hRest ih =>
+      simp only [SequentialLinkedRun.firstStepCount,
+        SequentialLinkedRun.transferRoundCount,
+        SequentialLinkedRun.secondStepCount] at *
+      omega
+  | enterSecond hHalt hZero hSecond =>
+      simp [SequentialLinkedRun.firstStepCount,
+        SequentialLinkedRun.transferRoundCount,
+        SequentialLinkedRun.secondStepCount]
+
+/-- The exact trace length exposes the result value transferred at the first halt boundary. -/
+theorem SequentialLinkedRun.fuel_decomposition_using_firstHaltValue
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    {first : CounterMachine FirstCounter FirstLabel}
+    {second : CounterMachine SecondCounter SecondLabel}
+    {firstResult : FirstCounter}
+    {secondInput : SecondCounter}
+    {fuel : Nat}
+    {initial : Configuration FirstCounter FirstLabel}
+    {secondCounters : SecondCounter → Nat}
+    {secondFinal : Configuration SecondCounter SecondLabel}
+    {finalFirstCounters : FirstCounter → Nat}
+    (trace : SequentialLinkedRun first second firstResult secondInput
+      fuel initial secondCounters secondFinal finalFirstCounters) :
+    fuel =
+      trace.firstStepCount +
+        (2 * trace.firstHaltValue + 1 + trace.secondStepCount) := by
+  rw [← SequentialLinkedRun.transferRoundCount_eq_firstHaltValue trace]
+  exact SequentialLinkedRun.fuel_decomposition trace
+
 /-- Every complete sequential decomposition ends with the first result register exhausted. -/
 theorem SequentialLinkedRun.final_result_zero
     {FirstCounter : Type w} {SecondCounter : Type x}
