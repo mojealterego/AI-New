@@ -932,6 +932,6 @@ W `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośr
 
 - Dodano `AINew/Tests/CounterMachine.lean` i podłączono importem w `AINew.lean`; moduł należy do domyślnego targetu.
 - Zdefiniowano jawne maszyny Lean identity (2 liczniki, 6 etykiet), double (2/7) oraz addition (3/7), bazujące na aktualnych konstruktorach `CounterMachine` i instrukcjach `Counter.step`.
-- Dodano 27 przykładów redukcyjnych: HALTED, output, wyzerowanie liczników, budżety dokładne oraz wykonania o jeden krok za krótkie, które muszą dawać FUEL_EXHAUSTED przy zachowaniu output.
+- Dodano 31 przykładów redukcyjnych: HALTED, output, wyzerowanie liczników, budżety dokładne oraz wykonania o jeden krok za krótkie, które muszą dawać FUEL_EXHAUSTED przy zachowaniu output.
 - Weryfikacja przez re-fetch GitHub: nowy moduł istnieje na `main`, a `AINew.lean` go importuje.
 - Brak Lean 4.33.0/Lake w środowisku oznacza, że przykłady są SOURCE-READY; nie oznaczam ich jako elaborated, BUILD-PASS ani PROOF-PASS. Gate 2 nadal IN PROGRESS, P0 nadal BLOCKED.
