@@ -1070,3 +1070,24 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Lokalny model referencyjny: **6/6 PASS** na Python 3.13; dokładne zdalne testy unittest i pełny zestaw 72 metod nie zostały uruchomione.
 - Lean elaboration, build, kernel-check: NOT RUN. Cały moduł pozostaje SOURCE-READY, a nie PROOF-PASS.
 - Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: sequential trace composition (27 grudnia 2026)
+
+### Twierdzenia Lean
+- `Steps.append` skleja ślady o wspólnym stanie pośrednim.
+- `steps_first_fragment` i `steps_second_fragment` przenoszą skończone ślady do namespace linkera, zachowując pojedyncze kroki i efekty `Emit`.
+- `compose_steps_of_sequential_steps` dowodzi, że pierwszy ślad + transfer `2*n+1` + drugi ślad tworzą jeden ślad linkera o długości `firstFuel + ((2*n+1)+secondFuel)`.
+- `runFuel_compose_of_sequential_steps` wiąże złożony ślad z `runFuel`.
+- `runFuel_compose_halted` i `runFuel_compose_exhausted` rozróżniają dokładny wynik HALTED od FUEL_EXHAUSTED na stanie końcowym drugiego śladu.
+- `runUntilHalt_compose_mem` przenosi zakończone złożenie do `Part`-denotacji nieograniczonej maszyny.
+
+### Przykłady i regresje
+- Lean: pierwszy fragment emituje raz i kończy z rejestrem wyniku = 2; transfer zajmuje 5 kroków; drugi fragment wykonuje increment i halt; cały przebieg ma dokładnie 7 kroków, a global output = 1.
+- Lean: osobny przykład pokazuje `FUEL_EXHAUSTED`, gdy drugi trace kończy się na aktywnej instrukcji.
+- Python: rozszerzono istniejącą regresję identity→double, rozdzielając przebieg 257 wejść na pierwszy fragment i suffix; konfiguracja po połączeniu musi być identyczna z niepodzielonym uruchomieniem.
+- Liczba testów pozostaje 72 (6 kompozycji).
+
+### Ograniczenia
+- Lean 4.33.0 elaboration, `lake build` i kernel-check: NOT RUN. Źródła są SOURCE-READY, nie PROOF-PASS.
+- Dowiedziono kierunkowego twierdzenia dla skończonych śladów; odwrotna dekompozycja i pełne zachowanie/odbicie divergence pozostają otwarte.
+- Gate 8 IN PROGRESS; P0 BLOCKED.
