@@ -5,7 +5,7 @@ ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
 # Optional durable log. All output is replayed to the caller when this script exits.
-LOG_FILE=\${VERIFY_LOG_FILE:-}
+LOG_FILE=${VERIFY_LOG_FILE:-}
 if [ -n "$LOG_FILE" ]; then
   case "$LOG_FILE" in
     /*) ;;
@@ -50,8 +50,8 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 PYTHON_VERSION=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
-PYTHON_MAJOR=\${PYTHON_VERSION%%.*}
-PYTHON_MINOR=\${PYTHON_VERSION#*.}
+PYTHON_MAJOR=${PYTHON_VERSION%%.*}
+PYTHON_MINOR=${PYTHON_VERSION#*.}
 if [ "$PYTHON_MAJOR" -lt 3 ] || { [ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" -lt 11 ]; }; then
   printf '%s\n' "ERROR: Python 3.11 or newer is required (tomllib is part of the standard library)." >&2
   exit 2
