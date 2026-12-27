@@ -886,7 +886,7 @@ Nie używać statusu DONE dla częściowej implementacji. Jeżeli etap ma kilka 
 - Zaktualizowano `scripts/verify.sh`: 10 testów jednostkowych → audyt statyczny → kontrola Lean 4.33.0 → pobranie cache Mathlib → `lake build`.
 - Wynik wcześniej wykonanych testów fixture: 7/7 PASS. Następnie dodano 3 testy: false-positive w komentarzach/stringach, niedomknięty string i bezpośrednie użycie `sorryAx`; te trzy nowe przypadki nie zostały jeszcze wykonane. Preflight wcześniej PASS; skrypt zatrzymał się na braku Lake z oczekiwanym kodem 127.
 - Audyt rzeczywistego zdalnego drzewa objął 16 plików Lean. Wszystkie 15 modułów projektowych z `AINew.lean` rozwiązuje się i wszystkie pliki są osiągalne z domyślnego targetu.
-- Po usunięciu komentarzy i stringów skan nie wykrył `sorry`, `admit`, deklaracji `axiom`, deklaracji `unsafe`, `partial def` ani deklaracji `opaque`. Nie wykryto niedomkniętych komentarzy ani stringów.
+- Po usunięciu komentarzy i stringów skan nie wykrył `sorry`, bezpośredniego `sorryAx`, `admit`, deklaracji `axiom`, deklaracji `unsafe`, `partial def` ani deklaracji `opaque`. Nie wykryto niedomkniętych komentarzy ani stringów.
 - Testy-fixtures audytora: poprawne źródło zaakceptowane; mutacja z `sorry` odrzucona. Łańcuch `verify.sh` sprawdzono syntaktycznie i przetestowano na fixture; oczekiwane zatrzymanie z kodem 127 nastąpiło na braku Lake.
 - Clean build nie został uruchomiony: na hoście nie ma `lean` ani `lake`, a próba klonowania repozytorium zakończyła się błędem DNS. Nie uruchomiono płatnego środowiska zewnętrznego.
 
