@@ -48,6 +48,10 @@ trace.
 - `SequentialLinkedRun.sound`: every grammar certificate produces an exact linked-machine trace;
 - `steps_compose_decompose`: every finite trace from an embedded first state to an embedded second state has such a decomposition, even when the second endpoint is active;
 - `steps_second_preserves_first`: the second suffix preserves the first namespace's counters.
+- `SequentialLinkedPrefix`: a phase-complete data grammar for zero-step FIRST endpoints, ordinary FIRST steps, partial TRANSFER endpoints, complete transfer rounds and any finite SECOND suffix;
+- `SequentialLinkedPrefix.sound`: prefix certificate soundness;
+- `steps_from_second_decompose`: inverse extraction of an original second-machine suffix from an arbitrary linked endpoint;
+- `steps_compose_prefix_decompose`: reverse decomposition for every finite linked prefix from FIRST, irrespective of its endpoint phase.
 
 The new declarations contain no `sorry`, `admit`, `axiom` or `unsafe`
 constructs. They are source-level additions only until Lean 4.33.0
@@ -76,11 +80,10 @@ not yet been executed as a full checkout, so no PASS result is claimed.
 
 ## Precisely what remains open
 
-- A phase-aware reverse decomposition theorem for arbitrary finite linked
-  traces that start in the first namespace and end in the second namespace
-  is now provided by `SequentialLinkedRun` and `steps_compose_decompose`.
-  The remaining formal gap is decomposition of prefixes ending in FIRST or
-  midway through TRANSFER.
+- A phase-aware reverse decomposition theorem for every finite prefix
+  beginning in FIRST is now provided by `SequentialLinkedPrefix.sound` and
+  `steps_compose_prefix_decompose`. The endpoint may remain in FIRST, stop
+  midway through TRANSFER, or be in SECOND (active or halted).
 - Reverse transfer characterization when the second machine's start
   instruction is nonterminal. In that case the linked run may continue after
   entry into the second component, so terminal-state uniqueness alone is
@@ -90,9 +93,7 @@ not yet been executed as a full checkout, so no PASS result is claimed.
 - Compilation of every `StructuredProgram` constructor into the linked
   counter-machine representation.
 
-The new first-to-second decomposition also handles an active second
-endpoint; it does not yet classify prefixes that stop before entering the
-second namespace or establish two-way equivalence of unbounded divergence.
+The phase-complete prefix theorem now also classifies prefixes that stop in FIRST or TRANSFER. Two-way equivalence of unbounded partial results and divergence preservation/reflection remain open.
 
 ## Verification boundary
 
