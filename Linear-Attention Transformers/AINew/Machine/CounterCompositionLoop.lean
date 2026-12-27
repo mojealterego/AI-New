@@ -661,4 +661,44 @@ theorem runFuel_compose_halted
     hSecondCounters hSecondOutput hSecond]
   simp [runFuel, composeMachine, hSecondHalt]
 
+
+
+/-- A sequentially composed run is fuel-exhausted when the second trace ends at a non-halt instruction. -/
+theorem runFuel_compose_exhausted
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (n firstFuel secondFuel : Nat)
+    (firstInitial firstFinal : Configuration FirstCounter FirstLabel)
+    (hFirst : Steps first firstFuel firstInitial firstFinal)
+    (hFirstHalt : first.instruction firstFinal.label = .halt)
+    (hFirstResult : firstFinal.counters firstResult = n)
+    (secondInitialCounters : SecondCounter → Nat)
+    (secondInitial secondFinal : Configuration SecondCounter SecondLabel)
+    (hSecondStart : secondInitial.label = second.start)
+    (hSecondCounters :
+      secondInitial.counters =
+        (transferStores firstResult secondInput n
+          { first := firstFinal.counters
+            second := secondInitialCounters }).second)
+    (hSecondOutput : secondInitial.output = firstFinal.output)
+    (hSecond : Steps second secondFuel secondInitial secondFinal)
+    (hSecondNotHalt : second.instruction secondFinal.label ≠ .halt) :
+    runFuel (composeMachine first second firstResult secondInput)
+      (firstFuel + ((2 * n + 1) + secondFuel))
+      (embedFirstConfiguration secondInitialCounters firstInitial) =
+    .fuelExhausted (embedSecondConfiguration
+      (transferStores firstResult secondInput n
+        { first := firstFinal.counters
+          second := secondInitialCounters }).first secondFinal) := by
+  rw [runFuel_compose_of_sequential_steps first second firstResult secondInput
+    n firstFuel secondFuel firstInitial firstFinal hFirst hFirstHalt
+    hFirstResult secondInitialCounters secondInitial secondFinal hSecondStart
+    hSecondCounters hSecondOutput hSecond]
+  simp [runFuel, composeMachine, hSecondNotHalt]
+
 end AINew.Machine.CounterCompositionLoop
