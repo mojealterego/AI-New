@@ -226,7 +226,9 @@ Zakres:
 - [ ] semantyka big-step i divergence dla `StructuredProgram` po kompilacji do maszyn licznikowych;
 - [x] pierwszy podzbiór kompilacji AST do `CounterMachine`: Zero, Successor i rekurencyjne Composition (SOURCE-READY; pełny kompilator pozostaje otwarty);
 - [ ] dowód pełnej poprawności kompilacji w obie strony dla wszystkich konstruktorów AST;
-- [ ] konstrukcje rejestr-copy, pairing/unpairing i unary output loop;
+- [x] dodać 3-rejestrowy makro kopiowania: source preserved, destination += source, scratch = 0, output invariant; exact cost `5*n+2`, one-short frontier and register-valued Part theorem (SOURCE-READY, kernel-check oczekuje);
+- [x] dodać niezależny oracle Python oraz 6 testów kopiowania; 6/6 PASS normalnie i pod `python -O`, `py_compile` PASS (izolowany harness);
+- [ ] konstrukcje pairing/unpairing, rejestr-arithmetic i unary output loop;
 - [ ] testy kompilacji identity, double oraz μ-search/funkcji częściowej po wdrożeniu brakujących makr;
 
 Kryterium zamknięcia: unconditional theorem Minsky'ego w Lean, bez sorry.
