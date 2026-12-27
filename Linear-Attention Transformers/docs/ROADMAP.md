@@ -189,7 +189,10 @@ Zakres:
 - [x] sformalizować pełną pętlę przekazania: `transfer_loop_steps` dowodzi dokładnie `2*n+1`, `transfer_loop_prefix_steps` dokładnie `2*n`; dodać kontrakty `runFuel_transfer_loop_status` oraz `runFuel_transfer_loop_one_short` (SOURCE-READY, kernel-check oczekuje);
 - [x] dowieść własności rejestrów po transferze: źródło = 0, cel = wartość początkowa + n, pozostałe rejestry zachowane, output bez zmian w przebiegu transferu (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać szósty test granic paliwa: 771 budżetów dokładnych i 771 budżetów krótszych o krok dla źródeł 0–256 i celów 0/3/11; lokalny model referencyjny 6/6 PASS (nie pełny checkout);
-- [ ] udowodnić w Lean pełną równoważność run skomponowanej maszyny z sekwencyjnym wykonaniem obu maszyn, łącznie z partiality i output contract;
+- [x] udowodnić kierunkowe twierdzenie dla skończonych śladów: `compose_steps_of_sequential_steps` skleja pierwszy ślad, transfer `2*n+1` i drugi ślad; `runFuel_compose_of_sequential_steps` wyznacza dokładny budżet sumaryczny (SOURCE-READY, kernel-check oczekuje);
+- [x] dowieść statusu końcowego skomponowanego `runFuel`: `runFuel_compose_halted` oraz `runFuel_compose_exhausted` rozróżniają terminalny `halt` od aktywnej instrukcji drugiego fragmentu (SOURCE-READY, kernel-check oczekuje);
+- [x] powiązać wynik skończonego złożenia z semantyką częściową: `runUntilHalt_compose_mem` daje przynależność wyjścia do `Part` dla dwóch zakończonych śladów (SOURCE-READY, kernel-check oczekuje);
+- [ ] udowodnić odwrotną dekompozycję wszystkich śladów linkera oraz pełną równoważność semantyk częściowych w obie strony, w tym zachowanie i odbicie divergence;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [ ] semantyka big-step zachowująca divergence;
 - [ ] kompilacja programów strukturalnych do płaskich maszyn `CounterMachine`;
