@@ -1053,3 +1053,20 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Brakuje jeszcze ogólnego theorem łączącego `runFuel` skomponowanej maszyny z sekwencyjnym `runFuel` komponentów oraz twierdzenia zachowania denotacji częściowej.
 - Wynik strukturalny jest przekazywany przez rejestry; pole `output` pozostaje wspólne i addytywne.
 - Lean elaboration, build i kernel-check: NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: exact transfer-loop theorem (27 grudnia 2026)
+
+### Formalizacja Lean
+- Dodano `AINew/Machine/CounterCompositionLoop.lean` i podłączono przykłady w `AINew/Tests/CounterCompositionLoop.lean` do domyślnego targetu.
+- `Steps` indeksuje dokładną liczbę kroków. `runFuel_of_steps` dowodzi, że uruchomienie z budżetem równym długości śladu jest równoważne obserwacji zerowego budżetu na stanie końcowym.
+- `transfer_loop_steps`: dokładnie `2*n+1` kroków prowadzi z rejestru źródłowego `n` do startu drugiego fragmentu.
+- `transfer_loop_prefix_steps`: dokładnie `2*n` kroków prowadzi do pierwszego testu źródła po zakończeniu wszystkich par dekrementacja/inkrementacja, przed końcowym skokiem zero.
+- `runFuel_transfer_loop_status`: status przy dokładnym budżecie zależy od instrukcji startowej drugiej maszyny.
+- `runFuel_transfer_loop_one_short`: jeden krok mniej daje `FUEL_EXHAUSTED` na pierwszym punkcie testu.
+- Lemy store: źródło zero, cel `old+n`, wszystkie niezaznaczone rejestry zachowane; globalny output pozostaje bez zmian podczas samego transferu.
+
+### Testy i ograniczenia
+- Dodano szóstą metodę testową: 771 dokładnych i 771 skróconych przebiegów dla 0–256 przy trzech wartościach początkowego celu.
+- Lokalny model referencyjny: **6/6 PASS** na Python 3.13; dokładne zdalne testy unittest i pełny zestaw 72 metod nie zostały uruchomione.
+- Lean elaboration, build, kernel-check: NOT RUN. Cały moduł pozostaje SOURCE-READY, a nie PROOF-PASS.
+- Gate 8 IN PROGRESS; P0 BLOCKED.
