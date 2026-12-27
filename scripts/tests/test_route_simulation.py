@@ -61,5 +61,40 @@ class CounterRouteIndependentSimulationTests(unittest.TestCase):
         self.assertEqual(sim.decision_value(129, 128), Fraction(1, 2**130))
 
 
+    def test_malformed_instruction_shapes_raise_value_error(self) -> None:
+        malformed_tables = (
+            (("inc",),),
+            (("test", 0),),
+            (("emit", 1, 0), ("halt",)),
+            (("inc", True, 0),),
+            (("test", 0, 0, False),),
+            ((["halt"],),),
+        )
+        for instructions in malformed_tables:
+            with self.subTest(instructions=instructions):
+                with self.assertRaises(ValueError):
+                    sim.Machine(0, instructions)
+
+    def test_invalid_configurations_and_operation_encodings_raise_value_error(self) -> None:
+        machine = sim.Machine(0, (("inc", 1, 1), ("halt",)))
+        invalid_configs = (
+            (2, (0, 0), 0),
+            (0, (0,), 0),
+            (0, (0, 0), -1),
+            (0, (0, -1), 0),
+            (0, (0, True), 0),
+            [0, (0, 0), 0],
+        )
+        for config in invalid_configs:
+            with self.subTest(config=config):
+                with self.assertRaises(ValueError):
+                    sim.machine_step(machine, config)
+
+        for operation in ((), ("noop", 0), ("emit", 0), ([], 0), ("inc",)):
+            with self.subTest(operation=operation):
+                with self.assertRaises(ValueError):
+                    sim.apply_operation(operation, (0, 0))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
