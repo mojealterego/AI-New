@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Independent finite-state oracle for AI-New Route A and Route B.
+
+This simulator is an executable cross-check of the abstract machine/token
+contract and the published route score formulas. It is not a Lean parser,
+proof checker, implementation of the neural-network kernels, or substitute
+for Lean elaboration and kernel verification.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from fractions import Fraction
+from itertools import product
+from typing import TypeAlias
+
+Instruction: TypeAlias = tuple
+Operation: TypeAlias = tuple
+Token: TypeAlias = tuple
+Configuration: TypeAlias = tuple[int, tuple[int, ...], int]
+
+
+@dataclass(frozen=True, slots=True)
+class Machine:
+    """Finite counter machine used by the independent executable oracle."""
+
+    start: int
+    instructions: tuple[Instruction, ...]
+
+    def __post_init__(self) -> None:
+        if not self.instructions:
+            raise ValueError("a machine must contain at least one label")
+        if not 0 <= self.start < len(self.instructions):
+            raise ValueError("machine start label is outside its instruction table")
+        counter_count = max(
+            (instruction[1] for instruction in self.instructions
+             if instruction[0] in {"inc", "test"}),
+            default=-1,
+        ) + 1
+        label_count = len(self.instructions)
+        for instruction in self.instructions:
+            kind = instruction[0] if instruction else None
+            if kind == "inc" and len(instruction) == 3:
+                _, counter, target = instruction
+                if not 0 <= counter < counter_count or not 0 <= target < label_count:
+                    raise ValueError(f"invalid increment instruction: {instruction}")
+            elif kind == "test" and len(instruction) == 4:
+                _, counter, zero, positive = instruction
+                if not 0 <= counter < counter_count:
+                    raise ValueError(f"invalid test counter: {instruction}")
+                if not 0 <= zero < label_count or not 0 <= positive < label_count:
+                    raise ValueError(f"invalid test destination: {instruction}")
+            elif kind == "emit" and len(instruction) == 2:
+                if not 0 <= instruction[1] < label_count:
+                    raise ValueError(f"invalid emit destination: {instruction}")
+            elif kind == "halt" and len(instruction) == 1:
+                continue
+            else:
+                raise ValueError(f"invalid instruction encoding: {instruction}")
+
+
+def instruction_space(counter_count: int, label_count: int) -> list[Instruction]:
+    if counter_count < 1 or label_count < 1:
+        raise ValueError("counter_count and label_count must both be positive")
+    values: list[Instruction] = []
+    values.extend(("inc", counter, target)
+                  for counter in range(counter_count)
+                  for target in range(label_count))
+    values.extend(("test", counter, zero, positive)
+                  for counter in range(counter_count)
+                  for zero in range(label_count)
+                  for positive in range(label_count))
+    values.extend(("emit", target) for target in range(label_count))
+    values.append(("halt",))
+    return values
+
+
+def token_space(counter_count: int, label_count: int) -> list[Token]:
+    if counter_count < 1 or label_count < 1:
+        raise ValueError("counter_count and label_count must both be positive")
+    operations: list[Operation] = [("noop",)]
+    operations.extend(("inc", counter) for counter in range(counter_count))
+    operations.extend(("dec", counter) for counter in range(counter_count))
+    operations.append(("emit",))
+    tokens: list[Token] = [("bos",), ("input",)]
+    tokens.extend(("step", label, operation)
+                  for label in range(label_count)
+                  for operation in operations)
+    return tokens
+
+
+def zero_branch_token(machine: Machine, label: int) -> Token | None:
+    instruction = machine.instructions[label]
+    if instruction[0] == "inc":
+        _, counter, target = instruction
+        return ("step", target, ("inc", counter))
+    if instruction[0] == "test":
+        _, _counter, zero, _positive = instruction
+        return ("step", zero, ("noop",))
+    if instruction[0] == "emit":
+        _, target = instruction
+        return ("step", target, ("emit",))
+    return None
+
+
+def positive_branch_token(machine: Machine, label: int) -> Token | None:
+    instruction = machine.instructions[label]
+    if instruction[0] == "inc":
+        _, counter, target = instruction
+        return ("step", target, ("inc", counter))
+    if instruction[0] == "test":
+        _, counter, _zero, positive = instruction
+        return ("step", positive, ("dec", counter))
+    if instruction[0] == "emit":
+        _, target = instruction
+        return ("step", target, ("emit",))
+    return None
+
+
+def next_token(machine: Machine, config: Configuration) -> Token | None:
+    label, counters, _output = config
+    instruction = machine.instructions[label]
+    if instruction[0] == "inc" or instruction[0] == "emit":
+        return positive_branch_token(machine, label)
+    if instruction[0] == "test":
+        counter = instruction[1]
+        if counters[counter] == 0:
+            return zero_branch_token(machine, label)
+        return positive_branch_token(machine, label)
+    return None
+
+
+def apply_operation(operation: Operation, counters: tuple[int, ...]) -> tuple[int, ...]:
+    kind = operation[0]
+    if kind == "noop" or kind == "emit":
+        return counters
+    if kind not in {"inc", "dec"} or len(operation) != 2:
+        raise ValueError(f"unknown operation encoding: {operation}")
+    counter = operation[1]
+    if not 0 <= counter < len(counters):
+        raise ValueError(f"operation references an unknown counter: {operation}")
+    updated = list(counters)
+    if kind == "inc":
+        updated[counter] += 1
+    else:
+        if updated[counter] <= 0:
+            raise ValueError("illegal decrement: selected counter is zero")
+        updated[counter] -= 1
+    return tuple(updated)
+
+
+def apply_token(machine: Machine, input_counter: int,
+                config: Configuration, token: Token) -> Configuration:
+    _label, counters, output = config
+    if not 0 <= input_counter < len(counters):
+        raise ValueError("input counter is outside the counter store")
+    if token == ("bos",):
+        destination, operation = machine.start, ("noop",)
+    elif token == ("input",):
+        destination, operation = machine.start, ("inc", input_counter)
+    elif len(token) == 3 and token[0] == "step":
+        _, destination, operation = token
+        if not 0 <= destination < len(machine.instructions):
+            raise ValueError(f"token destination is outside the machine: {token}")
+    else:
+        raise ValueError(f"unknown token encoding: {token}")
+    updated_counters = apply_operation(operation, counters)
+    updated_output = output + int(operation[0] == "emit")
+    return destination, updated_counters, updated_output
+
+
+def machine_step(machine: Machine, config: Configuration) -> Configuration | None:
+    label, counters, output = config
+    instruction = machine.instructions[label]
+    if instruction[0] == "halt":
+        return None
+    if instruction[0] == "inc":
+        _, counter, target = instruction
+        updated = list(counters)
+        updated[counter] += 1
+        return target, tuple(updated), output
+    if instruction[0] == "test":
+        _, counter, zero, positive = instruction
+        if counters[counter] == 0:
+            return zero, counters, output
+        updated = list(counters)
+        updated[counter] -= 1
+        return positive, tuple(updated), output
+    if instruction[0] == "emit":
+        _, target = instruction
+        return target, counters, output + 1
+    raise AssertionError(instruction)
+
+
+def route_a_score(machine: Machine, label: int,
+                  counters: tuple[int, ...], candidate: Token) -> int:
+    score = int(positive_branch_token(machine, label) == candidate)
+    for current_label, instruction in enumerate(machine.instructions):
+        tested_counter = instruction[1] if instruction[0] == "test" else None
+        zero_feature = int(
+            current_label == label
+            and tested_counter is not None
+            and counters[tested_counter] == 0
+        )
+        if zero_feature:
+            score += int(zero_branch_token(machine, current_label) == candidate)
+            score -= int(positive_branch_token(machine, current_label) == candidate)
+    return score
+
+
+def decision_value(increments: int, decrements: int) -> Fraction:
+    if increments < 0 or decrements < 0:
+        raise ValueError("increment and decrement counts must be non-negative")
+    half = Fraction(1, 2)
+    return (
+        Fraction(3, 2) * (1 - half ** increments)
+        - (1 - half ** decrements)
+        - Fraction(1, 2)
+    )
+
+
+def route_b_score(machine: Machine, label: int,
+                  increments: tuple[int, ...], decrements: tuple[int, ...],
+                  candidate: Token) -> Fraction:
+    if len(increments) != len(decrements):
+        raise ValueError("increment and decrement stores must have equal length")
+    zero = zero_branch_token(machine, label)
+    positive = positive_branch_token(machine, label)
+    successor = int(candidate == zero or candidate == positive)
+    sign = int(candidate == positive) - int(candidate == zero)
+    instruction = machine.instructions[label]
+    if instruction[0] == "test":
+        tested = instruction[1]
+        if not 0 <= tested < len(increments):
+            raise ValueError("tested counter is outside the memory stores")
+        value = decision_value(increments[tested], decrements[tested])
+    else:
+        value = Fraction(-1, 2)
+    return Fraction(successor) + value * sign
+
+
+def enumerate_machines(counter_count: int, label_count: int) -> list[Machine]:
+    instructions = instruction_space(counter_count, label_count)
+    return [
+        Machine(start, instruction_table)
+        for start in range(label_count)
+        for instruction_table in product(instructions, repeat=label_count)
+    ]
+
+
+def exhaustive_check(counter_count: int = 2, label_count: int = 2,
+                      counter_max: int = 1, decrement_max: int = 1) -> dict[str, int]:
+    """Cross-check token semantics and both route score functions exhaustively."""
+    if counter_max < 0 or decrement_max < 0:
+        raise ValueError("counter_max and decrement_max must be non-negative")
+    machines = enumerate_machines(counter_count, label_count)
+    tokens = token_space(counter_count, label_count)
+    configurations_checked = 0
+    route_b_states_checked = 0
+    for machine in machines:
+        for label in range(label_count):
+            for counters in product(range(counter_max + 1), repeat=counter_count):
+                config: Configuration = (label, counters, 3)
+                next_state = machine_step(machine, config)
+                token = next_token(machine, config)
+                if token is None:
+                    if next_state is not None:
+                        raise AssertionError("halt instruction produced a machine successor")
+                else:
+                    if apply_token(machine, 0, config, token) != next_state:
+                        raise AssertionError((machine, config, token, next_state))
+                    route_a_winner_score = route_a_score(machine, label, counters, token)
+                    if route_a_winner_score != 1:
+                        raise AssertionError(("Route A winner score", machine, config, token))
+                    for candidate in tokens:
+                        if candidate != token and not route_a_score(
+                            machine, label, counters, candidate
+                        ) < route_a_winner_score:
+                            raise AssertionError(
+                                ("Route A strict winner", machine, config, token, candidate)
+                            )
+                    for decrements in product(
+                        range(decrement_max + 1), repeat=counter_count
+                    ):
+                        increments = tuple(
+                            counters[index] + decrements[index]
+                            for index in range(counter_count)
+                        )
+                        winner_score = route_b_score(
+                            machine, label, increments, decrements, token
+                        )
+                        for candidate in tokens:
+                            if candidate != token and not route_b_score(
+                                machine, label, increments, decrements, candidate
+                            ) < winner_score:
+                                raise AssertionError(
+                                    (
+                                        "Route B strict winner", machine, config,
+                                        increments, decrements, token, candidate,
+                                    )
+                                )
+                        route_b_states_checked += 1
+                configurations_checked += 1
+    return {
+        "machines": len(machines),
+        "configurations": configurations_checked,
+        "route_b_score_states": route_b_states_checked,
+        "candidate_scores_checked": route_b_states_checked * len(tokens),
+    }
+
+
+def verify_delta_memory(max_writes: int = 128) -> int:
+    """Check both heads, their exact count invariant and the decision sign."""
+    if max_writes < 0:
+        raise ValueError("max_writes must be non-negative")
+    up_state = Fraction(0)
+    down_state = Fraction(0)
+    increments = 0
+    decrements = 0
+    counter = 0
+    checks = 0
+    half = Fraction(1, 2)
+    for write_index in range(max_writes + 1):
+        expected_up = 1 - half ** increments
+        expected_down = 1 - half ** decrements
+        if up_state != expected_up or down_state != expected_down:
+            raise AssertionError(
+                (write_index, up_state, expected_up, down_state, expected_down)
+            )
+        if increments != counter + decrements:
+            raise AssertionError((write_index, increments, counter, decrements))
+        decision = decision_value(increments, decrements)
+        if abs(decision) > 2:
+            raise AssertionError((write_index, decision))
+        if counter == 0 and not decision < 0:
+            raise AssertionError((write_index, counter, decision))
+        if counter > 0 and not decision > 0:
+            raise AssertionError((write_index, counter, decision))
+        checks += 1
+        if write_index == max_writes:
+            break
+        if counter == 0 or write_index % 2 == 0:
+            up_state = up_state + half * (1 - up_state)
+            increments += 1
+            counter += 1
+        else:
+            down_state = down_state + half * (1 - down_state)
+            decrements += 1
+            counter -= 1
+    return checks
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--counter-count", type=int, default=2)
+    parser.add_argument("--label-count", type=int, default=2)
+    parser.add_argument("--counter-max", type=int, default=1)
+    parser.add_argument("--decrement-max", type=int, default=1)
+    parser.add_argument("--memory-writes", type=int, default=128)
+    args = parser.parse_args()
+    result = exhaustive_check(
+        counter_count=args.counter_count,
+        label_count=args.label_count,
+        counter_max=args.counter_max,
+        decrement_max=args.decrement_max,
+    )
+    result["delta_memory_checks"] = verify_delta_memory(args.memory_writes)
+    print("Independent Route-A/Route-B simulation: PASS")
+    for key, value in result.items():
+        print(f"{key}: {value}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
