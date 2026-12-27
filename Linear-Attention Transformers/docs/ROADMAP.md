@@ -215,11 +215,12 @@ Zakres:
 - [x] składać skompilowane programy przez istniejący linker; `composeCompiled_registerBigStep` uwzględnia historyczny offset `Emit`, a `composeCompiled_preserves_values` zachowuje kierunkowo określone wyniki;
 - [x] zdefiniować `compileSupported`: Zero, Successor i rekurencyjne Composition są przyjmowane; projekcje, Pair, primitive recursion i μ-search zwracają jawne `none` (fail closed);
 - [x] udowodnić `compileSupported_preserves_defined_results` dla wszystkich przyjmowanych AST; zakres jest forward-only (SOURCE-READY, kernel-check oczekuje);
+- [x] udowodnić `compileSupported_total`, odwrotną refleksję `compileSupported_reflects_defined_results` i `compileSupported_correct_iff`: dokładna dwukierunkowa równoważność członkostwa `Part` dla zaakceptowanego podzbioru totalnego (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać regresje Lean dla Zero, Successor, zagnieżdżonej Composition, ABI oraz odrzucania nieobsługiwanych konstruktorów; podłączyć testy do default targetu (wykonanie Lean NOT RUN);
 - [x] dowieść `SequentialLinkedPrefix.sound`, `steps_from_second_decompose` oraz `steps_compose_prefix_decompose`: każdy skończony prefiks od FIRST rozkłada się niezależnie od tego, czy kończy się w FIRST, TRANSFER czy SECOND (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać regresje Lean dla endpointu FIRST bez kroków, endpointu TRANSFER w połowie rundy i aktywnego endpointu SECOND;
 - [x] dla `CounterMachine` udowodnić równoważność big-step ↔ bounded `runFuel` ↔ membership w `Part`, jednoznaczność wyniku oraz no-big-step ↔ `Diverges` ↔ brak wyniku `Part` (SOURCE-READY, kernel-check oczekuje);
-- [ ] dowieść odwrotnej kompletności kompilatora: zdefiniowane wyniki maszyn skompilowanych muszą odpowiadać wynikom źródłowego AST;
+- [ ] rozszerzyć kompilację i dwukierunkową poprawność na wszystkie konstruktory AST, w szczególności projekcje, Pair, primitive recursion i μ-search;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [x] semantyka big-step dla `CounterMachine` z deterministycznym outputem i równoważnością divergence (SOURCE-READY, kernel-check oczekuje);
 - [ ] semantyka big-step i divergence dla `StructuredProgram` po kompilacji do maszyn licznikowych;
