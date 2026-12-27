@@ -439,7 +439,6 @@ example :
 
 /-- Every complete decomposition has exhausted the designated first result register. -/
 example :
-    sequential_active_active_first_result_zero :
     sequential_active_first_store 0 = 0 := by
   have hZero :=
     SequentialLinkedRun.final_result_zero sequential_active_decomposition
