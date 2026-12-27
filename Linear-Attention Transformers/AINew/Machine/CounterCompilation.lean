@@ -531,4 +531,92 @@ theorem compileSupported_preserves_defined_results :
       intro compiled hCompile
       simp [compileSupported] at hCompile
 
+
+
+/--
+Every AST program accepted by the first compiler pass is total. The accepted
+constructors are Zero, Successor and Composition of already accepted
+programs; totality of composition follows from Part's bind membership rule.
+-/
+theorem compileSupported_total :
+    ∀ program compiled,
+      compileSupported program = some compiled →
+      ∀ input, ∃ output, output ∈ denote program input := by
+  intro program
+  induction program with
+  | zero =>
+      intro compiled hCompile input
+      exact ⟨0, by simp [denote]⟩
+  | successor =>
+      intro compiled hCompile input
+      exact ⟨input + 1, by simp [denote]⟩
+  | leftProjection =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+  | rightProjection =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+  | pair left right ihLeft ihRight =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+  | compose outer inner ihOuter ihInner =>
+      intro compiled hCompile input
+      cases hInner : compileSupported inner with
+      | none =>
+          simp [compileSupported, hInner] at hCompile
+      | some innerCompiled =>
+          cases hOuter : compileSupported outer with
+          | none =>
+              simp [compileSupported, hInner, hOuter] at hCompile
+          | some outerCompiled =>
+              obtain ⟨intermediate, hInnerValue⟩ :=
+                ihInner innerCompiled hInner input
+              obtain ⟨output, hOuterValue⟩ :=
+                ihOuter outerCompiled hOuter intermediate
+              exact ⟨output,
+                Part.mem_bind_iff.mpr
+                  ⟨intermediate, hInnerValue, hOuterValue⟩⟩
+  | primitiveRecursion base step ihBase ihStep =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+  | mu predicate ihPredicate =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+
+/--
+Reverse semantic preservation for the accepted AST subset. Since every
+accepted source program is total, its source result and compiled result are
+both members of the same deterministic Part value; Part subsingletonness
+forces the two values to be equal.
+-/
+theorem compileSupported_reflects_defined_results :
+    ∀ program compiled,
+      compileSupported program = some compiled →
+      ∀ input output,
+        output ∈ denoteCompiled compiled input →
+        output ∈ denote program input := by
+  intro program compiled hCompile input output hCompiled
+  obtain ⟨sourceValue, hSource⟩ :=
+    compileSupported_total program compiled hCompile input
+  have hForward :=
+    compileSupported_preserves_defined_results
+      program compiled hCompile input sourceValue hSource
+  have hEqual : output = sourceValue :=
+    Part.mem_unique hCompiled hForward
+  simpa [hEqual] using hSource
+
+/-- Exact Part-valued semantic equivalence for every AST program accepted by compileSupported. -/
+theorem compileSupported_correct_iff
+    (program : Program)
+    (compiled : CompiledProgram)
+    (hCompile : compileSupported program = some compiled)
+    (input output : Nat) :
+    output ∈ denote program input ↔
+      output ∈ denoteCompiled compiled input := by
+  constructor
+  · exact compileSupported_preserves_defined_results
+      program compiled hCompile input output
+  · exact compileSupported_reflects_defined_results
+      program compiled hCompile input output
+
 end AINew.Machine.StructuredProgram.CounterCompiler
