@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 14 testów semantyki maszyn, 8 testów programów strukturalnych, 3 testy relokacji maszyn, 5 testów kompozycji maszyn i 5 testów integracyjnych `verify.sh` (łącznie 71 metod) są przygotowane, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 14 testów semantyki maszyn, 8 testów programów strukturalnych, 3 testy relokacji maszyn, 6 testów kompozycji maszyn i 5 testów integracyjnych `verify.sh` (łącznie 72 metody) są przygotowane, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -66,7 +66,7 @@ Zakres:
 - [x] uogólnić własność na dowolny przyrost paliwa przez indukcję: `runFuel_halted_mono_add` (SOURCE-READY, kernel-check oczekuje).
 - [x] dodać niezależną regresję monotoniczności paliwa dla identity/double (0–12) i addition (81 par 0–8), w tym budżet dokładny, +1/+2/+9 i budżet o krok za krótki (test dodany; wykonanie oczekuje).
 - [x] uruchomić 13-metodowy oracle maszyn w odizolowanym harnessie na podstawie bieżących plików main: 13/13 PASS normalnie, 13/13 PASS pod `python -O`, `py_compile` PASS (nie jest to pełny checkout repozytorium);
-- [ ] uruchomić wszystkie 71 metod testowych w pełnym zestawie repozytorium;
+- [ ] uruchomić wszystkie 72 metody testowe w pełnym zestawie repozytorium;
 - [x] dodać twierdzenia, że wynik `halted` wskazuje instrukcję halt, a `fuelExhausted` instrukcję niehaltingową (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać i uruchomić wyczerpujący test tych statusów: 162 maszyny, 1 944 konfiguracje, 11 664 przebiegi dla paliwa 0–5 (11 664/11 664 PASS w izolowanym harnessie);
 
@@ -185,6 +185,10 @@ Zakres:
 - [x] dodać 3 testy oracle relokacji: 1 944 przypadki pojedynczego kroku i 11 664 przebiegi ograniczone; 3/3 PASS w lokalnym harnessie normalnie oraz pod `python -O` (nie jest to pełny checkout);
 - [x] dodać linker dwóch maszyn z rozłącznymi przestrzeniami `Sum` i pętlą przekazania rejestru wyniku do rejestru wejściowego (SOURCE-READY; pełny run theorem oczekuje);
 - [x] dodać 5 testów oracle kompozycji: transfer dla 13×5 par wartości oraz identity→double dla wejść 0–256 (257 przypadków) z dokładnym i skróconym paliwem; 5/5 PASS w izolowanym harnessie normalnie i pod `python -O`;
+- [x] dodać formalną relację śladów `Steps` i twierdzenie `runFuel_of_steps`, łączące dokładną długość śladu z zerowym budżetem na stanie końcowym (SOURCE-READY, kernel-check oczekuje);
+- [x] sformalizować pełną pętlę przekazania: `transfer_loop_steps` dowodzi dokładnie `2*n+1`, `transfer_loop_prefix_steps` dokładnie `2*n`; dodać kontrakty `runFuel_transfer_loop_status` oraz `runFuel_transfer_loop_one_short` (SOURCE-READY, kernel-check oczekuje);
+- [x] dowieść własności rejestrów po transferze: źródło = 0, cel = wartość początkowa + n, pozostałe rejestry zachowane, output bez zmian w przebiegu transferu (SOURCE-READY, kernel-check oczekuje);
+- [x] dodać szósty test granic paliwa: 771 budżetów dokładnych i 771 budżetów krótszych o krok dla źródeł 0–256 i celów 0/3/11; lokalny model referencyjny 6/6 PASS (nie pełny checkout);
 - [ ] udowodnić w Lean pełną równoważność run skomponowanej maszyny z sekwencyjnym wykonaniem obu maszyn, łącznie z partiality i output contract;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [ ] semantyka big-step zachowująca divergence;
