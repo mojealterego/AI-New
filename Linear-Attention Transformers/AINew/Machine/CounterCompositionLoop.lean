@@ -1165,6 +1165,16 @@ are kept separate from complete decrement/increment transfer rounds. The
 zero branch enters the second component and carries its remaining finite
 trace, including the case where the second component is still active.
 -/
+/-- A zero-length exact trace has identical endpoints. -/
+theorem Steps.zero_endpoints_eq
+    {Counter : Type w} {Label : Type x}
+    {machine : CounterMachine Counter Label}
+    {initial final : Configuration Counter Label}
+    (trace : Steps machine 0 initial final) :
+    initial = final := by
+  cases trace
+  rfl
+
 inductive SequentialLinkedRun
     {FirstCounter : Type w} {SecondCounter : Type x}
     {FirstLabel : Type u} {SecondLabel : Type v}
