@@ -439,4 +439,226 @@ theorem transfer_loop_target_add
       stores.second secondInput + n :=
   transferStores_second_add firstResult secondInput n stores
 
+e
+
+/-- Concatenate two exact transition traces that share an endpoint. -/
+theorem Steps.append
+    {Counter : Type w} {Label : Type x}
+    {machine : CounterMachine Counter Label}
+    {firstFuel secondFuel : Nat}
+    {initial middle final : Configuration Counter Label}
+    (firstTrace : Steps machine firstFuel initial middle)
+    (secondTrace : Steps machine secondFuel middle final) :
+    Steps machine (firstFuel + secondFuel) initial final := by
+  induction firstTrace with
+  | refl configuration =>
+      simpa using secondTrace
+  | @tail fuel start next endpoint hStep hRest ih =>
+      have hRestTrace : Steps machine (fuel + secondFuel) next final :=
+        ih secondTrace
+      have hCombined := Steps.tail hStep hRestTrace
+      have hLength : (fuel + secondFuel) + 1 = (fuel + 1) + secondFuel := by
+        omega
+      simpa [hLength] using hCombined
+
+/-- Lift an exact first-fragment trace into the first namespace of a linked machine. -/
+theorem steps_first_fragment
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (secondCounters : SecondCounter → Nat)
+    {fuel : Nat}
+    {initial final : Configuration FirstCounter FirstLabel}
+    (trace : Steps first fuel initial final) :
+    Steps (composeMachine first second firstResult secondInput) fuel
+      (embedFirstConfiguration secondCounters initial)
+      (embedFirstConfiguration secondCounters final) := by
+  induction trace with
+  | refl configuration =>
+      exact Steps.refl _
+  | @tail fuel initial next final hStep hRest ih =>
+      have hNotHalt : first.instruction initial.label ≠ .halt := by
+        intro hHalt
+        rw [hHalt] at hStep
+        simp [step] at hStep
+      have hComm := step_first_fragment first second firstResult secondInput
+        initial secondCounters hNotHalt
+      have hLiftStep :
+          step (composeMachine first second firstResult secondInput)
+            (embedFirstConfiguration secondCounters initial) =
+              some (embedFirstConfiguration secondCounters next) := by
+        rw [hComm, hStep]
+        rfl
+      exact Steps.tail hLiftStep ih
+
+/-- Lift an exact second-fragment trace into the second namespace of a linked machine. -/
+theorem steps_second_fragment
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (firstCounters : FirstCounter → Nat)
+    {fuel : Nat}
+    {initial final : Configuration SecondCounter SecondLabel}
+    (trace : Steps second fuel initial final) :
+    Steps (composeMachine first second firstResult secondInput) fuel
+      (embedSecondConfiguration firstCounters initial)
+      (embedSecondConfiguration firstCounters final) := by
+  induction trace with
+  | refl configuration =>
+      exact Steps.refl _
+  | @tail fuel initial next final hStep hRest ih =>
+      have hComm := step_second_fragment first second firstResult secondInput
+        initial firstCounters
+      have hLiftStep :
+          step (composeMachine first second firstResult secondInput)
+            (embedSecondConfiguration firstCounters initial) =
+              some (embedSecondConfiguration firstCounters next) := by
+        rw [hComm, hStep]
+        rfl
+      exact Steps.tail hLiftStep ih
+
+/--
+Sequential trace theorem for the linker.
+
+The first component runs to a halt configuration whose result register is n.
+The linker transfers n into the selected second input register, then runs the
+second component from that exact post-transfer configuration. The resulting
+linked trace is the concatenation of those three traces.
+-/
+theorem compose_steps_of_sequential_steps
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (n firstFuel secondFuel : Nat)
+    (firstInitial firstFinal : Configuration FirstCounter FirstLabel)
+    (hFirst : Steps first firstFuel firstInitial firstFinal)
+    (hFirstHalt : first.instruction firstFinal.label = .halt)
+    (hFirstResult : firstFinal.counters firstResult = n)
+    (secondInitialCounters : SecondCounter → Nat)
+    (secondInitial secondFinal : Configuration SecondCounter SecondLabel)
+    (hSecondStart : secondInitial.label = second.start)
+    (hSecondCounters :
+      secondInitial.counters =
+        (transferStores firstResult secondInput n
+          { first := firstFinal.counters
+            second := secondInitialCounters }).second)
+    (hSecondOutput : secondInitial.output = firstFinal.output)
+    (hSecond : Steps second secondFuel secondInitial secondFinal) :
+    Steps (composeMachine first second firstResult secondInput)
+      (firstFuel + ((2 * n + 1) + secondFuel))
+      (embedFirstConfiguration secondInitialCounters firstInitial)
+      (embedSecondConfiguration
+        (transferStores firstResult secondInput n
+          { first := firstFinal.counters
+            second := secondInitialCounters }).first
+        secondFinal) := by
+  let stores : TransferStores FirstCounter SecondCounter :=
+    { first := firstFinal.counters
+      second := secondInitialCounters }
+  have hFirstLift := steps_first_fragment first second firstResult secondInput
+    secondInitialCounters hFirst
+  have hHandoff := transfer_loop_steps first second firstResult secondInput
+    firstFinal.label n stores firstFinal.output hFirstHalt hFirstResult
+  have hHandoffLift :
+      Steps (composeMachine first second firstResult secondInput) (2 * n + 1)
+        (embedFirstConfiguration secondInitialCounters firstFinal)
+        (embedSecondConfiguration
+          (transferStores firstResult secondInput n stores).first
+          secondInitial) := by
+    simpa [stores, embedFirstConfiguration, embedSecondConfiguration,
+      linkedConfiguration, hSecondStart, hSecondCounters, hSecondOutput] using hHandoff
+  have hSecondLift := steps_second_fragment first second firstResult secondInput
+    (transferStores firstResult secondInput n stores).first hSecond
+  have hAll := Steps.append hFirstLift (Steps.append hHandoffLift hSecondLift)
+  simpa [stores, Nat.add_assoc] using hAll
+
+/-- The linked machine's exact bounded run agrees with the final state of the sequential component traces. -/
+theorem runFuel_compose_of_sequential_steps
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (n firstFuel secondFuel : Nat)
+    (firstInitial firstFinal : Configuration FirstCounter FirstLabel)
+    (hFirst : Steps first firstFuel firstInitial firstFinal)
+    (hFirstHalt : first.instruction firstFinal.label = .halt)
+    (hFirstResult : firstFinal.counters firstResult = n)
+    (secondInitialCounters : SecondCounter → Nat)
+    (secondInitial secondFinal : Configuration SecondCounter SecondLabel)
+    (hSecondStart : secondInitial.label = second.start)
+    (hSecondCounters :
+      secondInitial.counters =
+        (transferStores firstResult secondInput n
+          { first := firstFinal.counters
+            second := secondInitialCounters }).second)
+    (hSecondOutput : secondInitial.output = firstFinal.output)
+    (hSecond : Steps second secondFuel secondInitial secondFinal) :
+    runFuel (composeMachine first second firstResult secondInput)
+      (firstFuel + ((2 * n + 1) + secondFuel))
+      (embedFirstConfiguration secondInitialCounters firstInitial) =
+    runFuel (composeMachine first second firstResult secondInput) 0
+      (embedSecondConfiguration
+        (transferStores firstResult secondInput n
+          { first := firstFinal.counters
+            second := secondInitialCounters }).first
+        secondFinal) := by
+  apply runFuel_of_steps
+  exact compose_steps_of_sequential_steps first second firstResult secondInput
+    n firstFuel secondFuel firstInitial firstFinal hFirst hFirstHalt
+    hFirstResult secondInitialCounters secondInitial secondFinal hSecondStart
+    hSecondCounters hSecondOutput hSecond
+
+/-- A sequentially composed run is reported halted when the second trace ends at halt. -/
+theorem runFuel_compose_halted
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (n firstFuel secondFuel : Nat)
+    (firstInitial firstFinal : Configuration FirstCounter FirstLabel)
+    (hFirst : Steps first firstFuel firstInitial firstFinal)
+    (hFirstHalt : first.instruction firstFinal.label = .halt)
+    (hFirstResult : firstFinal.counters firstResult = n)
+    (secondInitialCounters : SecondCounter → Nat)
+    (secondInitial secondFinal : Configuration SecondCounter SecondLabel)
+    (hSecondStart : secondInitial.label = second.start)
+    (hSecondCounters :
+      secondInitial.counters =
+        (transferStores firstResult secondInput n
+          { first := firstFinal.counters
+            second := secondInitialCounters }).second)
+    (hSecondOutput : secondInitial.output = firstFinal.output)
+    (hSecond : Steps second secondFuel secondInitial secondFinal)
+    (hSecondHalt : second.instruction secondFinal.label = .halt) :
+    runFuel (composeMachine first second firstResult secondInput)
+      (firstFuel + ((2 * n + 1) + secondFuel))
+      (embedFirstConfiguration secondInitialCounters firstInitial) =
+    .halted (embedSecondConfiguration
+      (transferStores firstResult secondInput n
+        { first := firstFinal.counters
+          second := secondInitialCounters }).first secondFinal) := by
+  rw [runFuel_compose_of_sequential_steps first second firstResult secondInput
+    n firstFuel secondFuel firstInitial firstFinal hFirst hFirstHalt
+    hFirstResult secondInitialCounters secondInitial secondFinal hSecondStart
+    hSecondCounters hSecondOutput hSecond]
+  simp [runFuel, composeMachine, hSecondHalt]
+
 end AINew.Machine.CounterCompositionLoop
