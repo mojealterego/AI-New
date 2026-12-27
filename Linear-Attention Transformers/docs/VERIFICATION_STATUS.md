@@ -351,3 +351,17 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Wcześniejszy `steps_compose_decompose` pozostaje wyspecjalizowanym twierdzeniem dla pełnego crossing FIRST→SECOND; nowy `steps_compose_prefix_decompose` obejmuje wszystkie fazy endpointu.
 - Liczba metod Python pozostaje **76** (10 w oracle kompozycji); nowych metod unittest nie dodano i pełny zestaw nadal NOT RUN.
 - **Zakres nadal otwarty:** dwukierunkowa równoważność semantyki nieograniczonej oraz zachowanie/odbicie divergence. Lean 4.33.0 elaboracja, `lake build`, kernel-check pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS, P0 BLOCKED.
+
+## Aktualizacja — big-step, Part i divergence dla CounterMachine (27 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterBigStep.lean` i podłączono go do `AINew.lean`.
+- `BigStep` jest indukcyjną relacją skończonego zakończenia: konstruktor `halt` rozpoznaje instrukcję terminalną; konstruktor `step` łączy rzeczywisty krok maszyny z dalszą relacją.
+- `BigStep.to_runFuel` i `runFuel_halted_to_BigStep` dowodzą obu kierunków zgodności z ograniczonym ewaluatorem; `BigStep.iff_exists_runFuel` podaje równoważność jako jedno twierdzenie.
+- `runUntilHalt_mem_iff_BigStep` wiąże relację big-step z członkostwem wyniku w istniejącym `Part Nat` zbudowanym na `StateTransition.eval`.
+- `BigStep.deterministic` dowodzi jednoznaczności outputu dla danego stanu początkowego.
+- `Diverges` wymaga wyczerpania każdego skończonego budżetu; `Diverges.active_frontier` dodatkowo gwarantuje, że każdy osiągnięty frontier ma instrukcję niebędącą `halt`.
+- `no_BigStep_iff_Diverges` oraz `runUntilHalt_no_output_iff_Diverges` dowodzą zachowania i odbicia divergence dla semantyki pojedynczej maszyny licznikowej.
+- Dodano `AINew/Tests/CounterBigStep.lean`: regresje dla natychmiastowego halt, Emit→halt, deterministycznego wyniku, self-increment loop, braku wyniku `Part` oraz aktywnych frontierów dla każdego skończonego paliwa.
+- Zestaw Python pozostaje **76 metodami**; dodano regresje Lean, nie nowe metody unittest. Żadna nowa deklaracja nie została jeszcze elaborowana ani sprawdzona przez kernel.
+- **Zakres nadal otwarty:** przeniesienie semantyki big-step i równoważności divergence na AST `StructuredProgram`, wraz z kompilacją do maszyn licznikowych i dowodem zachowania semantyki.
+- Lean 4.33.0, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
