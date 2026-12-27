@@ -69,13 +69,14 @@ open, as does a general Lean proof for the complete transfer loop.
 `scripts/tests/test_counter_composition_oracle.py` provide an independent
 finite-state model of the linker.
 
-Four tests cover:
+Five tests cover:
 
 1. Disjoint component label/counter namespaces and initialization.
 2. Transfer for source values 0–12 and pre-existing target values 0–4.
 3. Full composition of a register-identity machine followed by a
    register-double machine, for inputs 0–256 (257 cases).
 4. Invalid register selectors and fuel values.
+5. Additive `Emit` effects across both component fragments.
 
 For the identity-then-double machine, the exact full-run budget is
 (9n+4): (2n+1) for the first block, (2n+1) for handoff, and
@@ -83,7 +84,7 @@ For the identity-then-double machine, the exact full-run budget is
 one transition shorter remains fuel-exhausted.
 
 Execution evidence: the isolated local harness for this linker passed
-**4/4 tests** normally and **4/4 tests** under `python -O`; `py_compile`
+**5/5 tests** normally and **5/5 tests** under `python -O`; `py_compile`
 passed. The full composition regression covers **257/257** inputs (0–256),
 including exact fuel and one-step-short fuel. This was not a full checkout
 test run and does not validate Lean elaboration.
