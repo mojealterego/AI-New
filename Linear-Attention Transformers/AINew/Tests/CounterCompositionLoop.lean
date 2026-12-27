@@ -445,3 +445,21 @@ example :
   simpa [sequential_active_first_store, sequential_first_final,
     transferStores, decrementStore] using hZero
 
+
+/-- The active example performs one ordinary first-component transition. -/
+example :
+    sequential_active_decomposition.firstStepCount = 1 := rfl
+
+/-- The active example has no completed ordinary second-component transition yet. -/
+example :
+    sequential_active_decomposition.secondStepCount = 0 := rfl
+
+/-- The certificate's six transitions split into 1 + (2*2 + 1 + 0). -/
+example :
+    6 =
+      sequential_active_decomposition.firstStepCount +
+        (2 * sequential_active_decomposition.firstHaltValue + 1 +
+          sequential_active_decomposition.secondStepCount) :=
+  SequentialLinkedRun.fuel_decomposition_using_firstHaltValue
+    sequential_active_decomposition
+
