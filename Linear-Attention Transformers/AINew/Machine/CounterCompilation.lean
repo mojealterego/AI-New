@@ -1,0 +1,205 @@
+import AINew.Machine.CounterBigStep
+import AINew.Machine.CounterComposition
+import AINew.Machine.CounterCompositionLoop
+import AINew.Machine.StructuredProgram
+
+/-!
+# Structural-program compiler: primitive lowering and composition layout
+
+This checkpoint lowers Zero and Successor to deterministic counter machines.
+The compiler package records the input and result registers explicitly.
+Composition uses the existing disjoint-register linker: the inner result
+register is connected to the outer input register.
+
+Pairing, projections, primitive recursion and mu-search are deliberately
+reported as unsupported by this first lowering pass. Their compilation needs
+verified register-copy, arithmetic and loop macros.
+-/
+
+namespace AINew.Machine.StructuredProgram.CounterCompiler
+
+open AINew.Machine.Counter
+open AINew.Machine.CounterComposition
+open AINew.Machine.CounterCompositionLoop
+open AINew.Machine.StructuredProgram
+
+/-- An existentially typed counter-machine package with an explicit ABI. -/
+structure CompiledProgram where
+  Counter : Type
+  Label : Type
+  counterDecidableEq : DecidableEq Counter
+  machine : CounterMachine Counter Label
+  inputCounter : Counter
+  resultCounter : Counter
+
+/-- Read the designated result register after the unbounded machine execution. -/
+def denoteCompiled (compiled : CompiledProgram) (input : Nat) : Part Nat := by
+  letI : DecidableEq compiled.Counter := compiled.counterDecidableEq
+  exact runUntilHaltRegister compiled.machine
+    (initialConfiguration compiled.machine compiled.inputCounter input)
+    compiled.resultCounter
+
+/-- The Zero primitive returns zero and leaves the input register untouched. -/
+def zeroMachine : CounterMachine (Fin 2) (Fin 1) where
+  start := 0
+  instruction := fun _ => .halt
+
+def zeroCompiled : CompiledProgram where
+  Counter := Fin 2
+  Label := Fin 1
+  counterDecidableEq := inferInstance
+  machine := zeroMachine
+  inputCounter := 0
+  resultCounter := 1
+
+/--
+The Successor primitive consumes the input register, increments the result
+register once per consumed input unit, then adds one on the zero branch.
+Counter 0 is input; counter 1 is result.
+-/
+def successorMachine : CounterMachine (Fin 2) (Fin 4) where
+  start := 0
+  instruction := fun label =>
+    if label = 0 then .zeroOrDecrement 0 2 1
+    else if label = 1 then .increment 1 0
+    else if label = 2 then .increment 1 3
+    else .halt
+
+def successorCompiled : CompiledProgram where
+  Counter := Fin 2
+  Label := Fin 4
+  counterDecidableEq := inferInstance
+  machine := successorMachine
+  inputCounter := 0
+  resultCounter := 1
+
+/-- Canonical intermediate configuration for the Successor lowering proof. -/
+def successorState (label : Fin 4) (input result : Nat) :
+    Configuration (Fin 2) (Fin 4) where
+  label := label
+  counters := fun counter => if counter = 0 then input else result
+  output := 0
+
+/-- Positive input: decrement it and enter the result-increment instruction. -/
+theorem successor_positive_step (input accumulator : Nat) :
+    step successorMachine (successorState 0 (input + 1) accumulator) =
+      some (successorState 1 input accumulator) := by
+  simp [step, successorMachine, successorState]
+
+/-- The loop body increments the result register and returns to the test. -/
+theorem successor_accumulate_step (input accumulator : Nat) :
+    step successorMachine (successorState 1 input accumulator) =
+      some (successorState 0 input (accumulator + 1)) := by
+  simp [step, successorMachine, successorState]
+
+/-- Zero input exits the loop without changing either register. -/
+theorem successor_zero_step (accumulator : Nat) :
+    step successorMachine (successorState 0 0 accumulator) =
+      some (successorState 2 0 accumulator) := by
+  simp [step, successorMachine, successorState]
+
+/-- The zero branch performs the final increment and reaches halt. -/
+theorem successor_finish_step (accumulator : Nat) :
+    step successorMachine (successorState 2 0 accumulator) =
+      some (successorState 3 0 (accumulator + 1)) := by
+  simp [step, successorMachine, successorState]
+
+/-- The Successor machine computes input plus one in its designated result register. -/
+theorem successor_register_bigStep_aux (input accumulator : Nat) :
+    RegisterBigStep successorMachine 1
+      (successorState 0 input accumulator)
+      (accumulator + input + 1) := by
+  induction input generalizing accumulator with
+  | zero =>
+      apply RegisterBigStep.step (next := successorState 2 0 accumulator)
+      · exact successor_zero_step accumulator
+      · apply RegisterBigStep.step
+          (next := successorState 3 0 (accumulator + 1))
+        · exact successor_finish_step accumulator
+        · exact RegisterBigStep.halt rfl
+  | succ input ih =>
+      apply RegisterBigStep.step
+        (next := successorState 1 input accumulator)
+      · exact successor_positive_step input accumulator
+      · apply RegisterBigStep.step
+          (next := successorState 0 input (accumulator + 1))
+        · exact successor_accumulate_step input accumulator
+        · have hRecursive := ih (accumulator + 1)
+          have hValue :
+              (accumulator + 1) + input + 1 =
+                accumulator + (input + 1) + 1 := by
+            omega
+          simpa [hValue] using hRecursive
+
+/-- Zero's compiled Part-valued result contains exactly zero for every input. -/
+theorem zeroCompiled_correct (input : Nat) :
+    0 ∈ denoteCompiled zeroCompiled input := by
+  change 0 ∈ runUntilHaltRegister zeroMachine
+    (initialConfiguration zeroMachine 0 input) 1
+  apply (runUntilHaltRegister_mem_iff_RegisterBigStep
+    zeroMachine (initialConfiguration zeroMachine 0 input) 1 0).2
+  exact RegisterBigStep.halt rfl
+
+/-- Successor's compiled Part-valued result contains input plus one. -/
+theorem successorCompiled_correct (input : Nat) :
+    input + 1 ∈ denoteCompiled successorCompiled input := by
+  change input + 1 ∈ runUntilHaltRegister successorMachine
+    (initialConfiguration successorMachine 0 input) 1
+  apply (runUntilHaltRegister_mem_iff_RegisterBigStep
+    successorMachine (initialConfiguration successorMachine 0 input)
+    1 (input + 1)).2
+  have hInitial :
+      initialConfiguration successorMachine 0 input =
+        successorState 0 input 0 := rfl
+  rw [hInitial]
+  simpa using successor_register_bigStep_aux input 0
+
+/-- Compose two compiled packages by linking the inner result to the outer input. -/
+def composeCompiled (outer inner : CompiledProgram) : CompiledProgram := by
+  letI : DecidableEq inner.Counter := inner.counterDecidableEq
+  letI : DecidableEq outer.Counter := outer.counterDecidableEq
+  let linkedMachine :=
+    composeMachine inner.machine outer.machine
+      inner.resultCounter outer.inputCounter
+  exact {
+    Counter := Sum inner.Counter outer.Counter
+    Label := CompositionLabel inner.Label outer.Label
+    counterDecidableEq := inferInstance
+    machine := linkedMachine
+    inputCounter := Sum.inl inner.inputCounter
+    resultCounter := Sum.inr outer.resultCounter
+  }
+
+/--
+First executable compiler pass. It supports Zero, Successor and recursively
+nested Composition. All other AST constructors return none rather than a
+placeholder machine.
+-/
+def compileSupported : Program → Option CompiledProgram
+  | .zero => some zeroCompiled
+  | .successor => some successorCompiled
+  | .compose outer inner =>
+      match compileSupported inner, compileSupported outer with
+      | some innerMachine, some outerMachine =>
+          some (composeCompiled outerMachine innerMachine)
+      | _, _ => none
+  | .leftProjection => none
+  | .rightProjection => none
+  | .pair _ _ => none
+  | .primitiveRecursion _ _ => none
+  | .mu _ => none
+
+@[simp] theorem compileSupported_zero :
+    compileSupported Program.zero = some zeroCompiled := rfl
+
+@[simp] theorem compileSupported_successor :
+    compileSupported Program.successor = some successorCompiled := rfl
+
+@[simp] theorem compileSupported_compose (outer inner : Program) :
+    compileSupported (Program.compose outer inner) =
+      (match compileSupported inner, compileSupported outer with
+       | some innerMachine, some outerMachine =>
+           some (composeCompiled outerMachine innerMachine)
+       | _, _ => none) := rfl
+
+end AINew.Machine.StructuredProgram.CounterCompiler
