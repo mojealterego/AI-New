@@ -186,3 +186,37 @@ example : counterRunIsHalted (runCounterAddition 1 2 14) = false := by
 
 example : counterRunOutput (runCounterAddition 1 2 14) = 3 := by
   rfl
+
+
+/-! ## Input initialization edge cases -/
+
+example :
+    (initialConfiguration counterIdentityMachine 1 4).label = 0 := by
+  rfl
+
+example :
+    (initialConfiguration counterIdentityMachine 1 4).counters 0 = 0 := by
+  rfl
+
+example :
+    (initialConfiguration counterIdentityMachine 1 4).counters 1 = 4 := by
+  rfl
+
+example :
+    (initialConfiguration counterIdentityMachine 1 4).output = 0 := by
+  rfl
+
+
+/-! ## Addition with one zero input -/
+
+example : counterRunIsHalted (runCounterAddition 0 3 15) = true := by
+  rfl
+
+example : counterRunOutput (runCounterAddition 0 3 15) = 3 := by
+  rfl
+
+example : counterRunIsHalted (runCounterAddition 3 0 15) = true := by
+  rfl
+
+example : counterRunOutput (runCounterAddition 3 0 15) = 3 := by
+  rfl
