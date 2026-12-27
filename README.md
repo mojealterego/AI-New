@@ -20,6 +20,7 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 
 - AINew/Model/ — exact-rational attention updates, rational gates, one-layer transformer and greedy decoder.
 - AINew/Machine/ — counter-machine semantics, operation tokens and bounded execution.
+- AINew/Tests/CounterMachine.lean — Lean regression programs for identity, double, addition and exact fuel boundaries (included in the default target; awaiting Lean build).
 - AINew/Simulation/RouteA.lean — vanilla attention compiler and one-step counter-machine correspondence.
 - AINew/Simulation/Interface.lean — route-independent SimRel/Simulates contract and unbounded run equivalence.
 - AINew/Simulation/RouteAInvariant.lean — Route-A prompt invariant, complete simulation contract, run_eq and run_dom theorems.
