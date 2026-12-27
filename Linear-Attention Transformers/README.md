@@ -21,9 +21,10 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 ## Project structure
 
 - AINew/Model/ — exact-rational attention updates, rational gates, one-layer transformer and greedy decoder.
-- AINew/Machine/ — counter-machine semantics, operation tokens, bounded execution and structural partial-recursive programs.
+- AINew/Machine/ — counter-machine semantics, operation tokens, bounded execution, structural partial-recursive programs and disjoint counter-fragment relocation.
 - AINew/Tests/CounterMachine.lean — Lean regression programs for identity, double, addition and exact fuel boundaries (included in the default target; awaiting Lean build).
 - AINew/Machine/StructuredProgram.lean and AINew/Tests/StructuredProgram.lean — partial-recursive AST, Part-valued denotation and Mathlib Nat.Partrec certificate (SOURCE-READY; awaiting Lean build).
+- AINew/Machine/CounterRelocation.lean and AINew/Tests/CounterRelocation.lean — disjoint namespace embedding with one-step and bounded-run preservation theorems (SOURCE-READY; awaiting Lean build).
 - AINew/Simulation/RouteA.lean — vanilla attention compiler and one-step counter-machine correspondence.
 - AINew/Simulation/Interface.lean — route-independent SimRel/Simulates contract and unbounded run equivalence.
 - AINew/Simulation/RouteAInvariant.lean — Route-A prompt invariant, complete simulation contract, run_eq and run_dom theorems.
@@ -38,6 +39,7 @@ docs/LEAN_4_33_PARSER_AUDIT.md — grammar evidence and limits of the Lean 4.33.
 docs/ROUTE_SIMULATION.md — scope, reproducibility commands and interpretation of the independent finite-state simulator.
 docs/COUNTER_MACHINE_ORACLE.md — independent counter-machine transition, token and fuel oracle.
 docs/STRUCTURED_PROGRAMS.md — AST constructors, partial denotation, μ-search semantics and current compiler gaps.
+docs/COUNTER_RELOCATION.md — disjoint counter/label namespace embedding, exact simulation contracts and test evidence.
 
 The current implementation is an independently authored foundation. It does not vendor code from the reference repository.
 
@@ -52,7 +54,7 @@ After installing elan with the pinned Lean toolchain, build locally with:
     lake exe cache get
     lake build
 
-The repository contains `scripts/audit_lean.py` for static proof-source hygiene (including executable interpolation expressions in prefix and built-in parser contexts), parsed TOML validation of the single approved Mathlib dependency (no extra Lake `require` entries) and import-closure checks. Run it with `python3 scripts/audit_lean.py` (Python 3.11+). The `scripts/verify.sh` entry point discovers and runs all 63 current unit and mocked integration test methods, executes the static audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then executes `lake build`. Invoke it with `sh scripts/verify.sh`. Set `VERIFY_LOG_FILE=artifacts/verify.log` to preserve the environment metadata and complete output in a log. The Git branch, HEAD and initial working-tree state are captured before that log is created.
+The repository contains `scripts/audit_lean.py` for static proof-source hygiene (including executable interpolation expressions in prefix and built-in parser contexts), parsed TOML validation of the single approved Mathlib dependency (no extra Lake `require` entries) and import-closure checks. Run it with `python3 scripts/audit_lean.py` (Python 3.11+). The `scripts/verify.sh` entry point discovers and runs all 66 current unit and mocked integration test methods, executes the static audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then executes `lake build`. Invoke it with `sh scripts/verify.sh`. Set `VERIFY_LOG_FILE=artifacts/verify.log` to preserve the environment metadata and complete output in a log. The Git branch, HEAD and initial working-tree state are captured before that log is created.
 
 ## Verification status
 
@@ -64,6 +66,8 @@ The verification script additionally requires the pinned Lean/Lake toolchain:
 
     sh scripts/verify.sh
 
+
+The repository also includes `scripts/counter_relocation_oracle.py`, a bounded oracle for embedding a counter machine into a disjoint namespace. It checks reserved label/counter slots, step commutation and bounded-run commutation across small generated machines. See `docs/COUNTER_RELOCATION.md`; this is not a Lean kernel check.
 
 The repository also includes `scripts/structured_program_oracle.py`, a bounded independent oracle for zero, successor, projections, pairing, composition, primitive recursion and mu-search. Its 8 tests pass normally and under `python -O`; `SEARCH_LIMIT` is explicitly not treated as divergence. See `docs/STRUCTURED_PROGRAMS.md`. This oracle is not a Lean kernel check and does not compile programs to counter machines.
 
