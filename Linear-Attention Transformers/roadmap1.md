@@ -1091,3 +1091,22 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Lean 4.33.0 elaboration, `lake build` i kernel-check: NOT RUN. Źródła są SOURCE-READY, nie PROOF-PASS.
 - Dowiedziono kierunkowego twierdzenia dla skończonych śladów; odwrotna dekompozycja i pełne zachowanie/odbicie divergence pozostają otwarte.
 - Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: restricted reverse simulation (27 grudnia 2026)
+
+### Odwracanie segmentów Lean
+- `FirstNamespaceTrace` + `firstNamespaceTrace_iff_steps`: równoważność dokładnych śladów pierwszego komponentu, pod warunkiem że wszystkie kroki pozostają w jego namespace. Warunek wyklucza pętle transferu wracające do etykiety pierwszego haltu.
+- `step_first_fragment_inv`, `step_second_fragment_inv`, `steps_second_fragment_iff`: odzyskiwanie oryginalnych kroków i śladów obu komponentów.
+- `step_transfer_inv` i `step_first_halt_inv`: odwracanie kontrolera i klasyfikacja wyjścia zero/transfer na pierwszym halt.
+- `Steps.final_unique`, `Steps.length_unique_of_halted_final`: deterministyczne ślady kończące się na halt mają ten sam stan i długość.
+- `transfer_loop_terminal_trace_unique`: w terminalnym przypadku `second.start = halt` dowodzi jedynego końcowego stanu oraz długości `2*n+1`.
+
+### Oracle i regresje
+- Dodano reverse helpers do `scripts/counter_composition_oracle.py`.
+- Dodano 2 metody testowe: odwrotna klasyfikacja kroków dla 162 maszyn i odwrócenie transferu dla każdej etykiety powrotu, 6 wartości źródła i 4 wartości celu.
+- Kompozycja: 8 metod; całe repozytorium: 74 metody. Nowe metody nie zostały jeszcze uruchomione; pełny zestaw 74 metod NOT RUN.
+
+### Ograniczenia
+- Odwrotność jest ograniczona do czystych segmentów pierwszej/drugiej przestrzeni i terminalnego przypadku transferu.
+- Brak jeszcze rozkładu dowolnego przebiegu, gdy drugi start jest aktywny; pełne zachowanie/odbicie divergence i równoważność partiality pozostają otwarte.
+- Lean elaboration, build, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
