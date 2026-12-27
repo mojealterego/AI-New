@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "audit_lean.py"
+SPEC = importlib.util.spec_from_file_location("audit_lean", SCRIPT)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError(f"Cannot load audit module at {SCRIPT}")
+audit_lean = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(audit_lean)
+
+
+def create_project(root: Path) -> None:
+    (root / "AINew").mkdir(parents=True)
+    (root / "lean-toolchain").write_text(
+        "leanprover/lean4:v4.33.0\n", encoding="utf-8"
+    )
+    (root / "lakefile.toml").write_text(
+        'name = "AINew"\n'
+        'defaultTargets = ["AINew"]\n'
+        '[[require]]\n'
+        'name = "mathlib"\n'
+        'rev = "db584cd6d46c92f209a44c0f1c829460d327499d"\n',
+        encoding="utf-8",
+    )
+    (root / "AINew.lean").write_text(
+        "import AINew.Core\n", encoding="utf-8"
+    )
+    (root / "AINew" / "Core.lean").write_text(
+        "def safeValue : Nat := 7\n", encoding="utf-8"
+    )
+
+
+class LeanAuditTests(unittest.TestCase):
+    def test_nested_comments_and_strings_are_ignored(self) -> None:
+        source = (
+            '/- outer sorry /- inner axiom -/ still comment -/\n'
+            'def message : String := "sorry axiom admit"\n'
+            '-- unsafe def fake := 1\n'
+            'def safeValue : Nat := 7\n'
+        )
+        masked, errors = audit_lean.mask_non_code(source)
+        self.assertEqual(errors, [])
+        self.assertNotRegex(masked, r"\b(sorry|axiom|admit|unsafe)\b")
+        self.assertIn("def safeValue", masked)
+
+    def test_clean_project_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            report = audit_lean.audit(root)
+            self.assertEqual(report["result"], "PASS", report["errors"])
+            self.assertEqual(report["lean_files"], 2)
+            self.assertEqual(report["modules_reachable_from_default_target"], 2)
+
+    def test_forbidden_proof_shortcuts_are_rejected(self) -> None:
+        forbidden_sources = (
+            "theorem bad : True := by\n  sorry\n",
+            "theorem bad : True := by\n  admit\n",
+            "axiom bad : True\n",
+            "unsafe def bad : Nat := 0\n",
+            "partial def bad : Nat := 0\n",
+            "opaque bad : Nat\n",
+        )
+        for source in forbidden_sources:
+            with self.subTest(source=source):
+                with tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    create_project(root)
+                    (root / "AINew" / "Core.lean").write_text(source, encoding="utf-8")
+                    report = audit_lean.audit(root)
+                    self.assertEqual(report["result"], "FAIL")
+                    self.assertTrue(
+                        any("issue" in item and item["issue"] != "unresolved project import"
+                            for item in report["errors"]),
+                        report["errors"],
+                    )
+
+    def test_unresolved_project_import_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            (root / "AINew.lean").write_text(
+                "import AINew.Missing\n", encoding="utf-8"
+            )
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "unresolved project import" for item in report["errors"]),
+                report["errors"],
+            )
+
+    def test_unreachable_module_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            (root / "AINew" / "Orphan.lean").write_text(
+                "def orphan : Nat := 3\n", encoding="utf-8"
+            )
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "Lean source is not reachable from AINew default target"
+                    for item in report["errors"]),
+                report["errors"],
+            )
+
+    def test_missing_dependency_pin_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            (root / "lakefile.toml").write_text(
+                'name = "AINew"\ndefaultTargets = ["AINew"]\n',
+                encoding="utf-8",
+            )
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "no exact 40-character git revision pin found"
+                    for item in report["errors"]),
+                report["errors"],
+            )
+
+    def test_unterminated_comment_is_reported(self) -> None:
+        _, errors = audit_lean.mask_non_code("def value := 1\n/- never closed")
+        self.assertEqual(errors, ["unterminated block comment"])
+
+
+if __name__ == "__main__":
+    unittest.main()
