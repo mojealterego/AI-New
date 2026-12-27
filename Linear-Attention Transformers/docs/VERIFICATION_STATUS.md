@@ -378,7 +378,7 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Testy Lean obejmują wartości Zero/Successor, routing ABI, jeden poziom i zagnieżdżone Composition, semantyczne zachowanie AST oraz fail-closed dla pięciu niezaimplementowanych konstruktorów.
 - Liczba metod Python pozostaje **76** (bez nowych testów unittest). Nowe regresje są w Lean i nie były elaborowane.
 - **Status:** SOURCE-READY. Lean 4.33.0 elaboracja, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
-- **Pozostałe obowiązki:** reverse/completeness preservation; projekcje, Pair i rejestr-copy; primitive recursion; μ-search; dowód pełnej równoważności definedness/undefinedness dla całego AST.
+- **Pozostałe obowiązki na tym checkpointcie:** reverse/completeness preservation dla nieobsługiwanych konstruktorów AST; projekcje, Pair, primitive recursion i μ-search; pełna równoważność definedness/undefinedness dla całego AST. Rejestr-copy został formalizowany w kolejnym checkpointcie poniżej.
 
 ## Aktualizacja — pełna równoważność Part dla przyjmowanego podzbioru AST (27 grudnia 2026)
 
