@@ -40,7 +40,6 @@ class Machine:
 
         # Validate tuple shape before reading positional fields. This prevents
         # malformed encodings such as ("inc",) from leaking IndexError.
-        counter_references: list[int] = []
         label_count = len(self.instructions)
         for instruction in self.instructions:
             if not isinstance(instruction, tuple) or not instruction:
@@ -50,7 +49,6 @@ class Machine:
                 _, counter, target = instruction
                 if not _is_natural(counter) or not _is_natural(target):
                     raise ValueError(f"invalid increment instruction: {instruction}")
-                counter_references.append(counter)
                 if target >= label_count:
                     raise ValueError(f"invalid increment destination: {instruction}")
             elif kind == "test" and len(instruction) == 4:
@@ -255,7 +253,7 @@ def route_a_score(machine: Machine, label: int,
 
 
 def decision_value(increments: int, decrements: int) -> Fraction:
-    if increments < 0 or decrements < 0:
+    if not _is_natural(increments) or not _is_natural(decrements):
         raise ValueError("increment and decrement counts must be non-negative")
     half = Fraction(1, 2)
     return (
@@ -283,7 +281,7 @@ def route_b_score(machine: Machine, label: int,
     instruction = machine.instructions[label]
     if instruction[0] == "test":
         tested = instruction[1]
-        if not 0 <= tested < len(increments):
+        if tested >= len(increments):
             raise ValueError("tested counter is outside the memory stores")
         value = decision_value(increments[tested], decrements[tested])
     else:
@@ -303,8 +301,12 @@ def enumerate_machines(counter_count: int, label_count: int) -> list[Machine]:
 def exhaustive_check(counter_count: int = 2, label_count: int = 2,
                       counter_max: int = 1, decrement_max: int = 1) -> dict[str, int]:
     """Cross-check token semantics and both route score functions exhaustively."""
-    if counter_max < 0 or decrement_max < 0:
-        raise ValueError("counter_max and decrement_max must be non-negative")
+    if not _is_natural(counter_count) or counter_count < 1:
+        raise ValueError("counter_count must be a positive integer")
+    if not _is_natural(label_count) or label_count < 1:
+        raise ValueError("label_count must be a positive integer")
+    if not _is_natural(counter_max) or not _is_natural(decrement_max):
+        raise ValueError("counter_max and decrement_max must be non-negative integers")
     machines = enumerate_machines(counter_count, label_count)
     tokens = token_space(counter_count, label_count)
     configurations_checked = 0
@@ -363,8 +365,8 @@ def exhaustive_check(counter_count: int = 2, label_count: int = 2,
 
 def verify_delta_memory(max_writes: int = 128) -> int:
     """Check both heads, their exact count invariant and the decision sign."""
-    if max_writes < 0:
-        raise ValueError("max_writes must be non-negative")
+    if not _is_natural(max_writes):
+        raise ValueError("max_writes must be a non-negative integer")
     up_state = Fraction(0)
     down_state = Fraction(0)
     increments = 0
