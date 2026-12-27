@@ -18,7 +18,7 @@ FORBIDDEN = (
     (re.compile(r"\bsorry\b"), "sorry tactic/token"),
     (re.compile(r"\bsorryAx\b"), "direct sorryAx reference"),
     (re.compile(r"\badmit\b"), "admit tactic/token"),
-    (re.compile(r"(?m)^\s*(?:(?:private|protected|noncomputable|unsafe)\s+)*axiom\b"), "axiom declaration"),
+    (re.compile(r"(?m)^\s*(?:@\[[^\]\n]*\]\s*)*(?:(?:private|protected|noncomputable|unsafe|partial|nonrec)\s+)*axiom\b"), "axiom declaration"),
     (re.compile(r"\bunsafe\s+(?:def|theorem|instance|abbrev|opaque)\b"), "unsafe declaration"),
     (re.compile(r"\bpartial\s+(?:def|fixpoint)\b"), "partial definition"),
     (re.compile(r"\bopaque\s+[A-Za-z_][A-Za-z0-9_'.]*"), "opaque declaration"),
