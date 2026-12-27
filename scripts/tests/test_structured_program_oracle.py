@@ -50,7 +50,7 @@ class StructuralProgramOracleTests(unittest.TestCase):
             self.assertEqual(result.value, value)
 
     def test_primitive_recursion_uses_encoded_base_and_step_arguments(self) -> None:
-        base = oracle.Compose(oracle.SUCC, oracle.LEFT)
+        base = oracle.SUCC
         previous = oracle.Compose(
             oracle.RIGHT,
             oracle.RIGHT,
