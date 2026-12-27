@@ -218,5 +218,23 @@ class LeanAuditTests(unittest.TestCase):
             )
 
 
+    def test_wrong_mathlib_upstream_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            lakefile = (root / "lakefile.toml").read_text(encoding="utf-8")
+            lakefile = lakefile.replace(
+                "https://github.com/leanprover-community/mathlib4.git",
+                "https://example.invalid/mathlib4.git",
+            )
+            (root / "lakefile.toml").write_text(lakefile, encoding="utf-8")
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "Mathlib git URL does not match the approved upstream"
+                    for item in report["errors"]),
+                report["errors"],
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
