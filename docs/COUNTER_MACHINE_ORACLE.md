@@ -1,0 +1,39 @@
+# Counter-machine semantic oracle
+
+## Purpose
+
+`scripts/counter_machine_oracle.py` is an independently authored executable reference model for the contracts in `AINew/Machine/Counter.lean` and `AINew/Machine/Tokens.lean`. It is deliberately separate from Lean and uses explicit finite instruction tables, immutable configurations and exact natural-number arithmetic. It is not a Lean parser, elaborator, theorem prover or kernel checker.
+
+## Semantic contract
+
+- `Increment(c, l)` increments counter `c` and moves to label `l`.
+- `ZeroOrDecrement(c, z, p)` moves to `z` without changing the store when counter `c` is zero; otherwise it decrements exactly once and moves to `p`.
+- `Emit(l)` increments the output count once and moves to `l`.
+- `Halt` has no successor.
+- The input initializer sets exactly the designated input counter to the input value and starts with output zero.
+- `run_fuel` inspects the current instruction when fuel is zero. It reports `HALTED` when the current label is already a halt instruction and `FUEL_EXHAUSTED` otherwise, preserving that configuration. A run that reaches a halt label on its final allowed transition is `HALTED`, not `FUEL_EXHAUSTED`.
+
+`MachineToken` support mirrors BOS, unary input and generated step tokens. The token operation uses saturating natural subtraction exactly like Lean `Nat.sub`. The separate legality predicate rejects a generated decrement when its counter is zero; `next_token` never produces that illegal decrement.
+
+## Reproduction
+
+    python3 scripts/counter_machine_oracle.py --max-input 16
+    python3 -m unittest scripts.tests.test_counter_machine_oracle -v
+    python3 -O -m unittest scripts.tests.test_counter_machine_oracle -v
+
+The standalone program validates identity and double for inputs 0–16 and addition for all pairs in that range: 34 identity/double cases plus 289 addition pairs, 323 total program cases.
+
+## Verification performed locally
+
+- The 11 new test methods passed **11/11** on Python 3.13.5, both normally and under `python -O`.
+- Exhaustive token/step correspondence covered 162 two-label, one-counter machines and 972 configurations with counter values 0–2. Every generated token matched the direct machine step; generated decrement tokens satisfied the legality predicate; stop-token classification matched the destination instruction.
+- Identity passed for inputs 0–16 with the exact transition formula `4n + 2` and output `n`.
+- Double passed for inputs 0–16 with the exact transition formula `5n + 2` and output `2n`.
+- Addition passed for every pair `(n,m)` with `0 ≤ n,m ≤ 8`, with transition count `4n + 4m + 3` and output `n + m`.
+- The standalone run with `--max-input 32` passed 1,155 program cases: 66 identity/double cases and 1,089 addition pairs.
+- `py_compile` succeeded for the new module and test module.
+
+## Limits and remaining work
+
+The finite tests are executable evidence for the Python reference model and its chosen examples; they do not prove the Lean implementation for all machines or all inputs. The 52-method repository-wide unittest suite has not been run as one command after this addition. Lean 4.33.0 elaboration, `lake build`, kernel checking and the proof-dependency audit remain **NOT RUN** because Lean/Lake are unavailable in the active environment. Gate 2 remains open until the corresponding Lean examples and the entire project build are checked with the pinned toolchain.
+
