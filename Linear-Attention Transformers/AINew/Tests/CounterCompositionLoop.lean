@@ -82,3 +82,89 @@ example (n : Nat) :
   apply runFuel_transfer_loop
   · rfl
   · rfl
+
+
+/-! ## Full sequential component-trace composition example -/
+
+def sequential_emit_first_machine : CounterMachine Nat Nat where
+  start := 0
+  instruction
+    | 0 => .emit 1
+    | _ => .halt
+
+def sequential_increment_second_machine : CounterMachine Nat Nat where
+  start := 0
+  instruction
+    | 0 => .increment 1 1
+    | _ => .halt
+
+def sequential_first_initial : Configuration Nat Nat where
+  label := 0
+  counters := fun counter => if counter = 0 then 2 else 0
+  output := 0
+
+def sequential_first_final : Configuration Nat Nat where
+  label := 1
+  counters := fun counter => if counter = 0 then 2 else 0
+  output := 1
+
+def sequential_transfer_stores : TransferStores Nat Nat :=
+  transferStores 0 0 2
+    { first := sequential_first_final.counters
+      second := fun _ => 0 }
+
+def sequential_second_initial : Configuration Nat Nat where
+  label := 0
+  counters := sequential_transfer_stores.second
+  output := sequential_first_final.output
+
+def sequential_second_final : Configuration Nat Nat where
+  label := 1
+  counters := fun counter =>
+    if counter = 1 then sequential_second_initial.counters counter + 1
+    else sequential_second_initial.counters counter
+  output := sequential_second_initial.output
+
+def sequential_first_trace :
+    Steps sequential_emit_first_machine 1
+      sequential_first_initial sequential_first_final := by
+  refine Steps.tail ?_ (Steps.refl _)
+  simp [step, sequential_emit_first_machine,
+    sequential_first_initial, sequential_first_final]
+
+def sequential_second_trace :
+    Steps sequential_increment_second_machine 1
+      sequential_second_initial sequential_second_final := by
+  refine Steps.tail ?_ (Steps.refl _)
+  simp [step, sequential_increment_second_machine,
+    sequential_second_initial, sequential_second_final]
+
+/--
+The linked run composes: one Emit in the first component, the exact five-step
+transfer of value two, and one increment in the second component. The global
+output remains one after both components have executed.
+-/
+example :
+    runFuel
+      (composeMachine sequential_emit_first_machine
+        sequential_increment_second_machine 0 0)
+      (1 + ((2 * 2 + 1) + 1))
+      (embedFirstConfiguration (fun _ => 0) sequential_first_initial) =
+    .halted
+      (embedSecondConfiguration sequential_transfer_stores.first
+        sequential_second_final) := by
+  exact runFuel_compose_halted
+    sequential_emit_first_machine sequential_increment_second_machine
+    0 0 2 1 1
+    sequential_first_initial sequential_first_final
+    sequential_first_trace
+    rfl
+    rfl
+    (fun _ => 0)
+    sequential_second_initial sequential_second_final
+    rfl
+    rfl
+    rfl
+    sequential_second_trace
+    rfl
+
