@@ -291,3 +291,37 @@ example {fuel : Nat} {left right : Configuration Nat Nat}
     left = right :=
   Steps.deterministic hLeft hRight
 
+
+example (firstCounters : Nat → Nat) (secondCounters : Nat → Nat)
+    (output : Nat)
+    (next : Configuration (Sum Nat Nat) (CompositionLabel Nat Nat))
+    (hLinked :
+      step
+        (composeMachine sequential_emit_first_machine
+          sequential_increment_second_machine 0 0)
+        (linkedConfiguration (.transfer 0) firstCounters secondCounters output) =
+          some next) :
+    next = linkedConfiguration (.first 0) firstCounters
+      (incrementStore secondCounters 0) output :=
+  step_transfer_inv sequential_emit_first_machine
+    sequential_increment_second_machine 0 0 0
+    firstCounters secondCounters output next hLinked
+
+example (firstCounters : Nat → Nat) (secondCounters : Nat → Nat)
+    (output : Nat)
+    (next : Configuration (Sum Nat Nat) (CompositionLabel Nat Nat))
+    (hLinked :
+      step
+        (composeMachine sequential_emit_first_machine
+          sequential_increment_second_machine 0 0)
+        (linkedConfiguration (.first 1) firstCounters secondCounters output) =
+          some next) :
+    (firstCounters 0 = 0 ∧
+      next = linkedConfiguration (.second 0) firstCounters secondCounters output) ∨
+    (firstCounters 0 ≠ 0 ∧
+      next = linkedConfiguration (.transfer 1)
+        (decrementStore firstCounters 0) secondCounters output) :=
+  step_first_halt_inv sequential_emit_first_machine
+    sequential_increment_second_machine 0 0 1
+    firstCounters secondCounters output next rfl hLinked
+
