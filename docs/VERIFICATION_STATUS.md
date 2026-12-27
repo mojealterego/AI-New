@@ -1,6 +1,6 @@
 # Verification status
 
-Date: 26 December 2026
+Date: 27 December 2026
 
 ## Repository state
 
@@ -87,7 +87,7 @@ These are source-level additions only. The declarations are not kernel-verified 
 1. Lean source may still require elaboration fixes. Static source inspection cannot substitute for a Lean build.
 2. The current model module contains source-level proofs for parallel/recurrent equivalence, the one-write read decomposition, normalized denominator updates, zero-gate delta-rule boundaries and one-hot column overwrite. None has yet been elaborated by Lean in this environment.
 3. The counter-machine evaluator is fuel-bounded. It preserves the machine configuration and distinguishes fuel exhaustion from halt, but it does not decide nontermination.
-4. Route A now includes a prompt induction, local one-step proof chain, a shared StateTransition.Respects contract, run_eq and run_dom. These are source-level proof attempts only and have not passed a Lean build. Routes B/C, Minsky compiler and independent proof audit remain unimplemented.
+4. Route A and Route B now include prompt invariants, local one-step proof chains and shared-contract run equivalence. These remain source-level proof attempts until a Lean build succeeds. Route C, the Minsky compiler and the independent proof audit remain unimplemented.
 5. The reference repository has no detected license file. AI-New does not copy its source.
 
 
@@ -112,3 +112,44 @@ Odczytano aktualny `main` oraz rekurencyjne drzewo repozytorium. HEAD: `467b64f2
 ### Następny krok
 
 Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik tokenów, dodatni normalizer, reprezentację `c_r/t) i `1/t`, próg `1/2`, następnie włączyć go do `Simulates` i dodać testy. Nie scalać tras przez wspólny skrót matematyczny bez osobnego dowodu ich niezmienników.
+
+
+## P0 execution checkpoint — 27 December 2026
+
+### Environment probe
+
+| Check | Result | Evidence |
+|---|---|---|
+| Git executable | AVAILABLE | `git --version` → 2.47.3 |
+| Lean executable | MISSING | `lean: command not found` |
+| Lake executable | MISSING | `lake: command not found` |
+| Clone from GitHub using the active shell | BLOCKED | DNS lookup for github.com failed |
+| Lean toolchain declaration | PASS — source configuration | `lean-toolchain` pins `leanprover/lean4:v4.33.0` |
+| Mathlib revision | PASS — source configuration | `lakefile.toml` pins `db584cd6d46c92f209a44c0f1c829460d327499d` |
+| Clean `lake build` | NOT RUN | Lean/Lake unavailable; no build result can be claimed |
+
+### Static source checks
+
+- Re-fetched all 16 Lean source files from the current remote tree.
+- Confirmed all 15 project modules imported by `AINew.lean` exist and every Lean file is directly reachable from the default target.
+- Lexically masked nested block comments, line comments and strings before scanning source tokens.
+- Found no code-scope `sorry`, `admit`, `axiom`, `unsafe`, `partial def` or `opaque` declarations.
+- Confirmed no unclosed string literals or block comments in the scanned Lean files.
+- These checks are static source hygiene only; they do not prove elaboration, type correctness or theorem validity.
+
+### Tooling added
+
+- Added `scripts/audit_lean.py`: checks pinned toolchain syntax, an exact Git dependency revision, default target, import resolution, import reachability and forbidden proof shortcuts. It strips nested Lean comments and strings before scanning.
+- Updated `scripts/verify.sh`: runs the source audit first, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then runs `lake build`.
+- Exercised the audit logic against local fixtures: clean source accepted; a deliberately introduced `sorry` mutation rejected. This is a test of the audit logic, not execution against a Lean compiler.
+
+### Execution boundary
+
+No paid cloud sandbox or paid compute job was started. The active host has no Lean/Lake installation and cannot resolve github.com from its shell. Consequently, Mathlib resolution, Lean elaboration, `lake build` and kernel replay remain NOT RUN. The next valid action is to execute `sh scripts/verify.sh` in an environment that already has network access and can install/use the pinned Lean toolchain; no source-level check is a substitute.
+
+### Current source status
+
+- Route B has both delta-rule heads with `α = 1` and write strength `β = 1/2`.
+- Route B's shared simulation contract, `runEqB` and `runDomB` are present.
+- Route B tests include zero and positive decision-sign cases up to 128 paired writes.
+- Route C and the Minsky bridge remain open.
