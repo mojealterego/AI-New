@@ -19,7 +19,7 @@ Zakres:
 - [x] dodać niezależny oracle `scripts/route_simulation.py` i 8 testów: wyczerpujące przejścia/score routes, znak i ograniczenie decyzji, dwie pamięci delta-rule, prompt unary i output emit;
 - [x] przechwycić Git branch/HEAD/initial status przed utworzeniem pliku logu, aby raport nie oznaczał własnego logu jako zmiany wejściowej;
 - [x] uruchomić poprzedni zestaw 25 testów na Python 3.13 — 25/25 PASS;
-- [ ] ponownie uruchomić pełny zestaw 52 testów po dodaniu symulatora i walidacji wejść brzegowych (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
+- [ ] uruchomić pełny zestaw 52 testów po dodaniu audytora parsera, symulatora tras, oracle matematycznego i oracle maszyny licznikowej (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
