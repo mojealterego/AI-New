@@ -37,3 +37,22 @@ The standalone program validates identity and double for inputs 0–16 and addit
 
 The finite tests are executable evidence for the Python reference model and its chosen examples; they do not prove the Lean implementation for all machines or all inputs. The 52-method repository-wide unittest suite has not been run as one command after this addition. Lean 4.33.0 elaboration, `lake build`, kernel checking and the proof-dependency audit remain **NOT RUN** because Lean/Lake are unavailable in the active environment. Gate 2 remains open until the corresponding Lean examples and the entire project build are checked with the pinned toolchain.
 
+## Fuel monotonicity checkpoint
+
+The Lean counter semantics now includes the source-level theorem
+`runFuel_halted_mono`: if a bounded execution has returned
+`RunResult.halted final`, adding one transition of fuel returns the same
+halted configuration. The proof follows the evaluator recursion and separates
+the zero-fuel case from the transition case. It does not identify fuel
+exhaustion with divergence.
+
+The Python regression module now contains a twelfth test method. It checks
+identity and double for inputs 0–12 and addition for all 81 pairs in 0–8:
+exact budgets halt; budgets larger by 1, 2 and 9 preserve the entire final
+configuration and transition count; a budget one transition shorter remains
+`FUEL_EXHAUSTED`. This is an independent executable check of the reference
+model, not a Lean proof.
+
+**Execution status for this addition:** source and test are committed, but the
+new twelfth method and the Lean theorem have not been executed in this session.
+The full repository suite and Lean elaboration remain pending.
