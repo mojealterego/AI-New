@@ -44,6 +44,10 @@ trace.
   instruction is halt, any finite linked trace from the first halt boundary
   to a terminal state must have exactly `2*n+1` transitions and the
   canonical post-transfer configuration.
+- `SequentialLinkedRun`: an inductive grammar for ordinary first steps, complete transfer rounds and the entry into the second component with an arbitrary finite suffix;
+- `SequentialLinkedRun.sound`: every grammar certificate produces an exact linked-machine trace;
+- `steps_compose_decompose`: every finite trace from an embedded first state to an embedded second state has such a decomposition, even when the second endpoint is active;
+- `steps_second_preserves_first`: the second suffix preserves the first namespace's counters.
 
 The new declarations contain no `sorry`, `admit`, `axiom` or `unsafe`
 constructs. They are source-level additions only until Lean 4.33.0
@@ -66,15 +70,17 @@ The test module adds two regression methods:
 2. Transfer-step inversion across every return label, six source values and
    four target values, including rejection of a mutated successor.
 
-There are now eight composition-oracle test methods and 74 test methods in
+There are now ten composition-oracle test methods and 76 test methods in
 the repository's current Python test inventory. The new remote tests have
 not yet been executed as a full checkout, so no PASS result is claimed.
 
 ## Precisely what remains open
 
-- A general reverse decomposition theorem for arbitrary linked traces that
-  start in the first namespace and may pass through any number of transfer
-  cycles before entering the second namespace.
+- A phase-aware reverse decomposition theorem for arbitrary finite linked
+  traces that start in the first namespace and end in the second namespace
+  is now provided by `SequentialLinkedRun` and `steps_compose_decompose`.
+  The remaining formal gap is decomposition of prefixes ending in FIRST or
+  midway through TRANSFER.
 - Reverse transfer characterization when the second machine's start
   instruction is nonterminal. In that case the linked run may continue after
   entry into the second component, so terminal-state uniqueness alone is
@@ -84,12 +90,13 @@ not yet been executed as a full checkout, so no PASS result is claimed.
 - Compilation of every `StructuredProgram` constructor into the linked
   counter-machine representation.
 
-The restricted first/second namespace equivalences and the terminal
-transfer theorem are not substitutes for these remaining results.
+The new first-to-second decomposition also handles an active second
+endpoint; it does not yet classify prefixes that stop before entering the
+second namespace or establish two-way equivalence of unbounded divergence.
 
 ## Verification boundary
 
 The Lean modules are wired into the project's default `AINew.lean` target.
 Lean 4.33.0 elaboration, `lake build` and kernel replay remain **NOT RUN**
 because the pinned toolchain is unavailable in the current environment.
-The complete 74-method Python suite is also **NOT RUN**.
+The complete 76-method Python suite is also **NOT RUN**.
