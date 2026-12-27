@@ -55,14 +55,8 @@ reconstruct the output history.
   unbounded `Part` output. This uses the existing equivalence between
   `runFuel` and `StateTransition.eval`.
 
-These forward results are now complemented by restricted reverse simulation:
-`firstNamespaceTrace_iff_steps` and `steps_second_fragment_iff` recover the
-component traces when the path stays inside the corresponding namespace.
-The inverse transfer and halt-boundary classifiers recover the unique local
-transition. `transfer_loop_terminal_trace_unique` additionally recovers the
-exact transfer length when the second start is halt. This still does not
-decompose every arbitrary linked run when the second start is active, nor
-prove that a component diverges iff the linked machine diverges.
+These forward results are now complemented by complete finite-trace decomposition for the FIRST-to-SECOND boundary:
+`SequentialLinkedRun` records ordinary first-component steps, each full transfer round, the zero-exit boundary and any finite second-component suffix. `SequentialLinkedRun.sound` constructs a linked `Steps` trace from that certificate. Conversely, `steps_compose_decompose` recovers the certificate from every finite linked trace whose start is in FIRST and endpoint is in SECOND. The theorem includes active second endpoints. `steps_second_preserves_first` proves that the second suffix cannot alter the preserved first register store. Traces that end before entering SECOND and two-way divergence equivalence remain open.
 
 ## Lean regression example
 
@@ -92,7 +86,7 @@ now splits each of the 257 input runs at the first fragment's exact boundary
 - the suffix, started from that exact intermediate state with the remaining
   budget, yields exactly the same final configuration as the unsplit run.
 
-The composition-oracle module now contains eight methods and the full repository inventory contains 74 methods. Two reverse-simulation tests were added in this checkpoint; the changed remote unittest source and full suite have not yet been run as a complete checkout in this session.
+The composition-oracle module now contains ten methods and the full repository inventory contains 76 methods. Two reverse-simulation tests were added in this checkpoint; the changed remote unittest source and full suite have not yet been run as a complete checkout in this session.
 
 ## Verification boundary
 
