@@ -59,7 +59,7 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
 
         # Prefix macros and built-in commands accept interpolated strings.
         prefix = source[index - 2:index]
-        if prefix in {"s!", "m!", "f!"} and (
+        if prefix in {"s!", "m!", "f!", "v!"} and (
             index == 2 or not identifier_char(source[index - 3])
         ):
             return ("interpolated_string", 0)
