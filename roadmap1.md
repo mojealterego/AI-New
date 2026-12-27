@@ -979,5 +979,6 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Odtworzono izolowany harness na podstawie aktualnych zdalnych źródeł oracle i testów.
 - Testy maszyny licznikowej: **13/13 PASS** w standardowym Pythonie oraz **13/13 PASS** z `python -O`.
 - `py_compile`: PASS.
+- Standalone sweep identity/double/addition przy `--max-input 32`: **1 155/1 155 PASS**.
 - Wykonanie obejmuje wyłącznie moduł oracle maszyn licznikowych. Pełny zestaw 54 metod repozytorium nie został uruchomiony.
 - Nie wykonano Lean elaboration ani kernel-check; twierdzenia Lean są nadal SOURCE-READY.
