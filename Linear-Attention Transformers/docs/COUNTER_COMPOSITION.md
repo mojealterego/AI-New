@@ -75,8 +75,12 @@ Five tests cover:
 2. Transfer for source values 0–12 and pre-existing target values 0–4.
 3. Full composition of a register-identity machine followed by a
    register-double machine, for inputs 0–256 (257 cases).
-4. Invalid register selectors and fuel values.
+4. Exact versus one-short transfer budgets for 257 source values and three target seeds (771 pairs of runs).
 5. Additive `Emit` effects across both component fragments.
+6. Invalid register selectors and fuel values.
+5. Additive `Emit` effects across both component fragments.
+
+The exact transfer boundary is `2*n+1`; its one-short prefix is `2*n`. The current harness validates 771 exact/one-short pairs.
 
 For the identity-then-double machine, the exact full-run budget is
 (9n+4): (2n+1) for the first block, (2n+1) for handoff, and
@@ -84,7 +88,7 @@ For the identity-then-double machine, the exact full-run budget is
 one transition shorter remains fuel-exhausted.
 
 Execution evidence: the isolated local harness for this linker passed
-**5/5 tests** normally and **5/5 tests** under `python -O`; `py_compile`
+**6/6 tests** in the local Python 3.13 reference-model harness; `py_compile`
 passed. The full composition regression covers **257/257** inputs (0–256),
 including exact fuel and one-step-short fuel. This was not a full checkout
 test run and does not validate Lean elaboration.
