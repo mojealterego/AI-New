@@ -961,3 +961,16 @@ W `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośr
 
 ### Następny zakres
 Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji końcowej względem budżetu dowolnego większego niż budżet zatrzymania, a następnie przejść do pełnej walidacji semantyki programu strukturalnego. Nie rozpoczynać Minsky bridge przed potwierdzeniem Gate 2.
+
+## Checkpoint wykonawczy — Gate 2: niezmienniki wyniku runFuel (27 grudnia 2026)
+
+### Zaimplementowane artefakty
+- `runFuel_halted_final_is_halt`: wynik `halted` wskazuje wyłącznie konfigurację na instrukcji halt.
+- `runFuel_exhausted_current_is_nonhalt`: wynik `fuelExhausted` wskazuje konfigurację z aktywną instrukcją.
+- Nowy test oracle obejmuje 162 maszyny, 1 944 konfiguracje i 11 664 przebiegi z limitami paliwa 0–5. Dla statusu kontroluje również liczbę przejść: HALTED ≤ budżet, FUEL_EXHAUSTED = budżet.
+
+### Status weryfikacji
+- Wszystkie artefakty i aktualizacje dokumentacji zapisano na `main`.
+- Liczba testów repozytorium: 54 metody; nowy test nie został jeszcze uruchomiony.
+- Twierdzenia Lean są SOURCE-READY, nie BUILD-PASS ani PROOF-PASS.
+- P0 BLOCKED i Gate 2 IN PROGRESS pozostają bez zmian.
