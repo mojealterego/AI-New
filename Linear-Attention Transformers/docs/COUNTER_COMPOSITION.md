@@ -69,7 +69,7 @@ open, as does a general Lean proof for the complete transfer loop.
 `scripts/tests/test_counter_composition_oracle.py` provide an independent
 finite-state model of the linker.
 
-Five tests cover:
+Six tests cover:
 
 1. Disjoint component label/counter namespaces and initialization.
 2. Transfer for source values 0–12 and pre-existing target values 0–4.
@@ -78,7 +78,6 @@ Five tests cover:
 4. Exact versus one-short transfer budgets for 257 source values and three target seeds (771 pairs of runs).
 5. Additive `Emit` effects across both component fragments.
 6. Invalid register selectors and fuel values.
-5. Additive `Emit` effects across both component fragments.
 
 The exact transfer boundary is `2*n+1`; its one-short prefix is `2*n`. The current harness validates 771 exact/one-short pairs.
 
@@ -87,15 +86,15 @@ For the identity-then-double machine, the exact full-run budget is
 (5n+2) for the second block. The test checks exact fuel halts and a budget
 one transition shorter remains fuel-exhausted.
 
-Execution evidence: the isolated local harness for this linker passed
-**6/6 tests** in the local Python 3.13 reference-model harness; `py_compile`
-passed. The full composition regression covers **257/257** inputs (0–256),
-including exact fuel and one-step-short fuel. This was not a full checkout
-test run and does not validate Lean elaboration.
+Execution evidence: an isolated local Python 3.13 reference-model harness passed
+**6/6 tests**. The complete remote unittest module and `py_compile` were not
+run as a full checkout in this session. The regression covers **257/257**
+inputs (0–256), including exact fuel and one-step-short fuel. This is not a
+Lean elaboration or kernel-check result.
 
 ## Remaining work
 
-- Prove the complete handoff loop in Lean for arbitrary natural results.
+- Elaborate and kernel-check the exact handoff-loop proofs under Lean 4.33.0.
 - Prove the sequential run-composition theorem, including partiality and
   exact output behavior.
 - Add a compiler from structural `pair`, `compose`, primitive recursion
