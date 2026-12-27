@@ -1,0 +1,97 @@
+# Sequential counter-machine composition
+
+## Interface
+
+The linker takes two deterministic counter machines and two register selectors:
+
+- `firstResult`: register in the first machine containing the value to pass;
+- `secondInput`: register in the second machine that receives the value.
+
+Their counter stores are kept disjoint through `Sum FirstCounter SecondCounter`.
+Labels are kept disjoint through `CompositionLabel` constructors:
+
+- `first label` for the first block;
+- `second label` for the second block;
+- `transfer returnLabel` for the linker controller.
+
+No numeric label remapping or shared counter numbering is assumed.
+
+## Transfer protocol
+
+At each halt label of the first fragment, the linker substitutes a
+zero/decrement instruction on `firstResult`:
+
+- if the register is zero, jump to the second fragment's start;
+- if it is positive, decrement it and enter `transfer returnLabel`.
+
+The transfer controller increments `secondInput` and jumps back to the
+original first halt label. This repeats until the first result register is
+zero. Existing content in the second input register is preserved and the
+first result is added to it.
+
+For a value (n), the handoff takes exactly (2n+1) transitions:
+(n) decrement/transfer pairs, followed by one final zero branch.
+The transfer does not change the global output count.
+
+The output field is shared and additive across both fragments. Therefore the
+linker is appropriate for the structural-program compiler, where values are
+kept in designated counter registers. A component that uses `Emit` has
+observable output effects that accumulate across composition; this is not
+silently reset by the linker.
+
+## Lean contracts
+
+`AINew/Machine/CounterComposition.lean` defines:
+
+- `CompositionLabel` and `linkedConfiguration`;
+- `composeMachine`, which remaps every first/second instruction into its
+  disjoint tagged namespace and inserts the transfer controller;
+- `step_first_halt_zero`, proving the zero-result branch enters the second
+  block without changing either store;
+- `step_first_halt_positive`, proving one decrement and entry into the
+  transfer controller;
+- `step_transfer`, proving one increment of the second input register and
+  return to the first halt test;
+- `linked_first_counter` and `linked_second_counter`, preserving the two
+  independent counter stores.
+
+The module is imported into the default `AINew` target. Concrete examples are
+in `AINew/Tests/CounterComposition.lean`.
+
+These are local step contracts. A general theorem relating the complete
+composed run to the sequential denotations of both component machines remains
+open, as does a general Lean proof for the complete transfer loop.
+
+## Independent finite-state oracle
+
+`scripts/counter_composition_oracle.py` and
+`scripts/tests/test_counter_composition_oracle.py` provide an independent
+finite-state model of the linker.
+
+Four tests cover:
+
+1. Disjoint component label/counter namespaces and initialization.
+2. Transfer for source values 0–12 and pre-existing target values 0–4.
+3. Full composition of a register-identity machine followed by a
+   register-double machine, for inputs 0–16.
+4. Invalid register selectors and fuel values.
+
+For the identity-then-double machine, the exact full-run budget is
+(9n+4): (2n+1) for the first block, (2n+1) for handoff, and
+(5n+2) for the second block. The test checks exact fuel halts and a budget
+one transition shorter remains fuel-exhausted.
+
+Execution evidence: the isolated local harness for this linker passed
+**4/4 tests** normally and **4/4 tests** under `python -O`; `py_compile`
+passed. This was not a full checkout test run and does not validate Lean
+elaboration.
+
+## Remaining work
+
+- Prove the complete handoff loop in Lean for arbitrary natural results.
+- Prove the sequential run-composition theorem, including partiality and
+  exact output behavior.
+- Add a compiler from structural `pair`, `compose`, primitive recursion
+  and `mu` into linked counter-machine fragments.
+- Elaborate the new Lean modules under the pinned Lean 4.33.0 and complete
+  kernel-check after the environment blocker is resolved.
