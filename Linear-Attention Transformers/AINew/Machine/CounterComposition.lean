@@ -44,6 +44,42 @@ def linkedConfiguration
   counters := Sum.elim firstCounters secondCounters
   output := output
 
+/-- Initialize the linked program: load the input into the first block and zero the second store. -/
+def initialCompositionConfiguration
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (firstInput : FirstCounter)
+    (input : Nat) :
+    Configuration (Sum FirstCounter SecondCounter)
+      (CompositionLabel FirstLabel SecondLabel) :=
+  let initial := initialConfiguration first firstInput input
+  linkedConfiguration (.first first.start) initial.counters (fun _ => 0) 0
+
+/-- The initial linked state contains the input only in the selected first-block register. -/
+@[simp] theorem initialComposition_first_counter
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (firstInput : FirstCounter)
+    (input : Nat)
+    (counter : FirstCounter) :
+    (initialCompositionConfiguration first firstInput input).counters (.inl counter) =
+      if counter = firstInput then input else 0 := rfl
+
+/-- Every second-block register starts empty before the handoff. -/
+@[simp] theorem initialComposition_second_counter
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (firstInput : FirstCounter)
+    (input : Nat)
+    (counter : SecondCounter) :
+    (initialCompositionConfiguration first firstInput input).counters (.inr counter) = 0 := rfl
+
 /-- Place a first-fragment configuration in the linked machine. -/
 def embedFirstConfiguration
     {FirstCounter : Type w} {SecondCounter : Type x}
