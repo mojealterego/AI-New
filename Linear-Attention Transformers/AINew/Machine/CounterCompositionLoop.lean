@@ -1318,7 +1318,77 @@ theorem SequentialLinkedRun.sound
     (trace : SequentialLinkedRun first second firstResult secondInput
       fuel initial secondCounters secondFinal finalFirstCounters) :
     Steps (composeMachine first second firstResult secondInput) fuel
-      (embedFirstC/-- Count the complete two-transition transfer rounds in a decomposition certificate. -/
+      (embedFirstConfiguration secondCounters initial)
+      (embedSecondConfiguration finalFirstCounters secondFinal) := by
+  induction trace with
+  | firstStep hNotHalt hStep hRest ih =>
+      have hLinked :
+          step (composeMachine first second firstResult secondInput)
+            (embedFirstConfiguration secondCounters initial) =
+              some (embedFirstConfiguration secondCounters next) := by
+        rw [step_first_fragment first second firstResult secondInput
+          initial secondCounters hNotHalt]
+        simp [hStep]
+      exact Steps.tail hLinked ih
+  | transferRound hHalt hPositive hRest ih =>
+      let afterFirst : FirstCounter → Nat :=
+        decrementStore initial.counters firstResult
+      let afterSecond : SecondCounter → Nat :=
+        incrementStore secondCounters secondInput
+      have hFirst :
+          step (composeMachine first second firstResult secondInput)
+            (embedFirstConfiguration secondCounters initial) =
+              some (linkedConfiguration (.transfer initial.label)
+                afterFirst secondCounters initial.output) := by
+        simpa [afterFirst, decrementStore, embedFirstConfiguration,
+          linkedConfiguration] using
+          (step_first_halt_positive first second firstResult secondInput
+            initial.label initial.counters secondCounters initial.output
+            hPositive hHalt)
+      have hTransfer :
+          step (composeMachine first second firstResult secondInput)
+            (linkedConfiguration (.transfer initial.label)
+              afterFirst secondCounters initial.output) =
+              some (embedFirstConfiguration afterSecond
+                { initial with counters := afterFirst }) := by
+        simpa [afterFirst, afterSecond, decrementStore, incrementStore,
+          embedFirstConfiguration, linkedConfiguration] using
+          (step_transfer first second firstResult secondInput initial.label
+            afterFirst secondCounters initial.output)
+      have hRestTrace := ih
+      have hCombined := Steps.tail hFirst (Steps.tail hTransfer hRestTrace)
+      simpa [afterFirst, afterSecond, Nat.add_assoc] using hCombined
+  | enterSecond hHalt hZero hSecond =>
+      have hEnter :
+          step (composeMachine first second firstResult secondInput)
+            (embedFirstConfiguration secondCounters initial) =
+              some (embedSecondConfiguration initial.counters
+                { label := second.start
+                  counters := secondCounters
+                  output := initial.output }) := by
+        simpa [embedFirstConfiguration, embedSecondConfiguration,
+          linkedConfiguration] using
+          (step_first_halt_zero first second firstResult secondInput
+            initial.label initial.counters secondCounters initial.output
+            hZero hHalt)
+      have hSecondLift := steps_second_fragment first second firstResult secondInput
+        initial.counters hSecond
+      simpa [embedFirstConfiguration, embedSecondConfiguration,
+        linkedConfiguration] using Steps.tail hEnter hSecondLift
+
+
+
+
+/--
+Complete reverse decomposition for a finite linked trace that starts in the
+first namespace and ends in the second namespace.
+
+The resulting witness separates every ordinary first-component transition,
+every full transfer round, the unique zero-exit boundary, and the remaining
+second-component trace. The theorem covers an active second start as well as
+a terminal one.
+-/
+/-- Count the complete two-transition transfer rounds in a decomposition certificate. -/
 def SequentialLinkedRun.transferRoundCount
     {FirstCounter : Type w} {SecondCounter : Type x}
     {FirstLabel : Type u} {SecondLabel : Type v}
@@ -1428,76 +1498,6 @@ theorem SequentialLinkedRun.transferRoundCount_eq_firstHaltValue
       simp [SequentialLinkedRun.transferRoundCount,
         SequentialLinkedRun.firstHaltValue, hZero]
 
-onfiguration secondCounters initial)
-      (embedSecondConfiguration finalFirstCounters secondFinal) := by
-  induction trace with
-  | firstStep hNotHalt hStep hRest ih =>
-      have hLinked :
-          step (composeMachine first second firstResult secondInput)
-            (embedFirstConfiguration secondCounters initial) =
-              some (embedFirstConfiguration secondCounters next) := by
-        rw [step_first_fragment first second firstResult secondInput
-          initial secondCounters hNotHalt]
-        simp [hStep]
-      exact Steps.tail hLinked ih
-  | transferRound hHalt hPositive hRest ih =>
-      let afterFirst : FirstCounter → Nat :=
-        decrementStore initial.counters firstResult
-      let afterSecond : SecondCounter → Nat :=
-        incrementStore secondCounters secondInput
-      have hFirst :
-          step (composeMachine first second firstResult secondInput)
-            (embedFirstConfiguration secondCounters initial) =
-              some (linkedConfiguration (.transfer initial.label)
-                afterFirst secondCounters initial.output) := by
-        simpa [afterFirst, decrementStore, embedFirstConfiguration,
-          linkedConfiguration] using
-          (step_first_halt_positive first second firstResult secondInput
-            initial.label initial.counters secondCounters initial.output
-            hPositive hHalt)
-      have hTransfer :
-          step (composeMachine first second firstResult secondInput)
-            (linkedConfiguration (.transfer initial.label)
-              afterFirst secondCounters initial.output) =
-              some (embedFirstConfiguration afterSecond
-                { initial with counters := afterFirst }) := by
-        simpa [afterFirst, afterSecond, decrementStore, incrementStore,
-          embedFirstConfiguration, linkedConfiguration] using
-          (step_transfer first second firstResult secondInput initial.label
-            afterFirst secondCounters initial.output)
-      have hRestTrace := ih
-      have hCombined := Steps.tail hFirst (Steps.tail hTransfer hRestTrace)
-      simpa [afterFirst, afterSecond, Nat.add_assoc] using hCombined
-  | enterSecond hHalt hZero hSecond =>
-      have hEnter :
-          step (composeMachine first second firstResult secondInput)
-            (embedFirstConfiguration secondCounters initial) =
-              some (embedSecondConfiguration initial.counters
-                { label := second.start
-                  counters := secondCounters
-                  output := initial.output }) := by
-        simpa [embedFirstConfiguration, embedSecondConfiguration,
-          linkedConfiguration] using
-          (step_first_halt_zero first second firstResult secondInput
-            initial.label initial.counters secondCounters initial.output
-            hZero hHalt)
-      have hSecondLift := steps_second_fragment first second firstResult secondInput
-        initial.counters hSecond
-      simpa [embedFirstConfiguration, embedSecondConfiguration,
-        linkedConfiguration] using Steps.tail hEnter hSecondLift
-
-
-
-
-/--
-Complete reverse decomposition for a finite linked trace that starts in the
-first namespace and ends in the second namespace.
-
-The resulting witness separates every ordinary first-component transition,
-every full transfer round, the unique zero-exit boundary, and the remaining
-second-component trace. The theorem covers an active second start as well as
-a terminal one.
--/
 theorem steps_compose_decompose
     {FirstCounter : Type w} {SecondCounter : Type x}
     {FirstLabel : Type u} {SecondLabel : Type v}
