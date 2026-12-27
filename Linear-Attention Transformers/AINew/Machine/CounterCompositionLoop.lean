@@ -1221,6 +1221,70 @@ inductive SequentialLinkedRun
       SequentialLinkedRun first second firstResult secondInput
         (fuel + 1) initial secondCounters secondFinal initial.counters
 
+/-- A first-namespace embedding and a second-namespace embedding cannot be equal. -/
+theorem embedFirst_ne_embedSecond
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    (secondCounters : SecondCounter → Nat)
+    (firstConfiguration : Configuration FirstCounter FirstLabel)
+    (firstCounters : FirstCounter → Nat)
+    (secondConfiguration : Configuration SecondCounter SecondLabel) :
+    embedFirstConfiguration secondCounters firstConfiguration ≠
+      embedSecondConfiguration firstCounters secondConfiguration := by
+  intro hEqual
+  have hLabel := congrArg Configuration.label hEqual
+  simp [embedFirstConfiguration, embedSecondConfiguration,
+    linkedConfiguration] at hLabel
+
+/-- A transfer-controller configuration is disjoint from every second-namespace configuration. -/
+theorem transfer_ne_embedSecond
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    (returnLabel : FirstLabel)
+    (firstCounters : FirstCounter → Nat)
+    (secondCounters : SecondCounter → Nat)
+    (output : Nat)
+    (firstCountersFinal : FirstCounter → Nat)
+    (secondFinal : Configuration SecondCounter SecondLabel) :
+    linkedConfiguration (.transfer returnLabel)
+        firstCounters secondCounters output ≠
+      embedSecondConfiguration firstCountersFinal secondFinal := by
+  intro hEqual
+  have hLabel := congrArg Configuration.label hEqual
+  simp [embedSecondConfiguration, linkedConfiguration] at hLabel
+
+/-- Once a trace is in the second namespace, the first counter store never changes. -/
+theorem steps_second_preserves_first
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (firstCounters : FirstCounter → Nat)
+    {fuel : Nat}
+    (initial : Configuration SecondCounter SecondLabel)
+    (final : Configuration (Sum FirstCounter SecondCounter)
+      (CompositionLabel FirstLabel SecondLabel))
+    (trace : Steps (composeMachine first second firstResult secondInput)
+      fuel (embedSecondConfiguration firstCounters initial) final) :
+    ∀ counter : FirstCounter, final.counters (.inl counter) = firstCounters counter := by
+  induction trace with
+  | refl configuration =>
+      intro counter
+      rfl
+  | @tail fuel initial next final hStep hRest ih =>
+      obtain ⟨nextOriginal, hOriginal, hEmbedded⟩ :=
+        step_second_fragment_inv first second firstResult secondInput
+          initial firstCounters next hStep
+      have hRest' :
+          Steps (composeMachine first second firstResult secondInput) fuel
+            (embedSecondConfiguration firstCounters nextOriginal) final := by
+        rw [hEmbedded]
+        exact hRest
+      exact ih hRest'
+
 /-- Every syntax-directed sequential decomposition produces a linked-machine trace. -/
 theorem SequentialLinkedRun.sound
     {FirstCounter : Type w} {SecondCounter : Type x}
