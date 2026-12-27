@@ -200,7 +200,7 @@ theorem transfer_loop_steps
           Nat.mul_succ, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
           (Steps.tail hFirstStep (Steps.tail hTransferStep hRest))
       have hFuel : (2 * (n + 1) + 1) = ((2 * n + 1) + 2) := by omega
-      simpa [hFuel]
+      simpa [hFuel] using hTrace
 
 /--
 After n complete decrement/transfer pairs, the machine is back at the
