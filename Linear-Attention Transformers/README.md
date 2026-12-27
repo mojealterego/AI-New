@@ -25,7 +25,7 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 - AINew/Tests/CounterMachine.lean — Lean regression programs for identity, double, addition and exact fuel boundaries (included in the default target; awaiting Lean build).
 - AINew/Machine/StructuredProgram.lean and AINew/Tests/StructuredProgram.lean — partial-recursive AST, Part-valued denotation and Mathlib Nat.Partrec certificate (SOURCE-READY; awaiting Lean build).
 - AINew/Machine/CounterRelocation.lean and AINew/Tests/CounterRelocation.lean — disjoint namespace embedding with one-step and bounded-run preservation theorems (SOURCE-READY; awaiting Lean build).
-- AINew/Machine/CounterComposition.lean and AINew/Tests/CounterComposition.lean — sequential linking of two fragments and register-transfer step contracts (SOURCE-READY; full run-composition proof pending).
+- AINew/Machine/CounterComposition.lean and AINew/Tests/CounterComposition.lean — sequential linking of two fragments and register-transfer step contracts (SOURCE-READY; full run-composition proof pending). The linker initializes the second block's store to zero and loads the external input only into the selected first-block register.
 - AINew/Simulation/RouteA.lean — vanilla attention compiler and one-step counter-machine correspondence.
 - AINew/Simulation/Interface.lean — route-independent SimRel/Simulates contract and unbounded run equivalence.
 - AINew/Simulation/RouteAInvariant.lean — Route-A prompt invariant, complete simulation contract, run_eq and run_dom theorems.
