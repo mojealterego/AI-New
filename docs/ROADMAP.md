@@ -65,7 +65,7 @@ Zakres:
 - [x] uruchomić 13-metodowy oracle maszyn w odizolowanym harnessie na podstawie bieżących plików main: 13/13 PASS normalnie, 13/13 PASS pod `python -O`, `py_compile` PASS (nie jest to pełny checkout repozytorium);
 - [ ] uruchomić wszystkie 54 metody testowe w pełnym zestawie repozytorium;
 - [x] dodać twierdzenia, że wynik `halted` wskazuje instrukcję halt, a `fuelExhausted` instrukcję niehaltingową (SOURCE-READY, kernel-check oczekuje);
-- [x] dodać wyczerpujący test tych statusów: 162 maszyny, 1 944 konfiguracje, 11 664 przebiegi dla paliwa 0–5 (test dodany, wykonanie oczekuje);
+- [x] dodać i uruchomić wyczerpujący test tych statusów: 162 maszyny, 1 944 konfiguracje, 11 664 przebiegi dla paliwa 0–5 (11 664/11 664 PASS w izolowanym harnessie);
 
 Kryterium zamknięcia: semantyka i własności przechodzą build; testy nie mylą wyczerpania paliwa z dowodem diverging.
 
