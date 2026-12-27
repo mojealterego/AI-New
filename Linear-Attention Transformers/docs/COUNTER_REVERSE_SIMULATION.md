@@ -81,7 +81,7 @@ not yet been executed as a full checkout, so no PASS result is claimed.
 - Compilation of every `StructuredProgram` constructor into the linked
   counter-machine representation.
 
-The phase-complete prefix theorem classifies every finite linked prefix that starts in FIRST, including stop points in FIRST, TRANSFER and SECOND. Two-way equivalence of unbounded partial results and divergence preservation/reflection remain open.
+The phase-complete prefix theorem classifies every finite linked prefix that starts in FIRST, including stop points in FIRST, TRANSFER and SECOND. For an individual CounterMachine, big-step/Part/divergence preservation and reflection are now formalized in CounterBigStep.lean. The remaining lift is from the StructuredProgram AST through its yet-to-be-verified compiler.
 
 ## Verification boundary
 
