@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 12 testów semantyki maszyn i 5 testów integracyjnych `verify.sh` (łącznie 53 metody) są przygotowane, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 13 testów semantyki maszyn i 5 testów integracyjnych `verify.sh` (łącznie 54 metody) są przygotowane, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -19,7 +19,7 @@ Zakres:
 - [x] dodać niezależny oracle `scripts/route_simulation.py` i 8 testów: wyczerpujące przejścia/score routes, znak i ograniczenie decyzji, dwie pamięci delta-rule, prompt unary i output emit;
 - [x] przechwycić Git branch/HEAD/initial status przed utworzeniem pliku logu, aby raport nie oznaczał własnego logu jako zmiany wejściowej;
 - [x] uruchomić poprzedni zestaw 25 testów na Python 3.13 — 25/25 PASS;
-- [ ] uruchomić pełny zestaw 53 metod testowych po dodaniu audytora parsera, symulatora tras, oracle matematycznego, oracle maszyny licznikowej i regresji monotoniczności paliwa (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
+- [ ] uruchomić pełny zestaw 54 metod testowych po dodaniu audytora parsera, symulatora tras, oracle matematycznego, oracle maszyny licznikowej i regresji monotoniczności paliwa (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
@@ -63,6 +63,8 @@ Zakres:
 - [x] uogólnić własność na dowolny przyrost paliwa przez indukcję: `runFuel_halted_mono_add` (SOURCE-READY, kernel-check oczekuje).
 - [x] dodać niezależną regresję monotoniczności paliwa dla identity/double (0–12) i addition (81 par 0–8), w tym budżet dokładny, +1/+2/+9 i budżet o krok za krótki (test dodany; wykonanie oczekuje).
 - [ ] uruchomić nowy test regresyjny oraz ponownie cały zestaw unittest;
+- [x] dodać twierdzenia, że wynik `halted` wskazuje instrukcję halt, a `fuelExhausted` instrukcję niehaltingową (SOURCE-READY, kernel-check oczekuje);
+- [x] dodać wyczerpujący test tych statusów: 162 maszyny, 1 944 konfiguracje, 11 664 przebiegi dla paliwa 0–5 (test dodany, wykonanie oczekuje);
 
 Kryterium zamknięcia: semantyka i własności przechodzą build; testy nie mylą wyczerpania paliwa z dowodem diverging.
 
