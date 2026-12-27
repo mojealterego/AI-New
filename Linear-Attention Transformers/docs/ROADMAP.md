@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 14 testów semantyki maszyn, 8 testów programów strukturalnych, 3 testy relokacji maszyn, 8 testów kompozycji maszyn i 5 testów integracyjnych `verify.sh` (łącznie 74 metody) są przygotowane, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 14 testów semantyki maszyn, 8 testów programów strukturalnych, 3 testy relokacji maszyn, 10 testów kompozycji maszyn i 5 testów integracyjnych `verify.sh` (łącznie 76 metod) są przygotowane, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -66,7 +66,7 @@ Zakres:
 - [x] uogólnić własność na dowolny przyrost paliwa przez indukcję: `runFuel_halted_mono_add` (SOURCE-READY, kernel-check oczekuje).
 - [x] dodać niezależną regresję monotoniczności paliwa dla identity/double (0–12) i addition (81 par 0–8), w tym budżet dokładny, +1/+2/+9 i budżet o krok za krótki (test dodany; wykonanie oczekuje).
 - [x] uruchomić 13-metodowy oracle maszyn w odizolowanym harnessie na podstawie bieżących plików main: 13/13 PASS normalnie, 13/13 PASS pod `python -O`, `py_compile` PASS (nie jest to pełny checkout repozytorium);
-- [ ] uruchomić wszystkie 74 metody testowe w pełnym zestawie repozytorium;
+- [ ] uruchomić wszystkie 76 metod testowych w pełnym zestawie repozytorium;
 - [x] dodać twierdzenia, że wynik `halted` wskazuje instrukcję halt, a `fuelExhausted` instrukcję niehaltingową (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać i uruchomić wyczerpujący test tych statusów: 162 maszyny, 1 944 konfiguracje, 11 664 przebiegi dla paliwa 0–5 (11 664/11 664 PASS w izolowanym harnessie);
 
