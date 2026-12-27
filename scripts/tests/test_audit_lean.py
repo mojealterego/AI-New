@@ -303,9 +303,14 @@ class LeanAuditTests(unittest.TestCase):
             'def result := dbg_trace "value {sorry}"\n',
             'def result := throwError "invalid value {sorry}"\n',
             'def result := throwErrorAt ref "invalid value {sorry}"\n',
+            'def result := throwNamedError example "named error {sorry}"\n',
+            'def result := throwNamedErrorAt ref example "named error {sorry}"\n',
             'def result := logNamedError example "failed {sorry}"\n',
             'def result := reportIssue! "issue {sorry}"\n',
             'def result := trace_goal[debug] "goal {sorry}"\n',
+            'def result := Macro.trace[Macro.scopes] "macro trace {sorry}"\n',
+            'def result := trace[Meta.debug] "trace {sorry}"\n',
+            'def result := println! "printed {sorry}"\n',
         ):
             with self.subTest(source=source):
                 masked, errors = audit_lean.mask_non_code(source)
