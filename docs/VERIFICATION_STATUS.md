@@ -244,3 +244,14 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Niezależny harness tej własności wykonał **11 664/11 664 PASS**. To uruchomienie harnessu referencyjnego, nie uruchomienie nowej metody unittest z pliku repozytorium.
 - Historyczne 13/13 testów oracle z poprzedniego checkpointu pozostaje wynikiem dla wcześniejszej wersji modułu. Bieżące 14 metod modułu i pełne 55 metod repozytorium wymagają ponownego uruchomienia.
 - Lean 4.33.0/Lake nie są dostępne; wszystkie nowe twierdzenia są SOURCE-READY, bez elaboracji, `lake build` i kernel-check. P0 BLOCKED, Gate 2 IN PROGRESS.
+
+## Aktualizacja — strukturalne programy częściowo rekurencyjne (27 grudnia 2026)
+
+- Dodano `AINew/Machine/StructuredProgram.lean`: skończone AST z konstruktorami zero, successor, left/right projection, pair, compose, primitiveRecursion i mu.
+- Denotacja `Program → Nat → Part Nat` wykorzystuje dokładny `Nat.pair` / `Nat.unpair`, `Nat.unpaired`, `Nat.rfind` i monadę `Part` z przypiętego Mathlib `db584cd6d46c92f209a44c0f1c829460d327499d`.
+- Dodano twierdzenie źródłowe `partrec_denote`, dowodzące indukcyjnie `Nat.Partrec (denote program)` dla każdej konstrukcji. Jest to certyfikat domknięcia AST pod konstruktorami Mathlib; nie jest jeszcze kompilacją do maszyny licznikowej.
+- Dodano `AINew/Tests/StructuredProgram.lean` i podłączono moduł oraz testy do `AINew.lean`.
+- Dodano `scripts/structured_program_oracle.py` i 8 testów w `scripts/tests/test_structured_program_oracle.py`. Wykonano dokładnie te źródła, których SHA blobów odpowiada plikom remote `main`: **8/8 PASS** normalnie, **8/8 PASS** pod `python -O`, `py_compile` PASS.
+- Testy obejmują 4 225 par round-trip i 4 225 kodów unpair/pair, składanie funkcji, rekursję pierwotną dla 81 par parametrów oraz μ z wynikiem i jawnie odróżnionym `SEARCH_LIMIT`.
+- Zestaw repozytorium wzrósł z 55 do **63 metod**. Pełny zestaw 63 metod nie został uruchomiony.
+- Moduł Lean i przykłady są SOURCE-READY. Lean 4.33.0/Lake, elaboracja i kernel-check pozostają NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
