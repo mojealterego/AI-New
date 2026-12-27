@@ -110,9 +110,7 @@ remain **NOT RUN** because the pinned toolchain is unavailable in the current
 execution environment. Do not treat source-level presence as PROOF-PASS.
 
 Still open:
-- reverse simulation: every finite linked trace decomposes into the
-  corresponding component traces and the canonical transfer loop;
-- equivalence of unbounded partial results in both directions;
-- divergence preservation and reflection;
+- two-way equivalence of unbounded partial results, including divergence
+  preservation and reflection;
 - a compiler from each `StructuredProgram` constructor to these linked
   machine fragments.
