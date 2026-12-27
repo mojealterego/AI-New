@@ -219,4 +219,145 @@ theorem runUntilHalt_no_output_iff_Diverges [DecidableEq Counter]
     rw [hRun] at hExhausted
     cases hExhausted
 
+
+/-- A finite terminating computation whose result is read from a designated counter. -/
+inductive RegisterBigStep [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (resultCounter : Counter) :
+    Configuration Counter Label → Nat → Prop
+  | halt {configuration : Configuration Counter Label}
+      (hHalt : machine.instruction configuration.label = .halt) :
+      RegisterBigStep machine resultCounter configuration
+        (configuration.counters resultCounter)
+  | step {configuration next : Configuration Counter Label}
+      {value : Nat}
+      (hStep : step machine configuration = some next)
+      (hRest : RegisterBigStep machine resultCounter next value) :
+      RegisterBigStep machine resultCounter configuration value
+
+/-- A register-valued big-step result produces a bounded halted execution. -/
+theorem RegisterBigStep.to_runFuel [DecidableEq Counter]
+    {machine : CounterMachine Counter Label}
+    {resultCounter : Counter}
+    {initial : Configuration Counter Label}
+    {value : Nat}
+    (hTerm : RegisterBigStep machine resultCounter initial value) :
+    ∃ fuel final,
+      runFuel machine fuel initial = .halted final ∧
+        final.counters resultCounter = value := by
+  induction hTerm with
+  | halt hHalt =>
+      exact ⟨0, initial, by simp [runFuel, hHalt], rfl⟩
+  | @step configuration next value hStep hRest ih =>
+      obtain ⟨fuel, final, hRun, hValue⟩ := ih
+      exact ⟨fuel + 1, final, by simp [runFuel, hStep, hRun], hValue⟩
+
+/-- Any bounded halted execution yields a register-valued big-step result. -/
+theorem runFuel_halted_to_RegisterBigStep [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (resultCounter : Counter) :
+    ∀ fuel initial final,
+      runFuel machine fuel initial = .halted final →
+      RegisterBigStep machine resultCounter initial
+        (final.counters resultCounter) := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro initial final hRun
+      cases hInstruction : machine.instruction initial.label with
+      | halt =>
+          have hEqual : initial = final := by
+            simpa [runFuel, hInstruction] using hRun
+          cases hEqual
+          exact RegisterBigStep.halt hInstruction
+      | increment counter next =>
+          simp [runFuel, hInstruction] at hRun
+      | zeroOrDecrement counter zeroBranch positiveBranch =>
+          simp [runFuel, hInstruction] at hRun
+      | emit next =>
+          simp [runFuel, hInstruction] at hRun
+  | succ fuel ih =>
+      intro initial final hRun
+      cases hStep : step machine initial with
+      | none =>
+          have hEqual : initial = final := by
+            simpa [runFuel, hStep] using hRun
+          have hHalt : machine.instruction initial.label = .halt :=
+            (step_eq_none_iff_halt machine initial).mp hStep
+          cases hEqual
+          exact RegisterBigStep.halt hHalt
+      | some next =>
+          have hRecursive : runFuel machine fuel next = .halted final := by
+            simpa [runFuel, hStep] using hRun
+          exact RegisterBigStep.step hStep
+            (ih next final hRecursive)
+
+/-- Deterministic register-valued big-step computations have unique results. -/
+theorem RegisterBigStep.deterministic [DecidableEq Counter]
+    {machine : CounterMachine Counter Label}
+    {resultCounter : Counter}
+    {initial : Configuration Counter Label}
+    {leftValue rightValue : Nat}
+    (hLeft : RegisterBigStep machine resultCounter initial leftValue)
+    (hRight : RegisterBigStep machine resultCounter initial rightValue) :
+    leftValue = rightValue := by
+  induction hLeft generalizing rightValue with
+  | halt hHalt =>
+      cases hRight with
+      | halt => rfl
+      | step hStep hRest =>
+          have hNone : step machine initial = none :=
+            (step_eq_none_iff_halt machine initial).2 hHalt
+          rw [hNone] at hStep
+          cases hStep
+  | @step configuration next leftValue hStep hRest ih =>
+      cases hRight with
+      | halt hHalt =>
+          have hNone : step machine configuration = none :=
+            (step_eq_none_iff_halt machine configuration).2 hHalt
+          rw [hNone] at hStep
+          cases hStep
+      | @step _ rightNext rightValue hRightStep hRightRest =>
+          have hNext := step_deterministic machine configuration hStep hRightStep
+          cases hNext
+          exact ih hRightRest
+
+/-- Read a designated counter from the final configuration of the unbounded evaluator. -/
+def runUntilHaltRegister [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (initial : Configuration Counter Label)
+    (resultCounter : Counter) : Part Nat :=
+  (StateTransition.eval (step machine) initial).map
+    (fun final => final.counters resultCounter)
+
+/-- A register belongs to the unbounded evaluator iff it has a finite register big-step derivation. -/
+theorem runUntilHaltRegister_mem_iff_RegisterBigStep [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (initial : Configuration Counter Label)
+    (resultCounter : Counter)
+    (value : Nat) :
+    value ∈ runUntilHaltRegister machine initial resultCounter ↔
+      RegisterBigStep machine resultCounter initial value := by
+  change value ∈
+    (StateTransition.eval (step machine) initial).map
+      (fun final => final.counters resultCounter) ↔ _
+  constructor
+  · intro hMembership
+    rcases (Part.mem_map_iff (fun final : Configuration Counter Label =>
+      final.counters resultCounter)).1 hMembership with
+      ⟨final, hEval, hValue⟩
+    obtain ⟨fuel, hRun⟩ := eval_mem_runFuel_halted machine hEval
+    have hBig := runFuel_halted_to_RegisterBigStep
+      machine resultCounter fuel initial final hRun
+    simpa [hValue] using hBig
+  · intro hBig
+    obtain ⟨fuel, final, hRun, hValue⟩ :=
+      RegisterBigStep.to_runFuel hBig
+    apply (Part.mem_map_iff
+      (fun final : Configuration Counter Label =>
+        final.counters resultCounter)).2
+    exact ⟨final, runFuel_halted_mem_eval machine fuel initial final hRun,
+      hValue⟩
+
+
 end AINew.Machine.Counter
