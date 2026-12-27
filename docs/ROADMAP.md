@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora i 6 testów niezależnej symulacji są przygotowane, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora i 8 testów niezależnej symulacji są przygotowane, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -16,10 +16,10 @@ Zakres:
 - [x] dodać `scripts/audit_lean.py` do kontroli niedozwolonych konstrukcji, w tym bezpośredniego `sorryAx`, `unsafe axiom` oraz wyrażeń interpolacji stringów, i zamknięcia grafu importów (kontrola statyczna, nie kernel-check);
 - [x] dodać 23 testy jednostkowe audytora (mutation tests TOML, interpolowanych/raw stringów, `meta import` i modyfikatorów `axiom`) i włączyć je do `scripts/verify.sh`;
 - [x] dodać 5 testów integracyjnych `verify.sh` z atrapami Lean/Lake;
-- [x] dodać niezależny oracle `scripts/route_simulation.py` i 6 testów: wyczerpujące przejścia/score routes, znak i ograniczenie decyzji, dwie pamięci delta-rule, prompt unary i output emit;
+- [x] dodać niezależny oracle `scripts/route_simulation.py` i 8 testów: wyczerpujące przejścia/score routes, znak i ograniczenie decyzji, dwie pamięci delta-rule, prompt unary i output emit;
 - [x] przechwycić Git branch/HEAD/initial status przed utworzeniem pliku logu, aby raport nie oznaczał własnego logu jako zmiany wejściowej;
 - [x] uruchomić poprzedni zestaw 25 testów na Python 3.13 — 25/25 PASS;
-- [ ] ponownie uruchomić pełny zestaw 34 testów po dodaniu symulatora (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
+- [ ] ponownie uruchomić pełny zestaw 36 testów po dodaniu symulatora i walidacji wejść brzegowych (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
