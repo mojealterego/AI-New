@@ -217,3 +217,11 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - W `scripts/tests/test_counter_machine_oracle.py` dodano test stabilności dla identity i double (wejścia 0–12) oraz addition (81 par 0–8). Dla każdego programu sprawdzane są budżety dokładne, +1/+2/+9 oraz budżet o jeden krok za krótki.
 - Testy i twierdzenie są zapisane na `main`, ale nie zostały uruchomione w tej sesji. Nowy test zwiększa zestaw z 52 do **53 metod**; nie podaję wyniku PASS bez wykonania.
 - Lean 4.33.0/Lake nadal nie są dostępne, dlatego twierdzenie jest SOURCE-READY, a nie BUILD-PASS/PROOF-PASS. P0 pozostaje BLOCKED, Gate 2 pozostaje IN PROGRESS.
+
+## Aktualizacja — niezmienniki stanów końcowych runFuel (27 grudnia 2026)
+
+- W `AINew/Machine/Counter.lean` dodano `runFuel_halted_final_is_halt`: status `halted` musi wskazywać konfigurację, której bieżąca instrukcja jest `halt`.
+- Dodano `runFuel_exhausted_current_is_nonhalt`: status `fuelExhausted` musi wskazywać konfigurację z instrukcją inną niż `halt`.
+- W `scripts/tests/test_counter_machine_oracle.py` dodano test wyczerpujący: 162 maszyny, 1 944 konfiguracje i 11 664 przebiegi z paliwem 0–5. Weryfikowane są etykiety wyników i liczba wykorzystanych przejść.
+- Liczba metod testowych rośnie z 53 do **54**. Nowy test nie został uruchomiony; nie deklaruję PASS.
+- Nowe twierdzenia Lean są SOURCE-READY. Lean 4.33.0/Lake nie są dostępne, więc elaboracja i kernel-check pozostają NOT RUN. Gate 2 IN PROGRESS, P0 BLOCKED.
