@@ -155,6 +155,23 @@ def verify_dimension_sweep(seed: int = 20261227, max_dimension: int = 8,
             _require(rank_one_read == tuple(v * dot(key, query) for v in value), "rank-one read")
             identities += 1
 
+            # The zero query yields the zero vector, and a one-hot query selects one column.
+            zero_query = tuple(Fraction(0) for _ in range(key_dim))
+            _require(
+                matvec(state, zero_query) == tuple(Fraction(0) for _ in range(value_dim)),
+                "zero-query read",
+            )
+            selected_column = rng.randrange(key_dim)
+            one_hot_query = tuple(
+                Fraction(1) if column == selected_column else Fraction(0)
+                for column in range(key_dim)
+            )
+            _require(
+                matvec(state, one_hot_query) == tuple(row[selected_column] for row in state),
+                "one-hot query column selection",
+            )
+            identities += 2
+
             # Recurrent accumulation and parallel sum are equal exactly.
             folded = recurrent_state(entries, value_dim, key_dim)
             _require(matvec(folded, query) == parallel_read(entries, query, value_dim), "recurrent/parallel read")
@@ -195,6 +212,22 @@ def verify_dimension_sweep(seed: int = 20261227, max_dimension: int = 8,
                 for before_normalized_i, value_i in zip(before_normalized, value, strict=True)
             )
             _require(after_normalized == expected_normalized, "normalized read decomposition")
+            identities += 1
+
+            # Dense delta update agrees with its expanded scalar expression.
+            alpha = _sample(rng)
+            beta = _sample(rng)
+            dense_delta = delta_write(alpha, beta, state, key, value)
+            expanded_delta = tuple(
+                tuple(
+                    alpha * state[row_index][column]
+                    - alpha * beta * dot(state[row_index], key) * key[column]
+                    + beta * value[row_index] * key[column]
+                    for column in range(key_dim)
+                )
+                for row_index in range(value_dim)
+            )
+            _require(dense_delta == expanded_delta, "dense delta expanded identity")
             identities += 1
 
             # Delta-rule zero-strength and zero-decay boundary identities.
