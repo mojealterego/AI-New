@@ -884,10 +884,13 @@ Nie używać statusu DONE dla częściowej implementacji. Jeżeli etap ma kilka 
 - Dodano `scripts/audit_lean.py`: kontrola tokenów proof-shortcut, przypięcia toolchain/dependency oraz pełnego grafu importów.
 - Dodano `scripts/tests/test_audit_lean.py`: 9 testów jednostkowych audytora.
 - Zaktualizowano `scripts/verify.sh`: 9 testów jednostkowych → audyt statyczny → kontrola Lean 4.33.0 → pobranie cache Mathlib → `lake build`.
-- Testy lokalne fixture: 9/9 PASS; preflight PASS; skrypt zatrzymał się na braku Lake z oczekiwanym kodem 127.
+- Wynik wcześniej wykonanych testów fixture: 7/7 PASS. Następnie dodano 2 testy false-positive/unterminated-string; te dwa nowe przypadki nie zostały jeszcze wykonane. Preflight wcześniej PASS; skrypt zatrzymał się na braku Lake z oczekiwanym kodem 127.
 - Audyt rzeczywistego zdalnego drzewa objął 16 plików Lean. Wszystkie 15 modułów projektowych z `AINew.lean` rozwiązuje się i wszystkie pliki są osiągalne z domyślnego targetu.
 - Po usunięciu komentarzy i stringów skan nie wykrył `sorry`, `admit`, deklaracji `axiom`, deklaracji `unsafe`, `partial def` ani deklaracji `opaque`. Nie wykryto niedomkniętych komentarzy ani stringów.
 - Testy-fixtures audytora: poprawne źródło zaakceptowane; mutacja z `sorry` odrzucona. Łańcuch `verify.sh` sprawdzono syntaktycznie i przetestowano na fixture; oczekiwane zatrzymanie z kodem 127 nastąpiło na braku Lake.
 - Clean build nie został uruchomiony: na hoście nie ma `lean` ani `lake`, a próba klonowania repozytorium zakończyła się błędem DNS. Nie uruchomiono płatnego środowiska zewnętrznego.
 
 **Warunek wznowienia P0:** uruchomić `sh scripts/verify.sh` w środowisku z siecią oraz Lean/Lake 4.33.0. Żadna kontrola statyczna nie zamyka bramki build/kernel.
+
+
+**Dodatkowe pokrycie Route B:** w `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośredniej instrukcji `increment` i `emit`. Są to nowe przykłady źródłowe; bez Lean 4.33.0 nie oznaczono ich jako skompilowane ani kernel-checked.
