@@ -76,8 +76,8 @@ not yet been executed as a full checkout, so no PASS result is claimed.
   beginning in FIRST is now provided by `SequentialLinkedPrefix.sound` and
   `steps_compose_prefix_decompose`. The endpoint may remain in FIRST, stop
   midway through TRANSFER, or be in SECOND (active or halted).
-- A full two-way equivalence of unbounded partial results, including
-  divergence preservation and reflection.
+- Lifting the big-step/Part/divergence equivalence from `CounterMachine`
+  to the `StructuredProgram` AST.
 - Compilation of every `StructuredProgram` constructor into the linked
   counter-machine representation.
 
