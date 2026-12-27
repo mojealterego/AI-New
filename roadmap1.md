@@ -597,7 +597,7 @@ Runtime i adaptery mogą być rozwijane po ustabilizowaniu kontraktów formalnyc
 1. Zweryfikować dwa niezależne heady: up i down.
 2. Potwierdzić równania slotów:
    .
-3. Potwierdzić ścisły warunek `α = 1` i siłę zapisu (eta = 1/2).
+3. Potwierdzić ścisły warunek `α = 1` i siłę zapisu (\\beta = 1/2).
 4. Zweryfikować algebraiczną postać wartości decyzyjnej i jej znak dla licznika zerowego oraz dodatniego.
 5. Zachować dowód bez założenia stałego dodatniego marginesu — margines może maleć wykładniczo.
 6. Zweryfikować lokalny update pamięci po każdej legalnej operacji.
@@ -822,7 +822,7 @@ Każdy moduł powinien mieć testy odpowiednie do jego kontraktu. Minimalny zest
 | Maszyna | increment, zero/decrement, nielegalny decrement, emit, halt, deterministyczność |
 | Dekoder | pusty prompt, BOS, unary input, remis logitów, strict winner, stop/output |
 | Route A | update slotu, readout, zero-test, wiele liczników, pełna symulacja |
-| Route B | up/down, `α = 1`, (eta=1/2), zero, dodatni licznik, bardzo mały margines |
+| Route B | up/down, `α = 1`, (\\beta=1/2), zero, dodatni licznik, bardzo mały margines |
 | Route C | dodatni normalizer, BOS, `t > 0`, próg `1/2`, zero i dodatni licznik |
 | Integracja | start/feed/decide/stop/output, run equality, halting-domain equivalence |
 | Minsky | zero, successor, projekcja, kompozycja, rekursja pierwotna, μ-search, divergence |
@@ -879,21 +879,26 @@ Nie używać statusu DONE dla częściowej implementacji. Jeżeli etap ma kilka 
 
 ## 9. Checkpoint P0 — 27 grudnia 2026
 
-**Status:** BLOCKED dla clean build; częściowe kryteria statyczne wykonane.
+**Status:** BLOCKED dla clean build; kontrole statyczne i testy audytora są rozszerzone, ale nie zastępują Lean elaboration ani kernel-check.
 
-- Dodano `scripts/audit_lean.py`: kontrola tokenów proof-shortcut, przypięcia toolchain/dependency oraz pełnego grafu importów.
-- Dodano `scripts/tests/test_audit_lean.py`: 9 testów jednostkowych audytora.
-- Zaktualizowano `scripts/verify.sh`: 10 testów jednostkowych → audyt statyczny → kontrola Lean 4.33.0 → pobranie cache Mathlib → `lake build`.
-- Wynik wcześniej wykonanych testów fixture: 7/7 PASS. Następnie dodano 3 testy: false-positive w komentarzach/stringach, niedomknięty string i bezpośrednie użycie `sorryAx`; te trzy nowe przypadki nie zostały jeszcze wykonane. Preflight wcześniej PASS; skrypt zatrzymał się na braku Lake z oczekiwanym kodem 127.
-- Audyt rzeczywistego zdalnego drzewa objął 16 plików Lean. Wszystkie 15 modułów projektowych z `AINew.lean` rozwiązuje się i wszystkie pliki są osiągalne z domyślnego targetu.
-- Po usunięciu komentarzy i stringów skan nie wykrył `sorry`, bezpośredniego `sorryAx`, `admit`, deklaracji `axiom`, deklaracji `unsafe`, `partial def` ani deklaracji `opaque`. Nie wykryto niedomkniętych komentarzy ani stringów.
-- Testy-fixtures audytora: poprawne źródło zaakceptowane; mutacja z `sorry` odrzucona. Łańcuch `verify.sh` sprawdzono syntaktycznie i przetestowano na fixture; oczekiwane zatrzymanie z kodem 127 nastąpiło na braku Lake.
-- Clean build nie został uruchomiony: na hoście nie ma `lean` ani `lake`, a próba klonowania repozytorium zakończyła się błędem DNS. Nie uruchomiono płatnego środowiska zewnętrznego.
+### Aktualny stan narzędzi P0
 
-**Warunek wznowienia P0:** uruchomić `sh scripts/verify.sh` w środowisku z siecią oraz Lean/Lake 4.33.0. Żadna kontrola statyczna nie zamyka bramki build/kernel.
+- `scripts/audit_lean.py` parsuje `lakefile.toml` przez Python `tomllib`. Wymaga dokładnego Lean `leanprover/lean4:v4.33.0`, dokładnie jednej zależności `mathlib`, zatwierdzonego upstream `https://github.com/leanprover-community/mathlib4.git`, rewizji `db584cd6d46c92f209a44c0f1c829460d327499d`, targetu domyślnego `AINew` i biblioteki `AINew`.
+- Audyt maskuje zagnieżdżone komentarze, komentarze liniowe i stringi Lean, a następnie kontroluje skróty proof-critical oraz graf importów.
+- `scripts/tests/test_audit_lean.py` zawiera 15 testów jednostkowych, w tym mutacje nieprawidłowego TOML, fałszywych wpisów w komentarzach, błędnej wersji Lean, błędnej rewizji Mathlib i niezatwierdzonego adresu upstream.
+- `scripts/verify.sh` wymaga Python 3.11+, uruchamia testy audytora, audyt źródeł, sprawdza Lean 4.33.0, pobiera cache Mathlib i wykonuje `lake build`.
+- Izolowany zestaw testów audytora: **15/15 PASS** na Python 3.13. To wynik testów jednostkowych audytora na fixture, nie wynik pełnego audytu checkoutu ani kompilacji Lean.
+- Ostatni zdalny audyt źródeł obejmował 16 plików Lean i 15 projektowych importów z `AINew.lean`; nie wykrył nierozwiązanych importów ani niedozwolonych konstrukcji w zakresie skanera. Ten wynik jest statyczny.
 
+### Weryfikacja nadal niewykonana
 
-**Dodatkowe pokrycie Route B:** w `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośredniej instrukcji `increment` i `emit`. Są to nowe przykłady źródłowe; bez Lean 4.33.0 nie oznaczono ich jako skompilowane ani kernel-checked.
+- Lean 4.33.0 i Lake nie są dostępne w bieżącym środowisku roboczym.
+- Próba dostępu shell do GitHub zakończyła się błędem DNS; nie można pobrać toolchainu ani zależności z tego hosta.
+- Nie wykonano `lake exe cache get`, clean `lake build`, elaboracji deklaracji, kernel replay ani audytu zależności aksjomatów.
+- Nie uruchomiono płatnego środowiska zewnętrznego.
 
+**Warunek zamknięcia P0:** wykonać `sh scripts/verify.sh` na środowisku z siecią i przypiętym Lean 4.33.0; naprawić każdy błąd bez wyłączania modułów; zapisać dokładne logi i identyfikator commita. Do tego czasu P0 pozostaje BLOCKED.
 
-**Wzmocnienie audytora:** dodano blokadę bezpośredniego odwołania do kernelowego placeholdera `sorryAx` oraz mutacyjny test tej ścieżki. Test nie został jeszcze uruchomiony w tym środowisku.
+### Dodatkowe pokrycie Route B
+
+W `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośredniej instrukcji `increment` i `emit`. To deklaracje źródłowe; bez Lean 4.33.0 nie są oznaczone jako skompilowane ani kernel-checked.
