@@ -379,3 +379,13 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Liczba metod Python pozostaje **76** (bez nowych testów unittest). Nowe regresje są w Lean i nie były elaborowane.
 - **Status:** SOURCE-READY. Lean 4.33.0 elaboracja, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
 - **Pozostałe obowiązki:** reverse/completeness preservation; projekcje, Pair i rejestr-copy; primitive recursion; μ-search; dowód pełnej równoważności definedness/undefinedness dla całego AST.
+
+## Aktualizacja — pełna równoważność Part dla przyjmowanego podzbioru AST (27 grudnia 2026)
+
+- Dodano `compileSupported_total`: każdy zaakceptowany AST jest totalny, bo kompilator przyjmuje wyłącznie Zero, Successor i Composition złożone z zaakceptowanych dzieci.
+- Dodano `compileSupported_reflects_defined_results`: jeśli skompilowana maszyna ma zdefiniowany wynik, ten sam wynik należy do Part źródłowego AST. Dowód najpierw odzyskuje źródłową wartość z totalności, a następnie używa jednoznaczności `Part.mem_unique`.
+- Dodano `compileSupported_correct_iff`: członkostwo dowolnej wartości w źródłowym Part jest równoważne członkostwu tej wartości w semantyce skompilowanej maszyny, dla każdego programu przyjętego przez kompilator.
+- Dodano regresje Lean dla dokładnej równoważności Zero, Successor, Zero→Successor, zagnieżdżonej Composition oraz totalności przyjmowanego AST.
+- Zakres nie obejmuje pełnego AST: projekcje, Pair, primitive recursion i μ-search nadal zwracają `none`; ich kompilacja oraz zachowanie/odbicie undefinedness i divergence pozostają otwarte.
+- Liczba metod Python pozostaje **76**; nie dodano nowych metod unittest. Regresje Lean nie były elaborowane.
+- Lean 4.33.0 elaboracja, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
