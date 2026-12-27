@@ -1,0 +1,146 @@
+# Full finite-trace decomposition across the sequential linker
+
+## Scope and exact theorem boundary
+
+This module handles every finite linked trace with:
+- a start configuration embedded in the first component namespace;
+- an end configuration embedded in the second component namespace.
+
+The second component's final configuration may be active or halted. In
+particular, the theorem does not require the second component's start label
+or final label to be `halt`.
+
+It does not yet classify arbitrary finite prefixes that end before the linker
+enters the second namespace (in the first namespace or midway through a
+transfer controller step). Those prefixes are represented by the Python
+decomposer, but their complete Lean phase grammar remains a separate task.
+
+## Lean decomposition grammar
+
+`AINew/Machine/CounterCompositionLoop.lean` introduces the inductive
+certificate `SequentialLinkedRun`. Its three constructors correspond to
+the only ways to progress from the first component towards the second:
+
+1. **`firstStep`** — one ordinary non-halt instruction of the first
+   component, followed by another decomposition.
+2. **`transferRound`** — the first component is at a halt label with a
+   positive result counter. The linked machine executes exactly two
+   transitions: decrement the first result counter, then increment the
+   second input counter and return to the same first halt label. The
+   certificate continues from those updated stores.
+3. **`enterSecond`** — the first result counter is zero at the halt label.
+   One zero-branch transition enters `second.start`, followed by any finite
+   `Steps` trace of the second component. The suffix may end at an active
+   instruction, not only at `halt`.
+
+The certificate records the final first-counter store separately from the
+second component's final configuration.
+
+### Soundness
+
+`SequentialLinkedRun.sound` converts any certificate into an exact
+`Steps` trace of the linked machine. The resulting transition count is
+exactly the sum of:
+- ordinary first-component transitions;
+- two transitions for each complete transfer round;
+- one zero-exit transition;
+- all supplied second-component transitions.
+
+### Completeness for traces that cross into the second namespace
+
+`steps_compose_decompose` proves the converse for any exact linked
+`Steps` trace whose start is `embedFirstConfiguration` and whose endpoint
+is `embedSecondConfiguration`.
+
+Its proof:
+- inspects every first-namespace instruction;
+- recovers ordinary component transitions with
+  `step_first_fragment`;
+- distinguishes the zero branch from the positive transfer branch at every
+  first-component halt;
+- inverts each transfer-controller step with `step_transfer`;
+- recurses after each complete decrement/increment pair;
+- uses `steps_second_preserves_first` to show that second-component
+  execution cannot alter the first register store;
+- recovers the original second-component suffix with
+  `steps_second_fragment_iff`.
+
+This is a full finite-trace decomposition for the stated first-to-second
+boundary condition, including an active second-component endpoint. It is
+stronger than the earlier reverse theorem restricted to terminal second
+starts.
+
+## Concrete Lean regression
+
+`AINew/Tests/CounterCompositionLoop.lean` adds a second-component-active
+example:
+- first component executes one `Emit` and reaches its halt label;
+- source register contains two;
+- two complete transfer rounds move the value into the second input;
+- the zero branch enters an active second component;
+- the exact prefix has six transitions and the linked run returns
+  `FUEL_EXHAUSTED` at the second component's start.
+
+The example also applies `steps_compose_decompose` to recover the
+`SequentialLinkedRun` certificate from the linked `Steps` trace.
+
+## Python trace decomposer
+
+`scripts/counter_composition_oracle.py` adds:
+
+- `TransferCycle`: the halt configuration, intermediate transfer
+  configuration, returned first configuration and source value before the
+  decrement;
+- `LinkedTraceDecomposition`: component traces, completed transfer cycles,
+  an optional incomplete transfer, final status, and explicit transition
+  accounting;
+- `decompose_linked_execution`: executes a bounded run beginning in
+  `FIRST` and records its phase-aware decomposition.
+
+The decomposer also represents partial runs:
+- before the first component reaches its halt;
+- after the first decrement has entered `TRANSFER` but before the matching
+  increment/return;
+- after entry into the second component, including an active second state.
+
+It validates the accounting identity:
+
+\[
+T = T_{first} + 2N_{transfer} + T_{partial-transfer}
+    + T_{boundary} + T_{second}.
+\]
+
+Here `T_partial-transfer` is either zero or one, and `T_boundary` is
+either zero or one.
+
+## Regression coverage
+
+The composition oracle module contains ten test methods. The two new
+decomposition tests check:
+- complete identity-to-double runs for inputs 0–16, both stopped exactly at
+  the active second entry and after the full second execution;
+- all transfer values in descending order, correct phase alternation and
+  exact transition accounting;
+- partial first-component runs and partial transfer states for inputs 1–16.
+
+The repository-wide Python test inventory contains **76 methods in eight
+files**. The two new tests have been added to the remote source but have not
+yet been run in a complete checkout. No PASS result is claimed.
+
+## Still open
+
+- A Lean decomposition grammar for traces ending in the first namespace or
+  inside the transfer controller before entry into the second namespace.
+- A single phase-tagged decomposition theorem for every possible finite
+  linker prefix, regardless of its endpoint phase.
+- Two-way equivalence of unbounded partial results, including divergence
+  preservation and reflection.
+- Compilation of all `StructuredProgram` constructors into linked counter
+  machines, with an end-to-end semantic correctness theorem.
+
+## Verification boundary
+
+The Lean additions are source-level and wired through the default
+`AINew.lean` target. Lean 4.33.0 elaboration, `lake build` and kernel replay
+remain **NOT RUN** because the pinned toolchain is unavailable in the current
+execution environment. The full 76-method Python suite is also **NOT RUN**.
