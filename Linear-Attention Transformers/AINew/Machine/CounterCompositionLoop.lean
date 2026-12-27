@@ -1272,28 +1272,34 @@ theorem steps_second_preserves_first
     (second : CounterMachine SecondCounter SecondLabel)
     (firstResult : FirstCounter)
     (secondInput : SecondCounter)
-    (firstCounters : FirstCounter → Nat)
-    {fuel : Nat}
-    (initial : Configuration SecondCounter SecondLabel)
-    (final : Configuration (Sum FirstCounter SecondCounter)
-      (CompositionLabel FirstLabel SecondLabel))
-    (trace : Steps (composeMachine first second firstResult secondInput)
-      fuel (embedSecondConfiguration firstCounters initial) final) :
-    ∀ counter : FirstCounter, final.counters (.inl counter) = firstCounters counter := by
-  induction trace with
-  | refl configuration =>
-      intro counter
+    (firstCounters : FirstCounter → Nat) :
+    ∀ fuel (initial : Configuration SecondCounter SecondLabel)
+      (final : Configuration (Sum FirstCounter SecondCounter)
+        (CompositionLabel FirstLabel SecondLabel)),
+      Steps (composeMachine first second firstResult secondInput)
+        fuel (embedSecondConfiguration firstCounters initial) final →
+      ∀ counter : FirstCounter,
+        final.counters (.inl counter) = firstCounters counter := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro initial final trace counter
+      have hEqual := Steps.zero_endpoints_eq trace
+      rw [hEqual]
       rfl
-  | @tail fuel initial next final hStep hRest ih =>
-      obtain ⟨nextOriginal, hOriginal, hEmbedded⟩ :=
-        step_second_fragment_inv first second firstResult secondInput
-          initial firstCounters next hStep
-      have hRest' :
-          Steps (composeMachine first second firstResult secondInput) fuel
-            (embedSecondConfiguration firstCounters nextOriginal) final := by
-        rw [hEmbedded]
-        exact hRest
-      exact ih hRest'
+  | succ fuel ih =>
+      intro initial final trace counter
+      cases trace with
+      | tail hStep hRest =>
+          obtain ⟨nextOriginal, hOriginal, hEmbedded⟩ :=
+            step_second_fragment_inv first second firstResult secondInput
+              initial firstCounters _ hStep
+          have hRest' :
+              Steps (composeMachine first second firstResult secondInput)
+                fuel (embedSecondConfiguration firstCounters nextOriginal) final := by
+            rw [hEmbedded]
+            exact hRest
+          exact ih nextOriginal final hRest' counter
 
 /-- Every syntax-directed sequential decomposition produces a linked-machine trace. -/
 theorem SequentialLinkedRun.sound
