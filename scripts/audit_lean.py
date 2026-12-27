@@ -6,17 +6,22 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 
+EXPECTED_TOOLCHAIN = "leanprover/lean4:v4.33.0"
+EXPECTED_MATHLIB_GIT = "https://github.com/leanprover-community/mathlib4.git"
+EXPECTED_MATHLIB_REVISION = "db584cd6d46c92f209a44c0f1c829460d327499d"
+
 FORBIDDEN = (
-    (re.compile(r"\bsorry\b"), "sorry tactic/token"),
-    (re.compile(r"\bsorryAx\b"), "direct sorryAx reference"),
-    (re.compile(r"\badmit\b"), "admit tactic/token"),
-    (re.compile(r"(?m)^\s*(?:(?:private|protected|noncomputable)\s+)*axiom\b"), "axiom declaration"),
-    (re.compile(r"\bunsafe\s+(?:def|theorem|instance|abbrev|opaque)\b"), "unsafe declaration"),
-    (re.compile(r"\bpartial\s+(?:def|fixpoint)\b"), "partial definition"),
-    (re.compile(r"\bopaque\s+[A-Za-z_][A-Za-z0-9_'.]*"), "opaque declaration"),
+    (re.compile(r"\\bsorry\\b"), "sorry tactic/token"),
+    (re.compile(r"\\bsorryAx\\b"), "direct sorryAx reference"),
+    (re.compile(r"\\badmit\\b"), "admit tactic/token"),
+    (re.compile(r"(?m)^\\s*(?:(?:private|protected|noncomputable)\\s+)*axiom\\b"), "axiom declaration"),
+    (re.compile(r"\\bunsafe\\s+(?:def|theorem|instance|abbrev|opaque)\\b"), "unsafe declaration"),
+    (re.compile(r"\\bpartial\\s+(?:def|fixpoint)\\b"), "partial definition"),
+    (re.compile(r"\\bopaque\\s+[A-Za-z_][A-Za-z0-9_'.]*"), "opaque declaration"),
 )
 
 
@@ -29,7 +34,7 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
     in_string = False
 
     def blank(index: int) -> None:
-        if chars[index] != "\n":
+        if chars[index] != "\\n":
             chars[index] = " "
 
     while i < len(source):
@@ -50,7 +55,7 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
             continue
 
         if in_string:
-            if source[i] == "\\":
+            if source[i] == "\\\\":
                 blank(i)
                 if i + 1 < len(source):
                     blank(i + 1)
@@ -65,7 +70,7 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
             continue
 
         if source.startswith("--", i):
-            while i < len(source) and source[i] != "\n":
+            while i < len(source) and source[i] != "\\n":
                 blank(i)
                 i += 1
         elif source.startswith("/-", i):
@@ -95,7 +100,7 @@ def module_name(path: Path, root: Path) -> str:
 
 
 def line_of(text: str, offset: int) -> int:
-    return text.count("\n", 0, offset) + 1
+    return text.count("\\n", 0, offset) + 1
 
 
 def audit(root: Path) -> dict:
@@ -110,15 +115,69 @@ def audit(root: Path) -> dict:
     toolchain_path = root / "lean-toolchain"
     lakefile_path = root / "lakefile.toml"
     toolchain = toolchain_path.read_text(encoding="utf-8").strip() if toolchain_path.is_file() else None
-    if toolchain and not re.fullmatch(r"leanprover/lean4:v\d+\.\d+\.\d+", toolchain):
-        errors.append({"path": "lean-toolchain", "issue": "toolchain is not an explicit pinned Lean release", "value": toolchain})
+    if toolchain != EXPECTED_TOOLCHAIN:
+        errors.append({
+            "path": "lean-toolchain",
+            "issue": "toolchain does not match the project's pinned Lean release",
+            "expected": EXPECTED_TOOLCHAIN,
+            "value": toolchain,
+        })
 
     lakefile = lakefile_path.read_text(encoding="utf-8") if lakefile_path.is_file() else ""
-    revisions = re.findall(r'(?m)^\s*rev\s*=\s*"([0-9a-f]{40})"\s*$', lakefile)
-    if not revisions:
-        errors.append({"path": "lakefile.toml", "issue": "no exact 40-character git revision pin found"})
-    if not re.search(r'defaultTargets\s*=\s*\[[^\]]*"AINew"', lakefile, re.S):
-        errors.append({"path": "lakefile.toml", "issue": "default target AINew is not declared"})
+    try:
+        lake_config = tomllib.loads(lakefile)
+    except tomllib.TOMLDecodeError as exc:
+        lake_config = {}
+        errors.append({
+            "path": "lakefile.toml",
+            "issue": "invalid TOML",
+            "detail": str(exc),
+        })
+
+    default_targets = lake_config.get("defaultTargets")
+    if not isinstance(default_targets, list) or "AINew" not in default_targets:
+        errors.append({
+            "path": "lakefile.toml",
+            "issue": "default target AINew is not declared in parsed TOML",
+        })
+
+    requirements = lake_config.get("require", [])
+    mathlib_requirements = [
+        item for item in requirements
+        if isinstance(item, dict) and item.get("name") == "mathlib"
+    ] if isinstance(requirements, list) else []
+    if len(mathlib_requirements) != 1:
+        errors.append({
+            "path": "lakefile.toml",
+            "issue": "exactly one Mathlib dependency declaration is required",
+            "found": len(mathlib_requirements),
+        })
+    else:
+        mathlib = mathlib_requirements[0]
+        if mathlib.get("git") != EXPECTED_MATHLIB_GIT:
+            errors.append({
+                "path": "lakefile.toml",
+                "issue": "Mathlib git URL does not match the approved upstream",
+                "expected": EXPECTED_MATHLIB_GIT,
+                "value": mathlib.get("git"),
+            })
+        if mathlib.get("rev") != EXPECTED_MATHLIB_REVISION:
+            errors.append({
+                "path": "lakefile.toml",
+                "issue": "Mathlib revision does not match the project's exact pin",
+                "expected": EXPECTED_MATHLIB_REVISION,
+                "value": mathlib.get("rev"),
+            })
+
+    lean_libraries = lake_config.get("lean_lib", [])
+    if not isinstance(lean_libraries, list) or not any(
+        isinstance(item, dict) and item.get("name") == "AINew"
+        for item in lean_libraries
+    ):
+        errors.append({
+            "path": "lakefile.toml",
+            "issue": "AINew lean_lib target is not declared in parsed TOML",
+        })
 
     excluded = {".git", ".lake", ".venv", "build", "dist", "__pycache__"}
     lean_files = sorted(
@@ -151,7 +210,7 @@ def audit(root: Path) -> dict:
 
         imports: list[str] = []
         for line in masked.splitlines():
-            match = re.match(r"^\s*(?:public\s+)?import\s+(.+?)\s*$", line)
+            match = re.match(r"^\\s*(?:public\\s+)?import\\s+(.+?)\\s*$", line)
             if match:
                 imports.extend(match.group(1).split())
         imports_by_module[module] = imports
@@ -190,7 +249,10 @@ def audit(root: Path) -> dict:
         "scope": "static source hygiene and import closure; not Lean elaboration or kernel verification",
         "root": str(root),
         "lean_toolchain": toolchain,
-        "pinned_git_revisions": revisions,
+        "pinned_git_revisions": [
+            item.get("rev") for item in mathlib_requirements
+            if isinstance(item.get("rev"), str)
+        ],
         "lean_files": len(lean_files),
         "modules_reachable_from_default_target": len(reachable),
         "errors": errors,
