@@ -1203,3 +1203,14 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Python suite: 76 metod, bez nowych metod unittest. Regresje Lean nieuruchomione.
 - Lean 4.33.0 elaboration, build, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS.
 - Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: exact bidirectional Part semantics (27 grudnia 2026)
+
+- `compileSupported_total`: każdy zaakceptowany AST jest totalny — Zero i Successor są bazami, Composition zachowuje totalność.
+- `compileSupported_reflects_defined_results`: wynik z Part skompilowanej maszyny należy również do Part źródłowego AST.
+- `compileSupported_correct_iff`: dwukierunkowa równoważność członkostwa Part dla każdego AST przyjętego przez kompilator.
+- Jednoznaczność Part (`Part.mem_unique`) wiąże wynik maszyny z jedynym wynikiem źródłowym; brak divergence wynika z totalności obecnie zaakceptowanego podzbioru.
+- Regresje Lean: Zero, Successor, Zero→Successor, zagnieżdżona Composition, totalność i dokładna równoważność Part.
+- Pełny AST nie jest jeszcze obsłużony: projekcje, Pair, primitive recursion i μ-search są jawnie odrzucane (`none`).
+- Python: 76 metod; nowych unittest brak. Lean 4.33.0 elaboracja/build/kernel-check i pełny Python suite: NOT RUN. SOURCE-READY, nie PROOF-PASS.
+- Gate 8 IN PROGRESS; P0 BLOCKED.
