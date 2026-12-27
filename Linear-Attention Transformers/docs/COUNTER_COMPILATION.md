@@ -33,7 +33,7 @@ the compiled `Part Nat` result for every input.
 - label 2 for the final increment on the zero branch;
 - label 3 for halt.
 
-The source input is consumed; the result register becomes input + 1.
+The source input is consumed; the result register becomes input + 1. This primitive is now complemented by the independent source-preserving copy macro in `CounterCopy.lean`, which retains its source and adds it to a destination.
 `successor_register_bigStep_aux` proves the register result for arbitrary
 input and accumulator. `successorCompiled_correct` connects it to the
 unbounded `Part` evaluator.
