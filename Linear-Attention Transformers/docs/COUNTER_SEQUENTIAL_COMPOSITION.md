@@ -58,6 +58,16 @@ reconstruct the output history.
 These forward results are now complemented by complete finite-trace decomposition for the FIRST-to-SECOND boundary:
 `SequentialLinkedRun` records ordinary first-component steps, each full transfer round, the zero-exit boundary and any finite second-component suffix. `SequentialLinkedRun.sound` constructs a linked `Steps` trace from that certificate. Conversely, `steps_compose_decompose` recovers the certificate from every finite linked trace whose start is in FIRST and endpoint is in SECOND. The theorem includes active second endpoints. `steps_second_preserves_first` proves that the second suffix cannot alter the preserved first register store. Traces that end before entering SECOND and two-way divergence equivalence remain open.
 
+## Exact transition accounting
+
+The decomposition certificate is an inductive `Type` value so its constructors can be inspected to compute exact counts. It exposes `firstStepCount`, `transferRoundCount`, `secondStepCount` and `firstHaltValue`. Theorems `final_result_zero` and `transferRoundCount_eq_firstHaltValue` prove exhaustion of the source register and the exact number of transfer rounds. `fuel_decomposition_using_firstHaltValue` establishes:
+
+\\[
+T = T_{first} + (2n+1) + T_{second}.
+\\]
+
+The active-second example has `T_first=1`, `n=2`, `T_second=0` and total budget `6`.
+
 ## Lean regression example
 
 `AINew/Tests/CounterCompositionLoop.lean` includes a concrete end-to-end
