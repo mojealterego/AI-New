@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 14 testów semantyki maszyn i 5 testów integracyjnych `verify.sh` (łącznie 55 metod) są przygotowane, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 14 testów semantyki maszyn, 8 testów programów strukturalnych i 5 testów integracyjnych `verify.sh` (łącznie 63 metody) są przygotowane, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -66,7 +66,7 @@ Zakres:
 - [x] uogólnić własność na dowolny przyrost paliwa przez indukcję: `runFuel_halted_mono_add` (SOURCE-READY, kernel-check oczekuje).
 - [x] dodać niezależną regresję monotoniczności paliwa dla identity/double (0–12) i addition (81 par 0–8), w tym budżet dokładny, +1/+2/+9 i budżet o krok za krótki (test dodany; wykonanie oczekuje).
 - [x] uruchomić 13-metodowy oracle maszyn w odizolowanym harnessie na podstawie bieżących plików main: 13/13 PASS normalnie, 13/13 PASS pod `python -O`, `py_compile` PASS (nie jest to pełny checkout repozytorium);
-- [ ] uruchomić wszystkie 55 metod testowych w pełnym zestawie repozytorium;
+- [ ] uruchomić wszystkie 63 metody testowe w pełnym zestawie repozytorium;
 - [x] dodać twierdzenia, że wynik `halted` wskazuje instrukcję halt, a `fuelExhausted` instrukcję niehaltingową (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać i uruchomić wyczerpujący test tych statusów: 162 maszyny, 1 944 konfiguracje, 11 664 przebiegi dla paliwa 0–5 (11 664/11 664 PASS w izolowanym harnessie);
 
@@ -173,16 +173,20 @@ Kryterium zamknięcia: formalny proof Route C oraz dowód niezerowego dodatniego
 
 ## Gate 8 — Minsky universality bridge
 
-Status: PLANNED
+Status: IN PROGRESS — przygotowano AST i denotację częściową; kompilacja do CounterMachine i dowód zachowania pozostają otwarte.
 
 Zakres:
-- [ ] język strukturalnych programów licznikowych;
+- [x] język strukturalnych programów częściowo rekurencyjnych: zero, successor, projekcje, pair, composition, primitive recursion i μ-search;
+- [x] denotacja `Nat → Part Nat` z dokładnym kodowaniem `Nat.pair`/`Nat.unpair`;
+- [x] twierdzenie `partrec_denote`: każdy program AST jest certyfikowany przez `Nat.Partrec`;
+- [x] import i przykłady regresyjne w domyślnym targetcie `AINew.lean`;
+- [x] niezależny bounded oracle i 8 testów dla wszystkich konstruktorów (nie zastępuje Lean kernel-check);
+- [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [ ] semantyka big-step zachowująca divergence;
-- [ ] kompilacja Nat.Partrec' (zero, successor, projekcje, composition, primitive recursion, μ-search);
-- [ ] kompilacja programu strukturalnego do płaskiej maszyny;
-- [ ] dowód poprawności w obu kierunkach;
-- [ ] output loop unary;
-- [ ] testy dla identity, double i funkcji częściowej.
+- [ ] kompilacja programów strukturalnych do płaskich maszyn `CounterMachine`;
+- [ ] dowód poprawności kompilacji w obie strony;
+- [ ] konstrukcja output loop unary;
+- [ ] testy kompilacji identity, double i funkcji częściowej.
 
 Kryterium zamknięcia: unconditional theorem Minsky'ego w Lean, bez sorry.
 
