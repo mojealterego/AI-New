@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny i piętnaście testów audytora są dostępne, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny i dwadzieścia testów audytora są dostępne, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -13,8 +13,8 @@ Zakres:
 - [x] potwierdzić, że referencyjny commit 5927054 odpowiada autorowi Shaotong Sun;
 - [x] wykryć brak pliku LICENSE w repozytorium referencyjnym;
 - [x] utworzyć oryginalną bazę AI-New bez kopiowania nieobjętego licencją kodu;
-- [x] dodać `scripts/audit_lean.py` do kontroli niedozwolonych konstrukcji, w tym bezpośredniego `sorryAx`, i zamknięcia grafu importów (kontrola statyczna, nie kernel-check);
-- [x] dodać 15 testów jednostkowych audytora (w tym mutation tests konfiguracji TOML) i włączyć je do `scripts/verify.sh`;
+- [x] dodać `scripts/audit_lean.py` do kontroli niedozwolonych konstrukcji, w tym bezpośredniego `sorryAx`, `unsafe axiom` oraz wyrażeń interpolacji stringów, i zamknięcia grafu importów (kontrola statyczna, nie kernel-check);
+- [x] dodać 20 testów jednostkowych audytora (w tym mutation tests TOML, interpolowanych i raw stringów Lean oraz `unsafe axiom`) i włączyć je do `scripts/verify.sh`;
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
