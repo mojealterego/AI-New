@@ -159,4 +159,38 @@ def runInput [DecidableEq Counter]
   | emit next => rfl
   | halt => exact False.elim (hNotHalt hInstruction)
 
+
+/-- Adding one unit of fuel preserves a run that has already halted. -/
+theorem runFuel_halted_mono [DecidableEq Counter]
+    (machine : CounterMachine Counter Label) :
+    ∀ fuel configuration final,
+      runFuel machine fuel configuration = .halted final →
+      runFuel machine (fuel + 1) configuration = .halted final := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro configuration final h
+      cases hInstruction : machine.instruction configuration.label with
+      | halt =>
+          simp [runFuel, hInstruction] at h
+          cases h
+          simp [runFuel, hInstruction]
+      | increment counter next =>
+          simp [runFuel, hInstruction] at h
+      | zeroOrDecrement counter zeroBranch positiveBranch =>
+          simp [runFuel, hInstruction] at h
+      | emit next =>
+          simp [runFuel, hInstruction] at h
+  | succ fuel ih =>
+      intro configuration final h
+      cases hStep : step machine configuration with
+      | none =>
+          simp [runFuel, hStep] at h
+          cases h
+          simp [runFuel, hStep]
+      | some next =>
+          have hRun : runFuel machine fuel next = .halted final := by
+            simpa [runFuel, hStep] using h
+          simpa [runFuel, hStep] using ih next final hRun
+
 end AINew.Machine.Counter
