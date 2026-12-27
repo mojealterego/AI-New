@@ -235,3 +235,12 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Osobny sweep programów identity/double/addition przy `--max-input 32` przeszedł **1 155/1 155** przypadków.
 - Ograniczenie dowodu wykonania: uruchomiony był izolowany harness oparty na zdalnym źródle, a nie pełny checkout całego repozytorium. Nie oznaczam pełnego zestawu 54 metod jako PASS.
 - Lean 4.33.0/Lake nie zostały uruchomione. Nowe twierdzenia pozostają SOURCE-READY, bez elaboracji i kernel-check.
+
+## Aktualizacja — most runFuel / StateTransition.eval (27 grudnia 2026)
+
+- Przeanalizowano źródło przypiętej wersji Mathlib `db584cd6d46c92f209a44c0f1c829460d327499d`: `StateTransition.eval` zwraca `Part` stanu terminalnego; `StateTransition.mem_eval` charakteryzuje wynik przez skończoną osiągalność oraz brak następnego kroku; `evalInduction` pozwala indukować po obliczeniu, które rzeczywiście zwraca wynik.
+- W `AINew/Machine/Counter.lean` dodano trzy twierdzenia źródłowe: `runFuel_halted_mem_eval`, `eval_mem_runFuel_halted` oraz `runUntilHalt_mem_iff_runFuel_halted`. Łączą one ograniczone wykonanie, nieograniczony wynik częściowy i dokładną wartość wyjściową.
+- W `scripts/tests/test_counter_machine_oracle.py` dodano 14. metodę porównującą interpreter z jawnym śladem przejść dla 162 maszyn, 1 944 konfiguracji i 11 664 przebiegów przy paliwie 0–5.
+- Niezależny harness tej własności wykonał **11 664/11 664 PASS**. To uruchomienie harnessu referencyjnego, nie uruchomienie nowej metody unittest z pliku repozytorium.
+- Historyczne 13/13 testów oracle z poprzedniego checkpointu pozostaje wynikiem dla wcześniejszej wersji modułu. Bieżące 14 metod modułu i pełne 55 metod repozytorium wymagają ponownego uruchomienia.
+- Lean 4.33.0/Lake nie są dostępne; wszystkie nowe twierdzenia są SOURCE-READY, bez elaboracji, `lake build` i kernel-check. P0 BLOCKED, Gate 2 IN PROGRESS.
