@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji i 5 testów oracle matematycznego są przygotowane, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego i 11 testów semantyki maszyn są przygotowane, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -19,7 +19,7 @@ Zakres:
 - [x] dodać niezależny oracle `scripts/route_simulation.py` i 8 testów: wyczerpujące przejścia/score routes, znak i ograniczenie decyzji, dwie pamięci delta-rule, prompt unary i output emit;
 - [x] przechwycić Git branch/HEAD/initial status przed utworzeniem pliku logu, aby raport nie oznaczał własnego logu jako zmiany wejściowej;
 - [x] uruchomić poprzedni zestaw 25 testów na Python 3.13 — 25/25 PASS;
-- [ ] ponownie uruchomić pełny zestaw 41 testów po dodaniu symulatora i walidacji wejść brzegowych (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
+- [ ] ponownie uruchomić pełny zestaw 52 testów po dodaniu symulatora i walidacji wejść brzegowych (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
@@ -55,7 +55,8 @@ Zakres:
 - [x] inicjalizacja input counter;
 - [x] evaluator z ograniczeniem paliwa;
 - [x] dodać twierdzenia deterministyczności kroku oraz charakterystyki instrukcji halt (wymagają jeszcze clean build);
-- [ ] maszyny przykładowe: identity, double, dodawanie;
+- [x] niezależne programy identity, double i dodawanie w evaluatorze Python; testy: identity/double dla wejść 0–16, dodawanie dla par 0–8 (nie zastępuje testów i dowodów Lean);
+- [ ] compile-time przykłady Lean dla identity, double i dodawania oraz ich kernel-check;
 - [x] dodać przykłady zero/decrement, emit, natychmiastowego stopu i wyczerpania paliwa (wymagają jeszcze clean build).
 
 Kryterium zamknięcia: semantyka i własności przechodzą build; testy nie mylą wyczerpania paliwa z dowodem diverging.
