@@ -4,6 +4,18 @@ set -eu
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
+# Capture repository identity before creating an optional in-repository log file.
+GIT_AVAILABLE=0
+GIT_BRANCH=""
+GIT_HEAD=""
+GIT_STATUS=""
+if command -v git >/dev/null 2>&1 && git rev-parse --show-toplevel >/dev/null 2>&1; then
+  GIT_AVAILABLE=1
+  GIT_BRANCH=$(git branch --show-current)
+  GIT_HEAD=$(git rev-parse HEAD)
+  GIT_STATUS=$(git status --porcelain)
+fi
+
 # Optional durable log. All output is replayed to the caller when this script exits.
 LOG_FILE=${VERIFY_LOG_FILE:-}
 if [ -n "$LOG_FILE" ]; then
@@ -31,14 +43,14 @@ if command -v uname >/dev/null 2>&1; then
   printf 'Platform: '
   uname -srmo
 fi
-if command -v git >/dev/null 2>&1 && git rev-parse --show-toplevel >/dev/null 2>&1; then
-  printf 'Git branch: %s\n' "$(git branch --show-current)"
-  printf 'Git HEAD: %s\n' "$(git rev-parse HEAD)"
-  if [ -n "$(git status --porcelain)" ]; then
-    printf '%s\n' "Git working tree: DIRTY"
-    git status --short
+if [ "$GIT_AVAILABLE" -eq 1 ]; then
+  printf 'Git branch: %s\n' "$GIT_BRANCH"
+  printf 'Git HEAD: %s\n' "$GIT_HEAD"
+  if [ -n "$GIT_STATUS" ]; then
+    printf '%s\n' "Git working tree at start: DIRTY"
+    printf '%s\n' "$GIT_STATUS"
   else
-    printf '%s\n' "Git working tree: CLEAN"
+    printf '%s\n' "Git working tree at start: CLEAN"
   fi
 else
   printf '%s\n' "Git metadata: unavailable"
