@@ -96,6 +96,10 @@ target. It contains:
 7. a proof that no big-step result can exist for the diverging machine;
 8. use of the two-way big-step/bounded-run correspondence.
 
+## Register-valued result semantics
+
+`CounterBigStep.lean` additionally defines `RegisterBigStep machine resultCounter initial value` and `runUntilHaltRegister`. This is the compiler-facing semantic contract: the mathematical output is read from a designated counter, while the global `Configuration.output` continues to record `Emit` effects separately. `RegisterBigStep.to_steps` extracts a finite exact trace; `RegisterBigStep.output_shift` shows that adding an initial Emit offset does not change the designated register result; `runUntilHaltRegister_mem_iff_RegisterBigStep` connects register-valued big-step to `Part` membership.
+
 ## Remaining work
 
 - A compiler from every `StructuredProgram` constructor to counter-machine
