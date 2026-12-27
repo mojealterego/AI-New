@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: IN PROGRESS
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); statyczny audyt źródeł jest dostępny.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -13,6 +13,7 @@ Zakres:
 - [x] potwierdzić, że referencyjny commit 5927054 odpowiada autorowi Shaotong Sun;
 - [x] wykryć brak pliku LICENSE w repozytorium referencyjnym;
 - [x] utworzyć oryginalną bazę AI-New bez kopiowania nieobjętego licencją kodu;
+- [x] dodać `scripts/audit_lean.py` do kontroli niedozwolonych konstrukcji i zamknięcia grafu importów (kontrola statyczna, nie kernel-check);
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
