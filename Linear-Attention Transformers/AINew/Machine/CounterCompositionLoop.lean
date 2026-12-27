@@ -1405,19 +1405,21 @@ theorem steps_compose_decompose
       generalizing initial secondCounters finalFirstCounters finalSecond with
   | h fuel ih =>
       intro hTrace
-      cases hTrace with
-      | refl configuration =>
-          exact False.elim
-            (embedFirst_ne_embedSecond secondCounters initial
-              finalFirstCounters finalSecond (by
-                simpa [embedFirstConfiguration, embedSecondConfiguration,
-                  linkedConfiguration] using (show
-                    embedFirstConfiguration secondCounters initial =
-                      embedSecondConfiguration finalFirstCounters finalSecond from rfl)))
-      | @tail tailFuel start next final hStep hRest =>
-          have hInstructionEq : start = embedFirstConfiguration secondCounters initial := rfl
-          subst start
-          cases hInstruction : first.instruction initial.label with
+      by_cases hFuelZero : fuel = 0
+      · subst fuel
+        have hEqual := Steps.zero_endpoints_eq hTrace
+        exact False.elim
+          (embedFirst_ne_embedSecond secondCounters initial
+            finalFirstCounters finalSecond hEqual)
+      · cases fuel with
+        | zero =>
+            exact False.elim (hFuelZero rfl)
+        | succ predecessor =>
+          cases hTrace with
+          | tail tailFuel start next final hStep hRest =>
+            have hInstructionEq : start = embedFirstConfiguration secondCounters initial := rfl
+            subst start
+            cases hInstruction : first.instruction initial.label with
           | increment counter nextLabel =>
               have hNotHalt : first.instruction initial.label ≠ .halt := by
                 simp [hInstruction]
@@ -1569,43 +1571,44 @@ theorem steps_compose_decompose
                       (embedSecondConfiguration finalFirstCounters finalSecond) := by
                   rw [← hTransferStartEq]
                   exact hRest
-                cases hRestAtTransfer with
-                | refl transferConfiguration =>
-                    exact False.elim
-                      (transfer_ne_embedSecond initial.label firstAfter.counters
-                        secondCounters initial.output finalFirstCounters finalSecond
-                        (by
-                          simpa [transferState] using
-                            (show transferState =
-                              embedSecondConfiguration finalFirstCounters finalSecond from rfl)))
-                | @tail innerFuel transferConfiguration returned finalState
-                    hTransferStep hRestAfterTransfer =>
-                    let secondAfter := incrementStore secondCounters secondInput
-                    have hTransferExpected :
-                        step (composeMachine first second firstResult secondInput)
-                          transferState =
-                          some (embedFirstConfiguration secondAfter firstAfter) := by
-                      simpa [transferState, secondAfter, embedFirstConfiguration,
-                        linkedConfiguration] using
-                        (step_transfer first second firstResult secondInput
-                          initial.label firstAfter.counters secondCounters initial.output)
-                    rw [hTransferExpected] at hTransferStep
-                    have hReturnEq :
-                        embedFirstConfiguration secondAfter firstAfter = returned :=
-                      Option.some.inj hTransferStep
-                    have hRestAfterTransfer' :
-                        Steps (composeMachine first second firstResult secondInput)
-                          innerFuel
-                          (embedFirstConfiguration secondAfter firstAfter)
-                          (embedSecondConfiguration finalFirstCounters finalSecond) := by
-                      rw [← hReturnEq]
-                      exact hRestAfterTransfer
-                    have hLess : innerFuel < fuel := by omega
-                    have hRecursive := ih innerFuel hLess firstAfter secondAfter
-                      finalFirstCounters finalSecond hRestAfterTransfer'
-                    have hFuel : innerFuel + 2 = fuel := by omega
-                    simpa [hFuel] using
-                      (SequentialLinkedRun.transferRound hInstruction hZero hRecursive)
+                by_cases hTailZero : tailFuel = 0
+                · subst tailFuel
+                  have hEqual := Steps.zero_endpoints_eq hRestAtTransfer
+                  exact False.elim
+                    (transfer_ne_embedSecond initial.label firstAfter.counters
+                      secondCounters initial.output finalFirstCounters finalSecond hEqual)
+                · cases tailFuel with
+                  | zero =>
+                      exact False.elim (hTailZero rfl)
+                  | succ innerFuel =>
+                    cases hRestAtTransfer with
+                    | tail hTransferStep hRestAfterTransfer =>
+                        let secondAfter := incrementStore secondCounters secondInput
+                        have hTransferExpected :
+                            step (composeMachine first second firstResult secondInput)
+                              transferState =
+                              some (embedFirstConfiguration secondAfter firstAfter) := by
+                          simpa [transferState, secondAfter, embedFirstConfiguration,
+                            linkedConfiguration] using
+                            (step_transfer first second firstResult secondInput
+                              initial.label firstAfter.counters secondCounters initial.output)
+                        rw [hTransferExpected] at hTransferStep
+                        have hReturnEq :
+                            embedFirstConfiguration secondAfter firstAfter = next := by
+                          exact Option.some.inj hTransferStep
+                        have hRestAfterTransfer' :
+                            Steps (composeMachine first second firstResult secondInput)
+                              innerFuel
+                              (embedFirstConfiguration secondAfter firstAfter)
+                              (embedSecondConfiguration finalFirstCounters finalSecond) := by
+                          rw [← hReturnEq]
+                          exact hRestAfterTransfer
+                        have hLess : innerFuel < fuel := by omega
+                        have hRecursive := ih innerFuel hLess firstAfter secondAfter
+                          finalFirstCounters finalSecond hRestAfterTransfer'
+                        have hFuel : innerFuel + 2 = fuel := by omega
+                        simpa [hFuel] using
+                          (SequentialLinkedRun.transferRound hInstruction hZero hRecursive)
 
 
 end AINew.Machine.CounterCompositionLoop
