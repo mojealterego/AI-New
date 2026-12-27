@@ -271,6 +271,7 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Dodano `AINew/Machine/CounterComposition.lean` oraz `AINew/Tests/CounterComposition.lean`; oba moduły są podłączone do domyślnego targetu `AINew.lean`.
 - `CompositionLabel` rozdziela etykiety pierwszej maszyny, drugiej maszyny i kontrolera transferu. Liczniki są rozdzielone typem `Sum FirstCounter SecondCounter`.
 - `composeMachine` zastępuje każde `halt` pierwszego fragmentu testem/dekrementacją rejestru `firstResult`. Wartość dodatnia uruchamia instrukcję kontrolera, która zwiększa `secondInput` i wraca do testu; zero przechodzi do `second.start`.
+- `initialCompositionConfiguration` ładuje wejście tylko do wskazanego rejestru pierwszego fragmentu i zeruje wszystkie rejestry drugiego fragmentu; dodano dwa przykłady kontrolne.
 - Dodano kontrakty `step_first_fragment` i `step_second_fragment`, potwierdzające zachowanie pojedynczego kroku w obu zwykłych fazach, oraz `step_first_halt_zero`, `step_first_halt_positive`, `step_transfer` i lemmy zachowania obu przestrzeni liczników. Są SOURCE-READY, bez Lean elaboration/kernel-check.
 - Dodano `scripts/counter_composition_oracle.py` i 4 metody testowe. Lokalny harness przeszedł **4/4 PASS** normalnie i **4/4 PASS** pod `python -O`; `py_compile` PASS.
 - Testy pokrywają transfer wartości 0–12 przy istniejącym celu 0–4 oraz pełne złożenie rejestrowego identity→double dla wejść 0–16. Budżet dokładny to `9n+4`; o jeden krok za krótki pozostaje `FUEL_EXHAUSTED`.
