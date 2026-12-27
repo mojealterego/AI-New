@@ -1139,3 +1139,21 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - `fuel_decomposition` i `fuel_decomposition_using_firstHaltValue` dowodzą `T = T_first + (2*n+1) + T_second`.
 - Przykład aktywnego wejścia SECOND kontroluje `T=1+(2*2+1)+0=6`.
 - Status: SOURCE-READY. Lean elaboration/build/kernel-check i pełne 76 testów NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: phase-complete finite-prefix decomposition (27 grudnia 2026)
+
+### Gramatyka certyfikatu
+- `SequentialLinkedPrefix` jest certyfikatem danych i opisuje każdy prefiks od FIRST do dowolnej fazy końcowej.
+- `stopFirst`: endpoint FIRST bez kroku; `firstStep`: zwykły krok FIRST; `stopTransfer`: jeden krok dekrementacji do TRANSFER; `transferRound`: dwa kroki kompletnej rundy; `enterSecond`: zero-exit i dowolny suffix SECOND.
+- `SequentialLinkedPrefix.sound`: certyfikat → dokładny ślad `Steps`.
+- `steps_from_second_decompose`: odwrotność suffixu SECOND z dowolnym endpointem.
+- `steps_compose_prefix_decompose`: pełna dekompozycja dowolnego skończonego prefiksu od FIRST, także zakończonego w FIRST lub w połowie TRANSFER.
+
+### Regresje
+- Lean: przykład endpointu FIRST przy paliwie 0, TRANSFER po dekrementacji oraz aktywnego SECOND.
+- Python oracle: pozostaje 10 metod kompozycji; łączne suite ma 76 metod. Nowych metod Python nie dodano.
+
+### Ograniczenia
+- Lean 4.33.0 elaboration, build, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS.
+- Otwarta pozostaje równoważność semantyk częściowych i zachowanie/odbicie divergence w obie strony.
+- Gate 8 IN PROGRESS; P0 BLOCKED.
