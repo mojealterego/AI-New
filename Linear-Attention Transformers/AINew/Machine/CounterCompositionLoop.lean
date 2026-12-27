@@ -2009,6 +2009,7 @@ theorem steps_from_second_decompose
     ∃ finalSecond,
       final = embedSecondConfiguration firstCounters finalSecond ∧
         Steps second fuel initial finalSecond := by
+  revert trace
   induction fuel generalizing initial final with
   | zero =>
       intro initial final trace
