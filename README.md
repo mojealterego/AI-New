@@ -30,6 +30,7 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 - docs/ROADMAP.md — sequential delivery gates and acceptance criteria.
 - docs/UPSTREAM_PROVENANCE.md — paper and reference implementation provenance.
 - docs/VERIFICATION_STATUS.md — current verification evidence and known blockers.
+docs/LEAN_4_33_PARSER_AUDIT.md — grammar evidence and limits of the Lean 4.33.0 lexical audit.
 
 The current implementation is an independently authored foundation. It does not vendor code from the reference repository.
 
