@@ -312,6 +312,7 @@ class LeanAuditTests(unittest.TestCase):
 
         ordinary, errors = audit_lean.mask_non_code(
             'def message : String := "literal {sorry}"\n'
+            'def pair := ("dbg_trace", "literal {sorry}")\n'
         )
         self.assertEqual(errors, [])
         self.assertNotRegex(ordinary, r"\bsorry\b")
