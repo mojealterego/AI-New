@@ -116,3 +116,13 @@ example :
       BigStep bigStepEmitMachine bigStepEmitInitial 1 :=
   (BigStep.iff_exists_runFuel
     bigStepEmitMachine bigStepEmitInitial 1).symm
+
+
+/-- Every finite frontier of the loop remains at a non-halt instruction. -/
+example :
+    ∀ fuel, ∃ current,
+      runFuel bigStepLoopMachine fuel (bigStepLoopConfiguration 0) =
+        .fuelExhausted current ∧
+      bigStepLoopMachine.instruction current.label ≠ .halt :=
+  Diverges.active_frontier bigStepLoop_diverges
+
