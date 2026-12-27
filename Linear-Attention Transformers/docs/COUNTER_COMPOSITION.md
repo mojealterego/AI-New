@@ -46,8 +46,9 @@ silently reset by the linker.
 - `CompositionLabel` and `linkedConfiguration`;
 - `composeMachine`, which remaps every first/second instruction into its
   disjoint tagged namespace and inserts the transfer controller;
-- `step_first_halt_zero`, proving the zero-result branch enters the second
-  block without changing either store;
+- `step_first_fragment`, proving every non-halt instruction in the first block preserves the original one-step semantics;
+- `step_second_fragment`, proving every instruction (including halt) in the second block preserves the original one-step semantics;
+- `step_first_halt_zero`, proving the zero-result branch enters the second block without changing either store;
 - `step_first_halt_positive`, proving one decrement and entry into the
   transfer controller;
 - `step_transfer`, proving one increment of the second input register and
