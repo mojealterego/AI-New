@@ -1045,7 +1045,7 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 ### Symulacje
 - Dodano oracle i 4 testy kompozycji.
 - Transfer: 13 wartości źródła × 5 istniejących wartości wejścia celu.
-- Pełne złożenie identity→double: wejścia 0–16; budżet dokładny `9n+4`, budżet `9n+3` daje FUEL_EXHAUSTED.
+- Pełne złożenie identity→double: wejścia 0–256 (**257/257 PASS**); budżet dokładny `9n+4`, budżet `9n+3` daje FUEL_EXHAUSTED.
 - Izolowany harness: **4/4 PASS** normalnie, **4/4 PASS** pod `python -O`; `py_compile` PASS.
 - Full suite ma 70 metod, ale nie uruchomiono go w całości.
 
