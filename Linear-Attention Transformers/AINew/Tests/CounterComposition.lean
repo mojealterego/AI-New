@@ -27,10 +27,10 @@ def compositionIncrementMachine : CounterMachine Nat Nat where
     | _ => .halt
 
 example :
-    (initialCompositionConfiguration compositionFirstHaltMachine 0 7).counters (.inl 0) = 7 := rfl
+    (initialCompositionConfiguration compositionFirstHaltMachine compositionSecondHaltMachine 0 7).counters (.inl 0) = 7 := rfl
 
 example :
-    (initialCompositionConfiguration compositionFirstHaltMachine 0 7).counters (.inr 0) = 0 := rfl
+    (initialCompositionConfiguration compositionFirstHaltMachine compositionSecondHaltMachine 0 7).counters (.inr 0) = 0 := rfl
 
 example :
     (composeMachine compositionFirstHaltMachine compositionSecondHaltMachine 0 0)
