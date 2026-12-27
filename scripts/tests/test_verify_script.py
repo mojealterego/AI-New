@@ -65,7 +65,7 @@ def create_fake_tools(
     (fake_bin / "lean").write_text(
         '#!/bin/sh\n'
         'if [ "$1" = "--version" ]; then\n'
-        f'  printf "%s\\\\n" "{lean_version}"\n'
+        f'  printf "%s\\n" "{lean_version}"\n'
         '  exit 0\n'
         'fi\n'
         'exit 90\n',
@@ -77,8 +77,8 @@ def create_fake_tools(
     if include_lake:
         (fake_bin / "lake").write_text(
             '#!/bin/sh\n'
-            'printf "%s\\\\n" "$*" >> "$MOCK_LAKE_CALLS"\n'
-            'if [ "$1" = "--version" ]; then printf "%s\\\\n" "Lake mock"; exit 0; fi\n'
+            'printf "%s\\n" "$*" >> "$MOCK_LAKE_CALLS"\n'
+            'if [ "$1" = "--version" ]; then printf "%s\\n" "Lake mock"; exit 0; fi\n'
             'if [ "$1" = "exe" ] && [ "$2" = "cache" ] && [ "$3" = "get" ]; then exit 0; fi\n'
             f'if [ "$1" = "build" ]; then exit {lake_build_exit}; fi\n'
             'exit 91\n',
@@ -151,7 +151,7 @@ class VerifyScriptIntegrationTests(unittest.TestCase):
             contents = log.read_text(encoding="utf-8")
             self.assertIn("UTC timestamp:", contents)
             self.assertIn("Lean toolchain pin: leanprover/lean4:v4.33.0", contents)
-            self.assertIn("20 tests", contents)
+            self.assertIn("Ran 22 tests", contents)
             self.assertIn("Verification command completed", contents)
             calls = calls_file.read_text(encoding="utf-8").splitlines()
             self.assertEqual(calls, ["--version", "exe cache get", "build"])
