@@ -912,7 +912,7 @@ W `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośr
 - Wykonano niezależny evaluator na `fractions.Fraction`: przestrzenie klucza i wartości obejmują wymiary 1–8; seed `20261227`; 8 przypadków na wymiar klucza; łącznie 64 przypadki i 768 dokładnych tożsamości.
 - Zakres: rank-one read, zero query, one-hot column read, recurrent/parallel equivalence, additive write, normalizer update, normalized read z dodatnim mianownikiem, rozwinięcie ogólnego delta update, granice β=0/α=0, one-hot interpolation i overwrite.
 - Nowe testy: **5/5 PASS** na Python 3.13.5; niezależny skrypt PASS zarówno zwyczajnie, jak i z `python -O`; oba pliki przeszły `py_compile`. SHA blobów lokalnych jest identyczne z SHA blobów na GitHub.
-- Aktualny zestaw ma 41 metod: 23 audytora, 8 symulatora tras, 5 oracle matematycznego, 5 integracyjnych verify.sh. Pełny zestaw 41 metod nie został jeszcze uruchomiony jako całość. Historyczne 25/25 nie obejmuje nowych testów.
+- Na pośrednim checkpointcie oracle matematycznego zestaw miał 41 metod: 23 audytora, 8 symulatora tras, 5 oracle matematycznego i 5 integracyjnych verify.sh. Nie uruchomiono go w całości. Późniejsze testy maszyny licznikowej podniosły bieżący zestaw do 52 metod; pełny zestaw 52 również oczekuje na uruchomienie. Historyczne 25/25 nie obejmuje nowych testów.
 - Ten etap realizuje artefakt i testy własnościowe Gate 1, ale nie jest porównaniem przez Lean elaborator ani kernel. P0 nadal BLOCKED; build Lean 4.33.0 oraz audyt proof dependencies pozostają NOT RUN. Nie oznaczać Gate 1 jako DONE.
 
 
