@@ -1147,10 +1147,13 @@ theorem transfer_loop_terminal_trace_unique
     simp [composeMachine, hSecondStartHalt]
   have hFinalEqual :=
     Steps.final_unique hTrace hCanonical hFinalHalt hCanonicalHalt
-  constructor
-  · subst final
-    exact Steps.length_unique_of_halted_final hTrace hCanonical hCanonicalHalt
-  · exact hFinalEqual
+  have hCanonicalAtFinal :
+      Steps (composeMachine first second firstResult secondInput) (2 * n + 1)
+        (linkedConfiguration (.first haltLabel) stores.first stores.second output)
+        final := by
+    simpa [hFinalEqual] using hCanonical
+  exact ⟨Steps.length_unique_of_halted_final hTrace hCanonicalAtFinal hFinalHalt,
+    hFinalEqual⟩
 
 
 end AINew.Machine.CounterCompositionLoop
