@@ -1038,4 +1038,116 @@ theorem Steps.deterministic
           exact ih hRestRight
 
 
+
+
+/-- Two finite traces of a deterministic machine cannot end at different halted states. -/
+theorem Steps.final_unique
+    {Counter : Type w} {Label : Type x}
+    [DecidableEq Counter]
+    {machine : CounterMachine Counter Label}
+    {fuelLeft fuelRight : Nat}
+    {initial leftFinal rightFinal : Configuration Counter Label}
+    (hLeft : Steps machine fuelLeft initial leftFinal)
+    (hRight : Steps machine fuelRight initial rightFinal)
+    (hLeftHalt : machine.instruction leftFinal.label = .halt)
+    (hRightHalt : machine.instruction rightFinal.label = .halt) :
+    leftFinal = rightFinal := by
+  induction hLeft generalizing fuelRight rightFinal with
+  | refl configuration =>
+      cases hRight with
+      | refl =>
+          rfl
+      | @tail fuel initial next final hStep hRest =>
+          have hNone : step machine configuration = none :=
+            (step_eq_none_iff_halt machine configuration).2 hLeftHalt
+          rw [hNone] at hStep
+          contradiction
+  | @tail fuel initial next final hStep hRest ih =>
+      cases hRight with
+      | refl configuration =>
+          have hNone : step machine initial = none :=
+            (step_eq_none_iff_halt machine initial).2 hRightHalt
+          rw [hNone] at hStep
+          contradiction
+      | @tail fuelRight initialRight nextRight finalRight hStepRight hRestRight =>
+          have hNext := step_deterministic machine initial hStep hStepRight
+          cases hNext
+          exact ih hRestRight hLeftHalt hRightHalt
+
+/-- Two finite traces to the same halted state have the same exact length. -/
+theorem Steps.length_unique_of_halted_final
+    {Counter : Type w} {Label : Type x}
+    [DecidableEq Counter]
+    {machine : CounterMachine Counter Label}
+    {fuelLeft fuelRight : Nat}
+    {initial final : Configuration Counter Label}
+    (hLeft : Steps machine fuelLeft initial final)
+    (hRight : Steps machine fuelRight initial final)
+    (hFinalHalt : machine.instruction final.label = .halt) :
+    fuelLeft = fuelRight := by
+  induction hLeft generalizing fuelRight with
+  | refl configuration =>
+      cases hRight with
+      | refl =>
+          rfl
+      | @tail fuel initial next final hStep hRest =>
+          have hNone : step machine configuration = none :=
+            (step_eq_none_iff_halt machine configuration).2 hFinalHalt
+          rw [hNone] at hStep
+          contradiction
+  | @tail fuel initial next final hStep hRest ih =>
+      cases hRight with
+      | refl configuration =>
+          have hNone : step machine initial = none :=
+            (step_eq_none_iff_halt machine initial).2 hFinalHalt
+          rw [hNone] at hStep
+          contradiction
+      | @tail fuelRight initialRight nextRight finalRight hStepRight hRestRight =>
+          have hNext := step_deterministic machine initial hStep hStepRight
+          cases hNext
+          have hRestLength := ih hRestRight hFinalHalt
+          omega
+
+/--
+Reverse characterization of the transfer loop when the second machine's
+entry instruction is terminal. Any finite linked trace from the first halt
+to a terminal state must be the canonical 2*n+1 handoff trace.
+-/
+theorem transfer_loop_terminal_trace_unique
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (n fuel : Nat)
+    (stores : TransferStores FirstCounter SecondCounter)
+    (output : Nat)
+    (final : Configuration (Sum FirstCounter SecondCounter)
+      (CompositionLabel FirstLabel SecondLabel))
+    (hFirstHalt : first.instruction haltLabel = .halt)
+    (hSource : stores.first firstResult = n)
+    (hSecondStartHalt : second.instruction second.start = .halt)
+    (hTrace : Steps (composeMachine first second firstResult secondInput) fuel
+      (linkedConfiguration (.first haltLabel) stores.first stores.second output)
+      final)
+    (hFinalHalt :
+      (composeMachine first second firstResult secondInput).instruction final.label = .halt) :
+    fuel = 2 * n + 1 ∧
+      final = linkedConfiguration (.second second.start)
+        (transferStores firstResult secondInput n stores).first
+        (transferStores firstResult secondInput n stores).second output := by
+  have hCanonical := transfer_loop_steps first second firstResult secondInput
+    haltLabel n stores output hFirstHalt hSource
+  have hCanonicalHalt :
+      (composeMachine first second firstResult secondInput).instruction
+        (.second second.start) = .halt := by
+    simp [composeMachine, hSecondStartHalt]
+  constructor
+  · exact Steps.length_unique_of_halted_final hTrace hCanonical hFinalHalt
+  · exact Steps.final_unique hTrace hCanonical hFinalHalt hCanonicalHalt
+
+
 end AINew.Machine.CounterCompositionLoop
