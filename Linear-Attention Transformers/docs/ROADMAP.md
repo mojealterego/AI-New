@@ -201,6 +201,9 @@ Zakres:
 - [x] dowieść `SequentialLinkedRun.sound`: każdy certyfikat dekompozycji daje dokładny ślad linkera;
 - [x] dowieść `steps_compose_decompose`: każdy skończony ślad rozpoczynający się w pierwszym namespace i kończący w drugim rozkłada się na zwykłe kroki pierwszego programu, wszystkie kompletne rundy transferu, zero-exit i ślad drugiego programu; endpoint drugiego programu może być aktywny (SOURCE-READY, kernel-check oczekuje);
 - [x] dowieść zachowania pierwszej przestrzeni liczników podczas dowolnego suffixu drugiego programu przez `steps_second_preserves_first`;
+- [x] zmienić certyfikat `SequentialLinkedRun` na obliczalny `Type`, aby bez eliminacji `Prop` obliczać liczbę kroków każdego segmentu;
+- [x] dodać projekcje `firstStepCount`, `transferRoundCount`, `secondStepCount`, `firstHaltValue` oraz dowód `final_result_zero` i równości liczby rund z wartością pierwszego rejestru;
+- [x] udowodnić dokładny wzór `fuel_decomposition_using_firstHaltValue`: `T = T_first + (2*n+1) + T_second` (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać oracle `decompose_linked_execution` z reprezentacją pełnych cykli transferu oraz częściowych przebiegów FIRST/TRANSFER/SECOND; dodać 2 regresje dekompozycji dla pełnych, aktywnych i częściowych stanów (dodane, wykonanie oczekuje);
 - [ ] dodać jednolitą gramatykę i odwrotną dekompozycję także dla śladów kończących się przed wejściem do drugiego namespace (w FIRST lub w połowie TRANSFER), a następnie udowodnić pełną równoważność semantyk częściowych w obie strony, w tym zachowanie i odbicie divergence;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
