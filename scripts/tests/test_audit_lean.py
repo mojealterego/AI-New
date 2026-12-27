@@ -249,7 +249,7 @@ class LeanAuditTests(unittest.TestCase):
 
 
     def test_interpolation_text_is_ignored_but_expression_is_scanned(self) -> None:
-        for prefix in ("s!", "m!", "f!"):
+        for prefix in ("s!", "m!", "f!", "v!"):
             with self.subTest(prefix=prefix):
                 source = f'def message := {prefix}"literal sorry {{by sorry}}"\n'
                 masked, errors = audit_lean.mask_non_code(source)
