@@ -200,20 +200,23 @@ def apply_token(
 
 
 def token_operation_is_legal(configuration: Configuration, token: Token) -> bool:
-    """Check the Lean Legal predicate for a generated transition operation."""
+    """Check the Lean Legal predicate for a well-formed machine token."""
     if token == ("bos",) or token == ("input",):
         return True
     if not (isinstance(token, tuple) and len(token) == 3 and token[0] == "step"):
         return False
     operation = token[2]
-    if isinstance(operation, tuple) and len(operation) == 2 and operation[0] == "decrement":
+    if not isinstance(operation, tuple) or not operation:
+        return False
+    kind = operation[0]
+    if kind in {"noop", "emit"}:
+        return len(operation) == 1
+    if kind in {"increment", "decrement"} and len(operation) == 2:
         counter = operation[1]
-        return (
-            _natural(counter)
-            and counter < len(configuration.counters)
-            and configuration.counters[counter] > 0
-        )
-    return True
+        if not _natural(counter) or counter >= len(configuration.counters):
+            return False
+        return kind == "increment" or configuration.counters[counter] > 0
+    return False
 
 
 def token_is_stop(machine: Machine, token: Token) -> bool:
