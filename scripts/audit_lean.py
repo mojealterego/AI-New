@@ -247,10 +247,24 @@ def audit(root: Path) -> dict:
         })
 
     requirements = lake_config.get("require", [])
+    if not isinstance(requirements, list):
+        requirements = []
+        errors.append({
+            "path": "lakefile.toml",
+            "issue": "require declarations must be an array of tables",
+        })
+    elif len(requirements) != 1:
+        errors.append({
+            "path": "lakefile.toml",
+            "issue": "unexpected extra Lake dependency declarations",
+            "expected": 1,
+            "found": len(requirements),
+        })
+
     mathlib_requirements = [
         item for item in requirements
         if isinstance(item, dict) and item.get("name") == "mathlib"
-    ] if isinstance(requirements, list) else []
+    ]
     if len(mathlib_requirements) != 1:
         errors.append({
             "path": "lakefile.toml",
