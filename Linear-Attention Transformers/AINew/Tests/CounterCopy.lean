@@ -49,7 +49,3 @@ example :
       .halted (copyState 5 5 14 0 4) := by
   simpa using runFuel_copy_exact 5 9 4
 
-/-- Output history is invariant under the copy macro. -/
-example (n destination output : Nat) :
-    (runFuel_copy_exact n destination output).1 = (runFuel_copy_exact n destination output).1 :=
-  rfl
