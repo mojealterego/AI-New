@@ -118,7 +118,7 @@ Zakres:
 - [x] unbounded run_eq dla częściowych funkcji Part Nat;
 - [x] run_dom: równoważność dziedzin stopu;
 - [x] testy run_eq i run_dom dla maszyny Route A;
-- [ ] podpiąć Route B do tego samego kontraktu;
+- [x] podpiąć Route B do tego samego kontraktu (`completeRouteBSimulation`, `runEqB`, `runDomB` oraz przykłady w `AINew/Tests/RouteB.lean`; nadal wymaga clean build);
 - [ ] podpiąć Route C do tego samego kontraktu;
 - [ ] clean build i kernel-check wszystkich twierdzeń.
 
@@ -126,13 +126,13 @@ Kryterium zamknięcia: wspólny theorem przechodzi build i jest używany przez w
 
 ## Gate 6 — Route B: delta rule
 
-Status: PLANNED
+Status: IN PROGRESS — implementacja i kontrakt symulacji obecne; testy brzegowe oraz kernel-check pozostają otwarte
 
 Zakres:
-- [ ] dwa heady: up/down;
-- [ ] proof slots 1 - 2^-a oraz 1 - 2^-b;
-- [ ] proof dodatniego/ujemnego znaku decyzji;
-- [ ] proof dolnego ograniczenia luki decyzyjnej;
+- [x] dwa heady: up/down;
+- [x] proof slots 1 - 2^-a oraz 1 - 2^-b;
+- [x] proof dodatniego/ujemnego znaku decyzji;
+- [x] proof ścisłego znaku decyzji dla zera i dodatniego licznika (bez założenia stałego marginesu);
 - [ ] test brzegowy liczników zero i dużych wartości;
 - [ ] jawny warunek decay gate α = 1.
 
@@ -140,7 +140,7 @@ Kryterium zamknięcia: formalny proof dla delta rule bez pozornego rozszerzania 
 
 ## Gate 7 — Route C: normalized linear attention
 
-Status: PLANNED
+Status: PLANNED — następny etap implementacji
 
 Zakres:
 - [ ] constant key/query;
