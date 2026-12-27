@@ -1214,3 +1214,14 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Pełny AST nie jest jeszcze obsłużony: projekcje, Pair, primitive recursion i μ-search są jawnie odrzucane (`none`).
 - Python: 76 metod; nowych unittest brak. Lean 4.33.0 elaboracja/build/kernel-check i pełny Python suite: NOT RUN. SOURCE-READY, nie PROOF-PASS.
 - Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler macros: source-preserving register copy (27 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterCopy.lean`, trzy rejestry: source, destination, scratch; sześć instrukcji/etykiet; bez prymitywnej instrukcji copy.
+- Semantyka: `(S,D,T,O) -> (S,D+S,0,O)` dla wejściowego scratch=0.
+- Faza transferu: `3*n+1`; faza restore: `2*n+1`; pełny przebieg: `5*n+2`.
+- `copy_steps`, `runFuel_copy_exact` i `runFuel_copy_one_short` dowodzą dokładnego końca i granicy paliwa; `copy_register_bigStep` i `copy_register_part_correct` wiążą target register z Part.
+- Dodano `scripts/counter_copy_oracle.py` i 6 metod testowych: zakres source 0–33, destination grid 20×20, output invariant, one-short, walidacja i deterministyczność. 6/6 PASS normalnie i pod `python -O`; `py_compile` PASS.
+- Import modułu oraz Lean regressions dodane do default targetu. Inwentarz: 82 metody Python/9 plików; pełny suite nieuruchomiony jako komplet.
+- Następny zakres: Cantor pairing/unpairing. Copy macro samo nie realizuje jeszcze projekcji ani pair.
+- Lean 4.33.0, `lake build`, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
