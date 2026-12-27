@@ -55,20 +55,25 @@ the incremented value, and the result is `fuelExhausted`.
 - `runFuel_transfer_loop`: exact-budget endpoint theorem;
 - `runFuel_transfer_loop_status`: exact-budget status theorem;
 - `runFuel_transfer_loop_one_short`: one-short budget theorem.
+- `FirstNamespaceTrace` and `firstNamespaceTrace_iff_steps`: reverse equivalence for first-fragment traces constrained to remain in the first namespace;
+- `steps_second_fragment_iff`: reverse equivalence for traces remaining in the second namespace;
+- `step_transfer_inv` and `step_first_halt_inv`: inverse transfer and halt-boundary classifiers;
+- `Steps.final_unique` and `Steps.length_unique_of_halted_final`: uniqueness of terminal endpoint and exact length;
+- `transfer_loop_terminal_trace_unique`: reverse transfer theorem when the second start instruction is halt.
 
 Compile-time examples are in `AINew/Tests/CounterCompositionLoop.lean`, and
 both Lean modules are imported by the default `AINew.lean` target.
 
 ## Regression evidence
 
-The composition oracle test module now has six methods. The added exact-boundary
+The composition oracle test module now has eight methods. The added exact-boundary
 test checks source values 0–256 against three pre-existing target values
 (0, 3 and 11): **771 exact-budget runs** and **771 one-short runs**. It checks
 the transition count, phase, label, source/target stores and output counter.
 
 The current local Python 3.13 reference-model harness passed **6/6 tests**.
 This harness was independently reconstructed from the committed oracle's
-contract; the repository's complete 72-method unittest suite has not been
+contract; the repository's complete 74-method unittest suite has not been
 run, nor has the exact remote test module been executed as a full checkout.
 
 ## Verification limits
@@ -77,4 +82,4 @@ The Lean source is committed and imported, but Lean 4.33.0/Lake is unavailable
 in the current environment. Therefore elaboration, `lake build` and kernel
 checking are **NOT RUN**. The declarations are SOURCE-READY only, not
 BUILD-PASS or PROOF-PASS. The next required verification is the pinned Lean
-build and kernel replay, followed by the full 72-method Python suite.
+build and kernel replay, followed by the full 74-method Python suite.
