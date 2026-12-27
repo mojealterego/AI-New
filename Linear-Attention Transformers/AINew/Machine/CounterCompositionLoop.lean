@@ -1420,7 +1420,7 @@ theorem steps_compose_decompose
             have hInstructionEq : start = embedFirstConfiguration secondCounters initial := rfl
             subst start
             cases hInstruction : first.instruction initial.label with
-          | increment counter nextLabel =>
+            | increment counter nextLabel =>
               have hNotHalt : first.instruction initial.label ≠ .halt := by
                 simp [hInstruction]
               have hComm := step_first_fragment first second firstResult secondInput
@@ -1444,7 +1444,7 @@ theorem steps_compose_decompose
                   exact SequentialLinkedRun.firstStep hNotHalt hOriginal
                     (ih tailFuel hLess initial nextOriginal secondCounters
                       finalFirstCounters finalSecond hRest')
-          | zeroOrDecrement counter zeroBranch positiveBranch =>
+            | zeroOrDecrement counter zeroBranch positiveBranch =>
               have hNotHalt : first.instruction initial.label ≠ .halt := by
                 simp [hInstruction]
               have hComm := step_first_fragment first second firstResult secondInput
@@ -1468,7 +1468,7 @@ theorem steps_compose_decompose
                   exact SequentialLinkedRun.firstStep hNotHalt hOriginal
                     (ih tailFuel hLess initial nextOriginal secondCounters
                       finalFirstCounters finalSecond hRest')
-          | emit nextLabel =>
+            | emit nextLabel =>
               have hNotHalt : first.instruction initial.label ≠ .halt := by
                 simp [hInstruction]
               have hComm := step_first_fragment first second firstResult secondInput
@@ -1492,7 +1492,7 @@ theorem steps_compose_decompose
                   exact SequentialLinkedRun.firstStep hNotHalt hOriginal
                     (ih tailFuel hLess initial nextOriginal secondCounters
                       finalFirstCounters finalSecond hRest')
-          | halt =>
+            | halt =>
               by_cases hZero : initial.counters firstResult = 0
               · have hEnter :
                     step (composeMachine first second firstResult secondInput)
