@@ -151,7 +151,7 @@ class VerifyScriptIntegrationTests(unittest.TestCase):
             contents = log.read_text(encoding="utf-8")
             self.assertIn("UTC timestamp:", contents)
             self.assertIn("Lean toolchain pin: leanprover/lean4:v4.33.0", contents)
-            self.assertIn("Ran 22 tests", contents)
+            self.assertIn("Ran 23 tests", contents)
             self.assertIn("Verification command completed", contents)
             calls = calls_file.read_text(encoding="utf-8").splitlines()
             self.assertEqual(calls, ["--version", "exe cache get", "build"])
