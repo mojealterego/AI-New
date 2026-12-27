@@ -38,7 +38,7 @@ Projekt ma dwa odrębne produkty:
 
 | Obszar | Stan źródłowy | Co pozostaje do wykazania |
 |---|---|---|
-| Exact-rational core | `AINew/Model/LinearAttention.lean` zawiera wektory/mac ierze nad ℚ, odczyty i zapisy oraz wybrane lematy | Clean build, testy własnościowe i niezależny ewaluator |
+| Exact-rational core | `AINew/Model/LinearAttention.lean` zawiera wektory i macierze nad ℚ, odczyty i zapisy oraz wybrane lematy | Clean build, testy własnościowe i niezależny ewaluator |
 | Maszyna licznikowa | `AINew/Machine/Counter.lean` i `Tokens.lean` | Pełny zestaw maszyn regresyjnych i kernel-check |
 | Transformer/dekoder | `AINew/Model/Transformer.lean`, `Decoder.lean`, `Nonlinear.lean` | Clean build i regresje end-to-end |
 | Route A | `AINew/Simulation/RouteA.lean`, `RouteAInvariant.lean` | Kernel-check całego łańcucha symulacji |
@@ -197,15 +197,413 @@ Runtime i adaptery mogą być rozwijane po ustabilizowaniu kontraktów formalnyc
 
 1. Zweryfikować dwa niezależne heady: up i down.
 2. Potwierdzić równania slotów:
-   - up: (u_a = 1 - 2^{-a}),
-   - down: (d_b = 1 - 2^{-b}).
-3. Potwierdzić ścisły warunek (alpha = 1) i siłę zapisu (eta = 1/2).
+   - up: `$u_a = 1 - 2^{-a}# AI-New — Roadmap 1
+
+**Dokument wykonawczy:** kolejność prac od aktualnego stanu repozytorium do formalnie zweryfikowanego wyniku i oddzielnego runtime eksperymentalnego.  
+**Repozytorium:** `mojealterego/AI-New`  
+**Gałąź docelowa:** `main`  
+**Język formalizacji:** Lean 4  
+**Przypięty toolchain:** `leanprover/lean4:v4.33.0`  
+**Przypięta zależność:** Mathlib `db584cd6d46c92f209a44c0f1c829460d327499d`  
+**Stan odniesienia:** commit `70e780f2d4e1d3a1551f3734b8ddf8c297994a62` (27 grudnia 2026).
+
+---
+
+## 1. Cel i zasady wykonania
+
+Celem AI-New jest stworzenie niezależnej, odtwarzalnej formalizacji konstrukcji z pracy *Linear-Attention Transformers Are Turing Complete: A Machine-Checked Proof in Lean 4* (arXiv:2612.39772v1), a następnie zbadanie granic jej praktycznej realizacji.
+
+Projekt ma dwa odrębne produkty:
+
+1. **Warstwa formalna exact-ℚ** — definicje, konstrukcje i twierdzenia sprawdzane przez kernel Lean.
+2. **Warstwa eksperymentalna finite-precision** — niezależny runtime, symulacje błędów numerycznych i benchmarki. Nie dziedziczy twierdzeń o zupełności Turinga z modelu exact-ℚ.
+
+### Nienaruszalne reguły
+
+- Pracować na istniejącej gałęzi `main`. Nie tworzyć gałęzi roboczych i nie usuwać istniejących plików.
+- Przed zmianą pliku odczytać jego aktualną zawartość z repozytorium; aktualizować na podstawie bieżącego SHA.
+- Zachować przypięte wersje Lean i Mathlib. Zmiana zależności wymaga osobnego uzasadnienia i ponownego pełnego builda.
+- Nie kopiować kodu z repozytorium referencyjnego, które nie ma wykrytej licencji. Własne implementacje i dowody rozwijać niezależnie, z zachowaniem atrybucji pracy naukowej.
+- Zakaz `sorry`, nowych aksjomatów projektowych, `unsafe`, niekontrolowanego `partial` i ukrywania założeń w proof-critical scope.
+- Nie uznawać obecności pliku, opisu, przykładu ani zielonego statusu CI za dowód poprawności matematycznej.
+- Każde twierdzenie musi zostać elaborowane i zaakceptowane przez kernel Lean w przypiętym środowisku.
+- Odróżniać: **SOURCE-READY** (kod źródłowy istnieje), **BUILD-PASS** (clean build przechodzi), **PROOF-PASS** (wymagane twierdzenia i audyt przechodzą), **EXPERIMENT-PASS** (wynik pomiaru odtworzony). Tylko ostatnie trzy statusy mogą zamknąć odpowiednią bramkę.
+- Nie przedstawiać wyczerpania paliwa jako dowodu niekończenia obliczenia.
+- Każdy etap kończyć raportem: zmienione pliki, SHA commitów, polecenia, wyniki, niezaliczone testy i pozostałe ryzyka.
+
+## 2. Stan wejściowy
+
+### 2.1 Elementy obecne w repozytorium
+
+| Obszar | Stan źródłowy | Co pozostaje do wykazania |
+|---|---|---|
+| Exact-rational core | `AINew/Model/LinearAttention.lean` zawiera wektory i macierze nad ℚ, odczyty i zapisy oraz wybrane lematy | Clean build, testy własnościowe i niezależny ewaluator |
+| Maszyna licznikowa | `AINew/Machine/Counter.lean` i `Tokens.lean` | Pełny zestaw maszyn regresyjnych i kernel-check |
+| Transformer/dekoder | `AINew/Model/Transformer.lean`, `Decoder.lean`, `Nonlinear.lean` | Clean build i regresje end-to-end |
+| Route A | `AINew/Simulation/RouteA.lean`, `RouteAInvariant.lean` | Kernel-check całego łańcucha symulacji |
+| Wspólny kontrakt | `AINew/Simulation/Interface.lean` | Build i integracja wszystkich trzech tras |
+| Route B | `AINew/Simulation/RouteB.lean`, `RouteBInvariant.lean` | Kernel-check, uzupełnienie i uruchomienie macierzy testów |
+| Route C | Brak kompletnej implementacji trasy | Cała konstrukcja, inwariant i integracja |
+| Testy | `AINew/Tests/` zawiera przykłady Core, Decoder, Route A i Route B | Uruchomienie wszystkich przykładów oraz rozszerzenie testów własnościowych |
+| Reprodukowalność | `lakefile.toml`, `lean-toolchain`, `scripts/verify.sh` | Rzeczywiste wykonanie w środowisku z Lean/Lake |
+| Audyt formalny | Nie ma kompletnego niezależnego audytora | Axiom/sorry audit, replay, mutation tests |
+| Runtime numeryczny | Niezaimplementowany | Oddzielna implementacja i eksperymenty |
+
+**Ważne:** powyższy stan oznacza obecność kodu źródłowego na wskazanym commicie. Nie oznacza, że pliki przeszły kompilację Lean. Ostatni dostępny raport weryfikacji wyraźnie wskazuje, że Lean/Lake nie zostały uruchomione w ówczesnym środowisku.
+
+### 2.2 Kluczowe pliki
+
+- `AINew.lean` — agreguje moduły i testy.
+- `AINew/Model/LinearAttention.lean` — podstawowe operacje matematyczne.
+- `AINew/Machine/Counter.lean`, `AINew/Machine/Tokens.lean` — semantyka maszyny i tokenów.
+- `AINew/Model/Transformer.lean`, `AINew/Model/Decoder.lean` — model i dekoder.
+- `AINew/Simulation/Interface.lean` — wspólny kontrakt symulacji.
+- `AINew/Simulation/RouteA.lean`, `RouteAInvariant.lean` — Route A.
+- `AINew/Simulation/RouteB.lean`, `RouteBInvariant.lean` — Route B.
+- `AINew/Tests/` — przykłady i regresje.
+- `docs/ROADMAP.md` — pierwotna mapa bramek.
+- `docs/VERIFICATION_STATUS.md` — historia dowodów wykonania i ograniczeń środowiska.
+
+---
+
+## 3. Zależności i kolejność realizacji
+
+Nie rozpoczynać dowodów twierdzeń głównych, zanim nie przejdą zależne bramki.
+
+```text
+P0 Reprodukowalny build i inwentaryzacja
+ |
+ v
+P1 Exact-ℚ core + semantyka maszyny + transformer/dekoder
+ |
+ v
+P2 Route A: pełny proof i audyt kernelowy
+ |
+ v
+P3 Route B: pełny proof i audyt kernelowy
+ |
+ v
+P4 Route C: konstrukcja + inwariant + proof
+ |
+ v
+P5 Wspólny kontrakt dla A/B/C
+ |
+ v
+P6 Minsky bridge i kompilacja funkcji częściowo rekurencyjnych
+ |
+ v
+P7 Główne twierdzenia i nierozstrzygalność stopu
+ |
+ v
+P8 Niezależny audyt formalny i mutation testing
+ |
+ +------------------------------+
+ |                              |
+ v                              v
+P9 Runtime finite-precision     P10 Adaptery architektur
+ |                              |
+ +---------------+--------------+
+                 v
+        P11 Benchmarki i wydanie
+```
+
+Runtime i adaptery mogą być rozwijane po ustabilizowaniu kontraktów formalnych, ale nie mogą blokować ani osłabiać dowodów exact-ℚ.
+
+---
+
+## 4. Plan wykonawczy
+
+## P0 — Reprodukowalność, integralność i baseline
+
+**Priorytet:** krytyczny  
+**Status wejściowy:** SOURCE-READY / BUILD-NOT-VERIFIED
+
+### Zadania
+
+1. Odczytać aktualny HEAD, drzewo plików, manifest zależności i wszystkie importy.
+2. Sprawdzić zgodność `lean-toolchain`, `lakefile.toml` i wersji Mathlib.
+3. Uruchomić `sh scripts/verify.sh` oraz niezależnie `lake exe cache get` i `lake build`.
+4. Wykonać build w czystym środowisku, nie opierając się wyłącznie na lokalnym cache.
+5. Zapisać logi stdout/stderr, wersje narzędzi, identyfikator commit i czas wykonania.
+6. Zweryfikować kompletność importów z `AINew.lean`; żaden test nie może pozostawać poza domyślnym targetem bez uzasadnienia.
+7. Dodać skrypt audytowy, który wykrywa niedozwolone konstrukcje proof-critical (`sorry`, `admit`, nowe `axiom`, `unsafe`, `partial`, `opaque`) i raportuje trafienia wraz z plikami oraz liniami.
+
+### Kryteria akceptacji
+
+- [ ] Pinned Lean 4.33.0 uruchamia się bez zmiany toolchainu.
+- [ ] Mathlib rozwiązuje się do przypiętego commita.
+- [ ] Clean `lake build` kończy się kodem 0.
+- [ ] Wszystkie moduły i przykłady są objęte targetem.
+- [ ] Raport reprodukowalności jest zapisany i zawiera dokładne polecenia oraz wyniki.
+- [ ] Audyt źródeł nie znajduje niedozwolonych skrótów w proof-critical scope albo wszystkie wyjątki mają formalnie uzasadniony zakres i nie są częścią dowodów projektu.
+
+**Niepowodzenie:** poprawiać błędy elaboracji i zależności przed dodawaniem kolejnych twierdzeń. Nie omijać błędów wyłączeniem modułu z importów.
+
+## P1 — Domknięcie matematycznego rdzenia i semantyki
+
+**Priorytet:** krytyczny  
+**Status wejściowy:** SOURCE-READY / BUILD-NOT-VERIFIED
+
+### Zadania
+
+1. Sformalizować kontrakty wymiarów i skończoności dla wektorów oraz macierzy nad ℚ.
+2. Zweryfikować równoważność zapisu rekurencyjnego i równoległego.
+3. Zweryfikować aktualizację normalizatora i przypadki zerowego mianownika.
+4. Zachować jawny warunek dodatniości dla normalizowanego odczytu; nie wykorzystywać własności całkowitego odwrotnego w ℚ jako substytutu dowodu niezerowości.
+5. Dokończyć testy semantyki increment, zero/decrement, emit, halt, legalności operacji i deterministyczności kroku.
+6. Dodać maszyny testowe: identity, double, dodawanie, natychmiastowy halt oraz maszynę z przebiegiem przekraczającym limit paliwa.
+7. Utrzymać rozróżnienie między rzeczywistym zatrzymaniem, wynikiem częściowym i wyczerpaniem paliwa.
+8. Zweryfikować deterministyczność greedy argmax oraz porządek rozstrzygania remisów.
+
+### Kryteria akceptacji
+
+- [ ] Wszystkie definicje i lematy przechodzą kernel Lean.
+- [ ] Testy przypadków granicznych obejmują puste dane, wymiar 1, wartości ujemne tam, gdzie dozwolone, oraz zerowe wektory.
+- [ ] Testy semantyki nie utożsamiają fuel exhaustion z diverging.
+- [ ] Maszyny regresyjne mają jawne oczekiwane wyniki i status zakończenia.
+- [ ] Nie ma niejawnego założenia o dodatnim normalizatorze.
+
+## P2 — Route A: vanilla linear attention
+
+**Priorytet:** krytyczny  
+**Status wejściowy:** SOURCE-READY / BUILD-NOT-VERIFIED
+
+### Zadania
+
+1. Przejść wszystkie elementy konstrukcji Route A od token embedding po unembedding.
+2. Sprawdzić projekcje WK/WV/WQ i aktualizację RAM-slotu.
+3. Sprawdzić odczyt licznika i FFN zero-test.
+4. Zweryfikować ścisłego zwycięzcę logitów dla każdego legalnego następnego kroku.
+5. Zweryfikować inwariant promptu BOS + unary input.
+6. Zweryfikować zgodność jednego kroku transformera z krokiem maszyny.
+7. Zweryfikować połączenie z `StateTransition.Respects`, `run_eq` oraz `run_dom`.
+8. Dodać testy dla wszystkich rodzajów operacji i dla wielu liczników, nie tylko przykładu double.
+
+### Kryteria akceptacji
+
+- [ ] Wszystkie twierdzenia Route A elaborują się i przechodzą kernel.
+- [ ] Pełna symulacja obejmuje start, feed, decyzję, stop i output.
+- [ ] `run_eq` i `run_dom` są sprawdzone w testach regresyjnych.
+- [ ] Testy obejmują legalny decrement, zero-test, emit i halt.
+- [ ] Brak założeń specyficznych dla jednej maszyny w ogólnym twierdzeniu.
+
+## P3 — Route B: delta rule
+
+**Priorytet:** wysoki  
+**Status wejściowy:** SOURCE-READY / BUILD-NOT-VERIFIED
+
+### Zadania
+
+1. Zweryfikować dwa niezależne heady: up i down.
+2. Potwierdzić równania slotów:
+   ,
+   - down: `$d_b = 1 - 2^{-b}# AI-New — Roadmap 1
+
+**Dokument wykonawczy:** kolejność prac od aktualnego stanu repozytorium do formalnie zweryfikowanego wyniku i oddzielnego runtime eksperymentalnego.  
+**Repozytorium:** `mojealterego/AI-New`  
+**Gałąź docelowa:** `main`  
+**Język formalizacji:** Lean 4  
+**Przypięty toolchain:** `leanprover/lean4:v4.33.0`  
+**Przypięta zależność:** Mathlib `db584cd6d46c92f209a44c0f1c829460d327499d`  
+**Stan odniesienia:** commit `70e780f2d4e1d3a1551f3734b8ddf8c297994a62` (27 grudnia 2026).
+
+---
+
+## 1. Cel i zasady wykonania
+
+Celem AI-New jest stworzenie niezależnej, odtwarzalnej formalizacji konstrukcji z pracy *Linear-Attention Transformers Are Turing Complete: A Machine-Checked Proof in Lean 4* (arXiv:2612.39772v1), a następnie zbadanie granic jej praktycznej realizacji.
+
+Projekt ma dwa odrębne produkty:
+
+1. **Warstwa formalna exact-ℚ** — definicje, konstrukcje i twierdzenia sprawdzane przez kernel Lean.
+2. **Warstwa eksperymentalna finite-precision** — niezależny runtime, symulacje błędów numerycznych i benchmarki. Nie dziedziczy twierdzeń o zupełności Turinga z modelu exact-ℚ.
+
+### Nienaruszalne reguły
+
+- Pracować na istniejącej gałęzi `main`. Nie tworzyć gałęzi roboczych i nie usuwać istniejących plików.
+- Przed zmianą pliku odczytać jego aktualną zawartość z repozytorium; aktualizować na podstawie bieżącego SHA.
+- Zachować przypięte wersje Lean i Mathlib. Zmiana zależności wymaga osobnego uzasadnienia i ponownego pełnego builda.
+- Nie kopiować kodu z repozytorium referencyjnego, które nie ma wykrytej licencji. Własne implementacje i dowody rozwijać niezależnie, z zachowaniem atrybucji pracy naukowej.
+- Zakaz `sorry`, nowych aksjomatów projektowych, `unsafe`, niekontrolowanego `partial` i ukrywania założeń w proof-critical scope.
+- Nie uznawać obecności pliku, opisu, przykładu ani zielonego statusu CI za dowód poprawności matematycznej.
+- Każde twierdzenie musi zostać elaborowane i zaakceptowane przez kernel Lean w przypiętym środowisku.
+- Odróżniać: **SOURCE-READY** (kod źródłowy istnieje), **BUILD-PASS** (clean build przechodzi), **PROOF-PASS** (wymagane twierdzenia i audyt przechodzą), **EXPERIMENT-PASS** (wynik pomiaru odtworzony). Tylko ostatnie trzy statusy mogą zamknąć odpowiednią bramkę.
+- Nie przedstawiać wyczerpania paliwa jako dowodu niekończenia obliczenia.
+- Każdy etap kończyć raportem: zmienione pliki, SHA commitów, polecenia, wyniki, niezaliczone testy i pozostałe ryzyka.
+
+## 2. Stan wejściowy
+
+### 2.1 Elementy obecne w repozytorium
+
+| Obszar | Stan źródłowy | Co pozostaje do wykazania |
+|---|---|---|
+| Exact-rational core | `AINew/Model/LinearAttention.lean` zawiera wektory i macierze nad ℚ, odczyty i zapisy oraz wybrane lematy | Clean build, testy własnościowe i niezależny ewaluator |
+| Maszyna licznikowa | `AINew/Machine/Counter.lean` i `Tokens.lean` | Pełny zestaw maszyn regresyjnych i kernel-check |
+| Transformer/dekoder | `AINew/Model/Transformer.lean`, `Decoder.lean`, `Nonlinear.lean` | Clean build i regresje end-to-end |
+| Route A | `AINew/Simulation/RouteA.lean`, `RouteAInvariant.lean` | Kernel-check całego łańcucha symulacji |
+| Wspólny kontrakt | `AINew/Simulation/Interface.lean` | Build i integracja wszystkich trzech tras |
+| Route B | `AINew/Simulation/RouteB.lean`, `RouteBInvariant.lean` | Kernel-check, uzupełnienie i uruchomienie macierzy testów |
+| Route C | Brak kompletnej implementacji trasy | Cała konstrukcja, inwariant i integracja |
+| Testy | `AINew/Tests/` zawiera przykłady Core, Decoder, Route A i Route B | Uruchomienie wszystkich przykładów oraz rozszerzenie testów własnościowych |
+| Reprodukowalność | `lakefile.toml`, `lean-toolchain`, `scripts/verify.sh` | Rzeczywiste wykonanie w środowisku z Lean/Lake |
+| Audyt formalny | Nie ma kompletnego niezależnego audytora | Axiom/sorry audit, replay, mutation tests |
+| Runtime numeryczny | Niezaimplementowany | Oddzielna implementacja i eksperymenty |
+
+**Ważne:** powyższy stan oznacza obecność kodu źródłowego na wskazanym commicie. Nie oznacza, że pliki przeszły kompilację Lean. Ostatni dostępny raport weryfikacji wyraźnie wskazuje, że Lean/Lake nie zostały uruchomione w ówczesnym środowisku.
+
+### 2.2 Kluczowe pliki
+
+- `AINew.lean` — agreguje moduły i testy.
+- `AINew/Model/LinearAttention.lean` — podstawowe operacje matematyczne.
+- `AINew/Machine/Counter.lean`, `AINew/Machine/Tokens.lean` — semantyka maszyny i tokenów.
+- `AINew/Model/Transformer.lean`, `AINew/Model/Decoder.lean` — model i dekoder.
+- `AINew/Simulation/Interface.lean` — wspólny kontrakt symulacji.
+- `AINew/Simulation/RouteA.lean`, `RouteAInvariant.lean` — Route A.
+- `AINew/Simulation/RouteB.lean`, `RouteBInvariant.lean` — Route B.
+- `AINew/Tests/` — przykłady i regresje.
+- `docs/ROADMAP.md` — pierwotna mapa bramek.
+- `docs/VERIFICATION_STATUS.md` — historia dowodów wykonania i ograniczeń środowiska.
+
+---
+
+## 3. Zależności i kolejność realizacji
+
+Nie rozpoczynać dowodów twierdzeń głównych, zanim nie przejdą zależne bramki.
+
+```text
+P0 Reprodukowalny build i inwentaryzacja
+ |
+ v
+P1 Exact-ℚ core + semantyka maszyny + transformer/dekoder
+ |
+ v
+P2 Route A: pełny proof i audyt kernelowy
+ |
+ v
+P3 Route B: pełny proof i audyt kernelowy
+ |
+ v
+P4 Route C: konstrukcja + inwariant + proof
+ |
+ v
+P5 Wspólny kontrakt dla A/B/C
+ |
+ v
+P6 Minsky bridge i kompilacja funkcji częściowo rekurencyjnych
+ |
+ v
+P7 Główne twierdzenia i nierozstrzygalność stopu
+ |
+ v
+P8 Niezależny audyt formalny i mutation testing
+ |
+ +------------------------------+
+ |                              |
+ v                              v
+P9 Runtime finite-precision     P10 Adaptery architektur
+ |                              |
+ +---------------+--------------+
+                 v
+        P11 Benchmarki i wydanie
+```
+
+Runtime i adaptery mogą być rozwijane po ustabilizowaniu kontraktów formalnych, ale nie mogą blokować ani osłabiać dowodów exact-ℚ.
+
+---
+
+## 4. Plan wykonawczy
+
+## P0 — Reprodukowalność, integralność i baseline
+
+**Priorytet:** krytyczny  
+**Status wejściowy:** SOURCE-READY / BUILD-NOT-VERIFIED
+
+### Zadania
+
+1. Odczytać aktualny HEAD, drzewo plików, manifest zależności i wszystkie importy.
+2. Sprawdzić zgodność `lean-toolchain`, `lakefile.toml` i wersji Mathlib.
+3. Uruchomić `sh scripts/verify.sh` oraz niezależnie `lake exe cache get` i `lake build`.
+4. Wykonać build w czystym środowisku, nie opierając się wyłącznie na lokalnym cache.
+5. Zapisać logi stdout/stderr, wersje narzędzi, identyfikator commit i czas wykonania.
+6. Zweryfikować kompletność importów z `AINew.lean`; żaden test nie może pozostawać poza domyślnym targetem bez uzasadnienia.
+7. Dodać skrypt audytowy, który wykrywa niedozwolone konstrukcje proof-critical (`sorry`, `admit`, nowe `axiom`, `unsafe`, `partial`, `opaque`) i raportuje trafienia wraz z plikami oraz liniami.
+
+### Kryteria akceptacji
+
+- [ ] Pinned Lean 4.33.0 uruchamia się bez zmiany toolchainu.
+- [ ] Mathlib rozwiązuje się do przypiętego commita.
+- [ ] Clean `lake build` kończy się kodem 0.
+- [ ] Wszystkie moduły i przykłady są objęte targetem.
+- [ ] Raport reprodukowalności jest zapisany i zawiera dokładne polecenia oraz wyniki.
+- [ ] Audyt źródeł nie znajduje niedozwolonych skrótów w proof-critical scope albo wszystkie wyjątki mają formalnie uzasadniony zakres i nie są częścią dowodów projektu.
+
+**Niepowodzenie:** poprawiać błędy elaboracji i zależności przed dodawaniem kolejnych twierdzeń. Nie omijać błędów wyłączeniem modułu z importów.
+
+## P1 — Domknięcie matematycznego rdzenia i semantyki
+
+**Priorytet:** krytyczny  
+**Status wejściowy:** SOURCE-READY / BUILD-NOT-VERIFIED
+
+### Zadania
+
+1. Sformalizować kontrakty wymiarów i skończoności dla wektorów oraz macierzy nad ℚ.
+2. Zweryfikować równoważność zapisu rekurencyjnego i równoległego.
+3. Zweryfikować aktualizację normalizatora i przypadki zerowego mianownika.
+4. Zachować jawny warunek dodatniości dla normalizowanego odczytu; nie wykorzystywać własności całkowitego odwrotnego w ℚ jako substytutu dowodu niezerowości.
+5. Dokończyć testy semantyki increment, zero/decrement, emit, halt, legalności operacji i deterministyczności kroku.
+6. Dodać maszyny testowe: identity, double, dodawanie, natychmiastowy halt oraz maszynę z przebiegiem przekraczającym limit paliwa.
+7. Utrzymać rozróżnienie między rzeczywistym zatrzymaniem, wynikiem częściowym i wyczerpaniem paliwa.
+8. Zweryfikować deterministyczność greedy argmax oraz porządek rozstrzygania remisów.
+
+### Kryteria akceptacji
+
+- [ ] Wszystkie definicje i lematy przechodzą kernel Lean.
+- [ ] Testy przypadków granicznych obejmują puste dane, wymiar 1, wartości ujemne tam, gdzie dozwolone, oraz zerowe wektory.
+- [ ] Testy semantyki nie utożsamiają fuel exhaustion z diverging.
+- [ ] Maszyny regresyjne mają jawne oczekiwane wyniki i status zakończenia.
+- [ ] Nie ma niejawnego założenia o dodatnim normalizatorze.
+
+## P2 — Route A: vanilla linear attention
+
+**Priorytet:** krytyczny  
+**Status wejściowy:** SOURCE-READY / BUILD-NOT-VERIFIED
+
+### Zadania
+
+1. Przejść wszystkie elementy konstrukcji Route A od token embedding po unembedding.
+2. Sprawdzić projekcje WK/WV/WQ i aktualizację RAM-slotu.
+3. Sprawdzić odczyt licznika i FFN zero-test.
+4. Zweryfikować ścisłego zwycięzcę logitów dla każdego legalnego następnego kroku.
+5. Zweryfikować inwariant promptu BOS + unary input.
+6. Zweryfikować zgodność jednego kroku transformera z krokiem maszyny.
+7. Zweryfikować połączenie z `StateTransition.Respects`, `run_eq` oraz `run_dom`.
+8. Dodać testy dla wszystkich rodzajów operacji i dla wielu liczników, nie tylko przykładu double.
+
+### Kryteria akceptacji
+
+- [ ] Wszystkie twierdzenia Route A elaborują się i przechodzą kernel.
+- [ ] Pełna symulacja obejmuje start, feed, decyzję, stop i output.
+- [ ] `run_eq` i `run_dom` są sprawdzone w testach regresyjnych.
+- [ ] Testy obejmują legalny decrement, zero-test, emit i halt.
+- [ ] Brak założeń specyficznych dla jednej maszyny w ogólnym twierdzeniu.
+
+## P3 — Route B: delta rule
+
+**Priorytet:** wysoki  
+**Status wejściowy:** SOURCE-READY / BUILD-NOT-VERIFIED
+
+### Zadania
+
+1. Zweryfikować dwa niezależne heady: up i down.
+2. Potwierdzić równania slotów:
+   .
+3. Potwierdzić ścisły warunek `α = 1` i siłę zapisu (eta = 1/2).
 4. Zweryfikować algebraiczną postać wartości decyzyjnej i jej znak dla licznika zerowego oraz dodatniego.
 5. Zachować dowód bez założenia stałego dodatniego marginesu — margines może maleć wykładniczo.
 6. Zweryfikować lokalny update pamięci po każdej legalnej operacji.
 7. Zweryfikować inwariant promptu, `completeRouteBSimulation`, `runEqB` oraz `runDomB`.
 8. Uruchomić regresje dla 0, 1, 2 i co najmniej 128 par inkrementacja/dekrementacja; dodać przypadki większe, jeśli koszt elaboracji pozostaje akceptowalny.
-9. Dodać test negatywny potwierdzający, że konstrukcja dowodowa nie uprawnia do zamiany (alpha=1) na dowolną bramkę (alpha<1).
+9. Dodać test negatywny potwierdzający, że konstrukcja dowodowa nie uprawnia do zamiany `α = 1` na dowolną bramkę `α < 1`.
 
 ### Kryteria akceptacji
 
@@ -226,8 +624,8 @@ Runtime i adaptery mogą być rozwijane po ustabilizowaniu kontraktów formalnyc
 2. Zbudować konstrukcję ze stałym key/query.
 3. Zdefiniować licznik przetworzonych tokenów i flagę BOS.
 4. Wykazać dokładny wzór normalizatora i jego ścisłą dodatniość dla wszystkich stanów używanych w symulacji.
-5. Wykazać reprezentację (c_r/t) i (1/t), z osobnym przypadkiem inicjalizacji oraz pierwszego tokenu.
-6. Zbudować próg zero-testu (1/2) i udowodnić poprawność dla (c_r=0) oraz (c_r>0).
+5. Wykazać reprezentację `c_r/t` i `1/t`, z osobnym przypadkiem inicjalizacji oraz pierwszego tokenu.
+6. Zbudować próg zero-testu `1/2` i udowodnić poprawność dla `c_r = 0` oraz `c_r > 0`.
 7. Udowodnić aktualizację inwariantu po increment, legalnym decrement, emit i noop.
 8. Udowodnić strict-winner dla rzeczywistych logitów skompilowanego transformera.
 9. Zbudować pełny inwariant promptu BOS + unary input.
@@ -241,7 +639,7 @@ Runtime i adaptery mogą być rozwijane po ustabilizowaniu kontraktów formalnyc
 - [ ] Każdy odczyt normalizowany ma udowodnione warunki dziedziny.
 - [ ] Inwariant jest zachowany dla każdej legalnej operacji.
 - [ ] Strict-winner wynika z logitów rzeczywistej konstrukcji, a nie z niezależnej funkcji score bez dowodu ich równości.
-- [ ] Istnieją `completeRouteCSimulation`, `runEqC`, `runDomC) albo równoważne API zgodne ze wspólnym kontraktem.
+- [ ] Istnieją `completeRouteCSimulation`, `runEqC`, `runDomC` albo równoważne API zgodne ze wspólnym kontraktem.
 - [ ] Testy Route C są importowane przez główny target.
 
 ## P5 — Wspólny kontrakt i równoważność tras A/B/C
@@ -425,7 +823,7 @@ Każdy moduł powinien mieć testy odpowiednie do jego kontraktu. Minimalny zest
 | Dekoder | pusty prompt, BOS, unary input, remis logitów, strict winner, stop/output |
 | Route A | update slotu, readout, zero-test, wiele liczników, pełna symulacja |
 | Route B | up/down, (alpha=1), (eta=1/2), zero, dodatni licznik, bardzo mały margines |
-| Route C | dodatni normalizer, BOS, (t>0), próg (1/2), zero i dodatni licznik |
+| Route C | dodatni normalizer, BOS, `t > 0`, próg (1/2), zero i dodatni licznik |
 | Integracja | start/feed/decide/stop/output, run equality, halting-domain equivalence |
 | Minsky | zero, successor, projekcja, kompozycja, rekursja pierwotna, μ-search, divergence |
 | Audyt | sorry/axiom scan, axiom report, kernel replay, mutation rejection |
