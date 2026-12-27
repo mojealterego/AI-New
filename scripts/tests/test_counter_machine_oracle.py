@@ -303,5 +303,51 @@ class CounterMachineSemanticOracleTests(unittest.TestCase):
         self.assertEqual(run_count, 11_664)
 
 
+    def test_bounded_runs_match_explicit_finite_transition_traces(self) -> None:
+        def explicit_trace(machine, initial, fuel):
+            current = initial
+            transitions = 0
+            while transitions < fuel:
+                successor = oracle.step(machine, current)
+                if successor is None:
+                    break
+                current = successor
+                transitions += 1
+            status = (
+                oracle.RunStatus.HALTED
+                if oracle.step(machine, current) is None
+                else oracle.RunStatus.FUEL_EXHAUSTED
+            )
+            return oracle.RunResult(status, current, transitions)
+
+        instructions = (
+            oracle.Increment(0, 0),
+            oracle.Increment(0, 1),
+            *(
+                oracle.ZeroOrDecrement(0, zero, positive)
+                for zero in range(2)
+                for positive in range(2)
+            ),
+            oracle.Emit(0),
+            oracle.Emit(1),
+            oracle.Halt(),
+        )
+        checked = 0
+        for start in range(2):
+            for first in instructions:
+                for second in instructions:
+                    machine = oracle.Machine(1, start, (first, second))
+                    for label in range(2):
+                        for counter in range(3):
+                            for output in (0, 7):
+                                initial = oracle.Configuration(label, (counter,), output)
+                                for fuel in range(6):
+                                    actual = oracle.run_fuel(machine, fuel, initial)
+                                    reference = explicit_trace(machine, initial, fuel)
+                                    self.assertEqual(actual, reference)
+                                    checked += 1
+        self.assertEqual(checked, 11_664)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
