@@ -60,21 +60,22 @@ the incremented value, and the result is `fuelExhausted`.
 - `step_transfer_inv` and `step_first_halt_inv`: inverse transfer and halt-boundary classifiers;
 - `Steps.final_unique` and `Steps.length_unique_of_halted_final`: uniqueness of terminal endpoint and exact length;
 - `transfer_loop_terminal_trace_unique`: reverse transfer theorem when the second start instruction is halt.
+- `SequentialLinkedRun`: decomposition grammar for ordinary first steps, complete transfer rounds and zero-exit plus arbitrary finite second suffix;
+- `SequentialLinkedRun.sound`: exact linked trace from a decomposition certificate;
+- `steps_compose_decompose`: complete reverse decomposition for FIRST-start to SECOND-end traces, including active second endpoints;
+- `steps_second_preserves_first`: first-store preservation over the entire second-component suffix.
 
 Compile-time examples are in `AINew/Tests/CounterCompositionLoop.lean`, and
 both Lean modules are imported by the default `AINew.lean` target.
 
 ## Regression evidence
 
-The composition oracle test module now has eight methods. The added exact-boundary
+The composition oracle test module now has ten methods. The added exact-boundary
 test checks source values 0–256 against three pre-existing target values
 (0, 3 and 11): **771 exact-budget runs** and **771 one-short runs**. It checks
 the transition count, phase, label, source/target stores and output counter.
 
-The current local Python 3.13 reference-model harness passed **6/6 tests**.
-This harness was independently reconstructed from the committed oracle's
-contract; the repository's complete 74-method unittest suite has not been
-run, nor has the exact remote test module been executed as a full checkout.
+The earlier isolated transfer-loop harness passed **6/6 tests** before the full trace-decomposition tests were added. The new decomposition methods have not been executed in this session. The repository's complete 76-method unittest suite has not been run, nor has the exact remote test module been executed as a full checkout.
 
 ## Verification limits
 
@@ -82,4 +83,8 @@ The Lean source is committed and imported, but Lean 4.33.0/Lake is unavailable
 in the current environment. Therefore elaboration, `lake build` and kernel
 checking are **NOT RUN**. The declarations are SOURCE-READY only, not
 BUILD-PASS or PROOF-PASS. The next required verification is the pinned Lean
-build and kernel replay, followed by the full 74-method Python suite.
+build and kernel replay, followed by the full 76-method Python suite.
+
+## Full FIRST-to-SECOND decomposition
+
+`steps_compose_decompose` covers any finite exact linked trace whose initial state is embedded in the first component and whose endpoint is embedded in the second component. It does not require the second endpoint to be a halt state. See `docs/COUNTER_FULL_DECOMPOSITION.md` for the grammar, concrete active-second regression and explicit remaining boundary for prefixes that stop in FIRST or TRANSFER.
