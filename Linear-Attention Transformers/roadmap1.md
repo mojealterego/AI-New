@@ -1179,3 +1179,27 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Wynik dotyczy pojedynczej `CounterMachine`. Kompilacja `StructuredProgram` do CounterMachine oraz lifting big-step/Part/divergence na AST pozostają otwarte.
 - Lean 4.33.0 elaboration, build, kernel-check i pełny Python suite: NOT RUN. SOURCE-READY, nie PROOF-PASS.
 - Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: Zero / Successor / Composition (27 grudnia 2026)
+
+### ABI i semantyka wyniku
+- `CompiledProgram` przechowuje maszynę, typy rejestrów/etykiet, `inputCounter` i `resultCounter`.
+- `denoteCompiled` odczytuje wybrany rejestr przez `runUntilHaltRegister`; `Emit` pozostaje odrębnym, globalnym efektem i nie jest utożsamiany z wynikiem funkcji.
+- `RegisterBigStep` oraz `runUntilHaltRegister_mem_iff_RegisterBigStep` łączą big-step i Part dla dedykowanego rejestru; `RegisterBigStep.to_steps` odzyskuje dokładny ślad.
+
+### Pierwsze obniżki
+- Zero: maszyna natychmiast haltuje, rejestr wyniku pozostaje zerowy; `zeroCompiled_correct`.
+- Successor: wejście jest konsumowane przez pętlę decrement/increment, końcowy increment ustawia wynik na `n+1`; `successor_register_bigStep_aux`, `successorCompiled_correct`.
+- Composition: `composeCompiled` łączy inner jako FIRST i outer jako SECOND, przekazując inner.resultCounter do outer.inputCounter. `step_shiftOutput`/`RegisterBigStep.output_shift` zachowują historię Emit; `composeCompiled_registerBigStep` i `composeCompiled_preserves_values` dowodzą kierunkowego zachowania złożenia.
+
+### Kompilator AST
+- `compileSupported` przyjmuje Zero, Successor oraz rekurencyjne Composition.
+- `leftProjection`, `rightProjection`, Pair, primitive recursion i μ-search zwracają `none`; żadna niezaimplementowana konstrukcja nie dostaje placeholdera.
+- `compileSupported_preserves_defined_results` dowodzi, że każdy zdefiniowany wynik źródłowego AST z zaakceptowanego fragmentu pozostaje określony i ma tę samą wartość w maszynie skompilowanej.
+- Regresje: Zero/Successor, ABI, płytkie i zagnieżdżone Composition, źródłowy AST i fail-closed pozostałych konstruktorów.
+
+### Granice i weryfikacja
+- Kierunek reverse/completeness pozostaje otwarty; cały AST nie jest jeszcze kompilowany.
+- Python suite: 76 metod, bez nowych metod unittest. Regresje Lean nieuruchomione.
+- Lean 4.33.0 elaboration, build, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS.
+- Gate 8 IN PROGRESS; P0 BLOCKED.
