@@ -17,3 +17,4 @@ import AINew.Simulation.RouteBInvariant
 import AINew.Tests.RouteB
 import AINew.Tests.CounterMachine
 import AINew.Tests.StructuredProgram
+import AINew.Tests.CounterRelocation
