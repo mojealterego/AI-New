@@ -56,7 +56,8 @@ Zakres:
 - [x] evaluator z ograniczeniem paliwa;
 - [x] dodać twierdzenia deterministyczności kroku oraz charakterystyki instrukcji halt (wymagają jeszcze clean build);
 - [x] niezależne programy identity, double i dodawanie w evaluatorze Python; testy: identity/double dla wejść 0–16, dodawanie dla par 0–8 (nie zastępuje testów i dowodów Lean);
-- [ ] compile-time przykłady Lean dla identity, double i dodawania oraz ich kernel-check;
+- [x] dodać compile-time przykłady Lean dla identity, double i dodawania w `AINew/Tests/CounterMachine.lean` oraz podłączyć plik do domyślnego targetu przez `AINew.lean` (SOURCE-READY, nie kernel-checked);
+- [ ] uruchomić elaborację tych przykładów i kernel-check na przypiętym Lean 4.33.0;
 - [x] dodać przykłady zero/decrement, emit, natychmiastowego stopu i wyczerpania paliwa (wymagają jeszcze clean build).
 
 Kryterium zamknięcia: semantyka i własności przechodzą build; testy nie mylą wyczerpania paliwa z dowodem diverging.
