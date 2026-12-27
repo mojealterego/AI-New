@@ -49,6 +49,36 @@ example :
 open AINew.Simulation.RouteBInvariant
 open AINew.Model.Decoder
 
+/-- A direct increment instruction is selected by the Route-B score. -/
+def routeBIncrementMachine : CounterMachine (Fin 1) (Fin 2) where
+  start := 0
+  instruction := fun _ => .increment 0 1
+
+example :
+    StrictWinner
+      (scoreB routeBIncrementMachine 0 (fun _ => 0) (fun _ => 0))
+      (.step 1 (.increment 0)) := by
+  apply scoreB_strictWinner routeBIncrementMachine 0
+    (fun _ => 0) (fun _ => 0) (fun _ => 0)
+  · intro counter
+    simp
+  · simp [nextToken, routeBIncrementMachine]
+
+/-- An emit instruction is selected independently of the two delta memories. -/
+def routeBEmitMachine : CounterMachine (Fin 1) (Fin 2) where
+  start := 0
+  instruction := fun _ => .emit 1
+
+example :
+    StrictWinner
+      (scoreB routeBEmitMachine 0 (fun _ => 0) (fun _ => 0))
+      (.step 1 .emit) := by
+  apply scoreB_strictWinner routeBEmitMachine 0
+    (fun _ => 0) (fun _ => 0) (fun _ => 0)
+  · intro counter
+    simp
+  · simp [nextToken, routeBEmitMachine]
+
 /-- The two-head delta-rule transformer computes the same partial result as the counter machine. -/
 example (input : Nat) :
     Decoder.run (compileB routeADoubleMachine 0)
