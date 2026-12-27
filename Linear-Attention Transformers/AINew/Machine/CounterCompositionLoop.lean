@@ -1158,13 +1158,6 @@ theorem transfer_loop_terminal_trace_unique
 
 
 
-/--
-A syntax-directed decomposition of every complete transition pattern from
-the first component into the second component. Ordinary first-fragment steps
-are kept separate from complete decrement/increment transfer rounds. The
-zero branch enters the second component and carries its remaining finite
-trace, including the case where the second component is still active.
--/
 /-- A zero-length exact trace has identical endpoints. -/
 theorem Steps.zero_endpoints_eq
     {Counter : Type w} {Label : Type x}
@@ -1175,6 +1168,15 @@ theorem Steps.zero_endpoints_eq
   cases trace
   rfl
 
+/--
+A syntax-directed data certificate for a complete finite transition path
+from the first component into the second component. Ordinary first-fragment
+steps are kept separate from complete decrement/increment transfer rounds.
+The zero branch enters the second component and carries its remaining finite
+trace, including the case where the second component is still active.
+The certificate lives in Type because its constructors are inspected to
+compute transfer-round counts and the value observed at the first halt.
+-/
 inductive SequentialLinkedRun
     {FirstCounter : Type w} {SecondCounter : Type x}
     {FirstLabel : Type u} {SecondLabel : Type v}
@@ -1187,7 +1189,7 @@ inductive SequentialLinkedRun
       Configuration FirstCounter FirstLabel →
       (SecondCounter → Nat) →
       Configuration SecondCounter SecondLabel →
-      (FirstCounter → Nat) → Prop
+      (FirstCounter → Nat) → Type (max u (max v (max w x)))
   | firstStep
       {fuel : Nat}
       {initial next : Configuration FirstCounter FirstLabel}
