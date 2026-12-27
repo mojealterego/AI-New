@@ -59,9 +59,7 @@ silently reset by the linker.
 The module is imported into the default `AINew` target. Concrete examples are
 in `AINew/Tests/CounterComposition.lean`.
 
-These are local step contracts. A general theorem relating the complete
-composed run to the sequential denotations of both component machines remains
-open, as does a general Lean proof for the complete transfer loop.
+These local contracts are now complemented by the finite-trace composition theorem in `AINew/Machine/CounterCompositionLoop.lean`. Given an exact finite trace for each component and the explicit post-transfer interface, `compose_steps_of_sequential_steps` constructs the complete linked trace; `runFuel_compose_halted`, `runFuel_compose_exhausted` and `runUntilHalt_compose_mem` establish the resulting bounded status and forward partial-output membership. The reverse decomposition of arbitrary linked runs and equivalence of divergence remain open. See `docs/COUNTER_SEQUENTIAL_COMPOSITION.md`.
 
 ## Independent finite-state oracle
 
