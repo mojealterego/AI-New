@@ -125,7 +125,7 @@ theorem runFuel_of_steps
       intro initial final hSteps
       cases hSteps with
       | tail hStep hRest =>
-          simp [runFuel, hStep, ih fuel _ _ hRest]
+          simp [runFuel, hStep, ih _ _ hRest]
 
 /--
 The complete handoff trace takes exactly n decrement/transfer pairs plus
