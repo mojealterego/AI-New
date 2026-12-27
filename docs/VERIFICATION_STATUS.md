@@ -225,3 +225,12 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - W `scripts/tests/test_counter_machine_oracle.py` dodano test wyczerpujący: 162 maszyny, 1 944 konfiguracje i 11 664 przebiegi z paliwem 0–5. Weryfikowane są etykiety wyników i liczba wykorzystanych przejść.
 - Liczba metod testowych rośnie z 53 do **54**. Nowy test nie został uruchomiony; nie deklaruję PASS.
 - Nowe twierdzenia Lean są SOURCE-READY. Lean 4.33.0/Lake nie są dostępne, więc elaboracja i kernel-check pozostają NOT RUN. Gate 2 IN PROGRESS, P0 BLOCKED.
+
+## Wyniki lokalnej symulacji — oracle maszyn licznikowych (27 grudnia 2026)
+
+- Na podstawie ponownie odczytanych z main plików `scripts/counter_machine_oracle.py` i `scripts/tests/test_counter_machine_oracle.py` odtworzono izolowany katalog testowy.
+- 13 metod oracle: **13/13 PASS** w normalnym trybie Pythona oraz **13/13 PASS** z `python -O`.
+- `py_compile` obu modułów zakończył się kodem 0.
+- Test wyczerpujący potwierdził 162 maszyny, 1 944 konfiguracje oraz 11 664 przebiegi dla budżetów 0–5.
+- Ograniczenie dowodu wykonania: uruchomiony był izolowany harness oparty na zdalnym źródle, a nie pełny checkout całego repozytorium. Nie oznaczam pełnego zestawu 54 metod jako PASS.
+- Lean 4.33.0/Lake nie zostały uruchomione. Nowe twierdzenia pozostają SOURCE-READY, bez elaboracji i kernel-check.
