@@ -6,7 +6,7 @@ import AINew.Machine.Counter
 The big-step relation records finite terminating computations. Divergence is
 defined operationally by fuel exhaustion at every finite budget. The main
 theorems connect both notions to the existing StateTransition.eval-based
-partial output semantics, in both directions.
+Part-valued output semantics, in both directions.
 -/
 
 namespace AINew.Machine.Counter
