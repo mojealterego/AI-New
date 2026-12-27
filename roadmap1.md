@@ -882,7 +882,7 @@ Nie używać statusu DONE dla częściowej implementacji. Jeżeli etap ma kilka 
 **Status:** BLOCKED dla clean build; częściowe kryteria statyczne wykonane.
 
 - Dodano `scripts/audit_lean.py`: kontrola tokenów proof-shortcut, przypięcia toolchain/dependency oraz pełnego grafu importów.
-- Dodano `scripts/tests/test_audit_lean.py`: 10 testów jednostkowych audytora.
+- Dodano `scripts/tests/test_audit_lean.py`: 9 testów jednostkowych audytora.
 - Zaktualizowano `scripts/verify.sh`: 10 testów jednostkowych → audyt statyczny → kontrola Lean 4.33.0 → pobranie cache Mathlib → `lake build`.
 - Wynik wcześniej wykonanych testów fixture: 7/7 PASS. Następnie dodano 3 testy: false-positive w komentarzach/stringach, niedomknięty string i bezpośrednie użycie `sorryAx`; te trzy nowe przypadki nie zostały jeszcze wykonane. Preflight wcześniej PASS; skrypt zatrzymał się na braku Lake z oczekiwanym kodem 127.
 - Audyt rzeczywistego zdalnego drzewa objął 16 plików Lean. Wszystkie 15 modułów projektowych z `AINew.lean` rozwiązuje się i wszystkie pliki są osiągalne z domyślnego targetu.
