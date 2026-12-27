@@ -57,19 +57,20 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
         if j >= 0 and source[j] == "r" and (j == 0 or not identifier_char(source[j - 1])):
             return ("raw_string", index - j - 1)
 
-        # Prefix macros and built-in commands accept interpolated strings.
-        prefix = source[index - 2:index]
-        if prefix in {"s!", "m!", "f!", "v!"} and (
-            index == 2 or not identifier_char(source[index - 3])
-        ):
-            return ("interpolated_string", 0)
-
-        # Lean 4.33.0 also parses a plain quoted string as an interpolation
-        # argument in these command/macro positions (for example dbg_trace
-        # and throwError). Restrict this fallback to the current source line
-        # to avoid classifying unrelated ordinary string literals.
+        # Inspect the already-masked current line so comments and earlier
+        # ordinary strings cannot manufacture a parser-context match.
         line_start = source.rfind("\n", 0, index) + 1
         line_prefix = "".join(chars[line_start:index])
+
+        # Prefix interpolation parsers accept whitespace after their token;
+        # comments between the prefix and literal are blanked but preserved.
+        prefix_context = re.search(r"\b(?:s!|m!|f!|v!)\s*$", line_prefix)
+        if prefix_context:
+            return ("interpolated_string", 0)
+
+        # Lean 4.33.0 also parses plain quoted strings as interpolation
+        # arguments in these built-in command/macro positions. Restrict this
+        # fallback to the current source line to avoid crossing statements.
         interpolation_context = re.search(
             r"\b(?:dbg_trace|throwError(?:At)?|throwNamedError(?:At)?|"
             r"logNamed(?:Error|Warning)(?:At)?|"
