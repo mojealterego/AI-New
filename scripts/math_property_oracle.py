@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import random
 from fractions import Fraction
+from math import gcd
 
 Rational = Fraction
 Vector = tuple[Rational, ...]
@@ -129,8 +130,13 @@ def verify_dimension_sweep(seed: int = 20261227, max_dimension: int = 8,
     rng = random.Random(seed)
     cases = 0
     identities = 0
+    value_dimensions: set[int] = set()
+    multiplier = 2
+    while gcd(multiplier, max_dimension) != 1:
+        multiplier += 1
     for key_dim in range(1, max_dimension + 1):
-        value_dim = ((key_dim * 5 - 1) % max_dimension) + 1
+        value_dim = ((key_dim * multiplier - 1) % max_dimension) + 1
+        value_dimensions.add(value_dim)
         for _ in range(samples_per_dimension):
             key = tuple(_sample(rng) for _ in range(key_dim))
             query = tuple(_sample(rng) for _ in range(key_dim))
@@ -274,6 +280,7 @@ def verify_dimension_sweep(seed: int = 20261227, max_dimension: int = 8,
     return {
         "seed": seed,
         "dimensions_checked": max_dimension,
+        "value_dimensions_checked": len(value_dimensions),
         "cases_checked": cases,
         "exact_identities_checked": identities,
     }
