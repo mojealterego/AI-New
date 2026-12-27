@@ -50,6 +50,7 @@ def initialCompositionConfiguration
     {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter]
     (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
     (firstInput : FirstCounter)
     (input : Nat) :
     Configuration (Sum FirstCounter SecondCounter)
@@ -63,10 +64,11 @@ def initialCompositionConfiguration
     {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter]
     (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
     (firstInput : FirstCounter)
     (input : Nat)
     (counter : FirstCounter) :
-    (initialCompositionConfiguration first firstInput input).counters (.inl counter) =
+    (initialCompositionConfiguration first second firstInput input).counters (.inl counter) =
       if counter = firstInput then input else 0 := rfl
 
 /-- Every second-block register starts empty before the handoff. -/
@@ -75,10 +77,11 @@ def initialCompositionConfiguration
     {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter]
     (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
     (firstInput : FirstCounter)
     (input : Nat)
     (counter : SecondCounter) :
-    (initialCompositionConfiguration first firstInput input).counters (.inr counter) = 0 := rfl
+    (initialCompositionConfiguration first second firstInput input).counters (.inr counter) = 0 := rfl
 
 /-- Place a first-fragment configuration in the linked machine. -/
 def embedFirstConfiguration
