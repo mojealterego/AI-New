@@ -265,3 +265,15 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Lokalny harness, wykorzystujący dokładne nowe źródło oracle/testu i kompatybilny model kontraktu CounterMachine, przeszedł **3/3 PASS** normalnie i **3/3 PASS** pod `python -O`; testy obejmują 1 944 przypadki kroku i 11 664 przebiegi runFuel. `py_compile` PASS. To nie jest pełny checkout ani wykonanie całego suite.
 - Liczba metod pełnego zestawu wzrosła z 63 do **66**. Nie uruchomiono pełnego zestawu 66 metod.
 - Lean 4.33.0/Lake nie są dostępne; `step_lift`, `runFuel_lift` i przykłady pozostają SOURCE-READY. Elaboracja, `lake build` i kernel-check pozostają NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — sekwencyjny linker dwóch maszyn licznikowych (27 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterComposition.lean` oraz `AINew/Tests/CounterComposition.lean`; oba moduły są podłączone do domyślnego targetu `AINew.lean`.
+- `CompositionLabel` rozdziela etykiety pierwszej maszyny, drugiej maszyny i kontrolera transferu. Liczniki są rozdzielone typem `Sum FirstCounter SecondCounter`.
+- `composeMachine` zastępuje każde `halt` pierwszego fragmentu testem/dekrementacją rejestru `firstResult`. Wartość dodatnia uruchamia instrukcję kontrolera, która zwiększa `secondInput` i wraca do testu; zero przechodzi do `second.start`.
+- Dodano kontrakty lokalne `step_first_halt_zero`, `step_first_halt_positive`, `step_transfer` oraz lemmy zachowania obu przestrzeni liczników. Są SOURCE-READY, bez Lean elaboration/kernel-check.
+- Dodano `scripts/counter_composition_oracle.py` i 4 metody testowe. Lokalny harness przeszedł **4/4 PASS** normalnie i **4/4 PASS** pod `python -O`; `py_compile` PASS.
+- Testy pokrywają transfer wartości 0–12 przy istniejącym celu 0–4 oraz pełne złożenie rejestrowego identity→double dla wejść 0–16. Budżet dokładny to `9n+4`; o jeden krok za krótki pozostaje `FUEL_EXHAUSTED`.
+- Zestaw repozytorium wzrósł z 66 do **70 metod**. Pełne 70 metod nie zostało uruchomione.
+- Ograniczenia: nie ma jeszcze ogólnego twierdzenia Lean o całym przebiegu skomponowanej maszyny względem sekwencyjnego wykonania obu fragmentów; output jest globalny i addytywny, dlatego kompilator strukturalny musi przechowywać wartości w rejestrach, a nie używać `Emit` jako wyniku pośredniego.
+- Lean 4.33.0/Lake nadal są niedostępne. Nowe twierdzenia i przykłady pozostają SOURCE-READY; elaboracja, `lake build` i kernel-check NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
