@@ -1145,9 +1145,12 @@ theorem transfer_loop_terminal_trace_unique
       (composeMachine first second firstResult secondInput).instruction
         (.second second.start) = .halt := by
     simp [composeMachine, hSecondStartHalt]
+  have hFinalEqual :=
+    Steps.final_unique hTrace hCanonical hFinalHalt hCanonicalHalt
   constructor
-  · exact Steps.length_unique_of_halted_final hTrace hCanonical hFinalHalt
-  · exact Steps.final_unique hTrace hCanonical hFinalHalt hCanonicalHalt
+  · subst final
+    exact Steps.length_unique_of_halted_final hTrace hCanonical hCanonicalHalt
+  · exact hFinalEqual
 
 
 end AINew.Machine.CounterCompositionLoop
