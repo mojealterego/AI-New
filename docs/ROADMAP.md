@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); statyczny audyt źródeł jest dostępny.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny i piętnaście testów audytora są dostępne, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -14,7 +14,7 @@ Zakres:
 - [x] wykryć brak pliku LICENSE w repozytorium referencyjnym;
 - [x] utworzyć oryginalną bazę AI-New bez kopiowania nieobjętego licencją kodu;
 - [x] dodać `scripts/audit_lean.py` do kontroli niedozwolonych konstrukcji, w tym bezpośredniego `sorryAx`, i zamknięcia grafu importów (kontrola statyczna, nie kernel-check);
-- [x] dodać 9 testów jednostkowych audytora i włączyć je do `scripts/verify.sh`;
+- [x] dodać 15 testów jednostkowych audytora (w tym mutation tests konfiguracji TOML) i włączyć je do `scripts/verify.sh`;
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
