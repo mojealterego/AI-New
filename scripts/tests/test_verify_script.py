@@ -168,5 +168,18 @@ class VerifyScriptIntegrationTests(unittest.TestCase):
             self.assertEqual(calls, ["--version", "exe cache get", "build"])
 
 
+    def test_missing_lean_returns_127_before_lake_calls(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_fixture(root)
+            fake_bin, calls_file = create_fake_tools(root)
+            (fake_bin / "lean").unlink()
+            result = self.run_verify(root, fake_bin, calls_file)
+
+            self.assertEqual(result.returncode, 127, result.stdout + result.stderr)
+            self.assertIn("Lean is not installed", result.stdout)
+            self.assertFalse(calls_file.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
