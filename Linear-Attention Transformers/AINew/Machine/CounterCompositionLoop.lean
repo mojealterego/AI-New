@@ -197,6 +197,67 @@ theorem transfer_loop_steps
       have hFuel : (2 * (n + 1) + 1) = ((2 * n + 1) + 2) := by omega
       simpa [hFuel]
 
+/-- Running the exact handoff budget observes the second fragment's start state. -/
+theorem runFuel_transfer_loop
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (n : Nat)
+    (stores : TransferStores FirstCounter SecondCounter)
+    (output : Nat)
+    (hHalt : first.instruction haltLabel = .halt)
+    (hSource : stores.first firstResult = n) :
+    runFuel (composeMachine first second firstResult secondInput) (2 * n + 1)
+      (linkedConfiguration (.first haltLabel) stores.first stores.second output) =
+    runFuel (composeMachine first second firstResult secondInput) 0
+      (linkedConfiguration (.second second.start)
+        (transferStores firstResult secondInput n stores).first
+        (transferStores firstResult secondInput n stores).second output) := by
+  apply runFuel_of_steps
+  exact transfer_loop_steps first second firstResult secondInput haltLabel
+    n stores output hHalt hSource
+
+/-- Non-source registers in the first fragment are preserved by every transfer cycle. -/
+theorem transferStores_first_other
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (firstResult : FirstCounter) (secondInput : SecondCounter)
+    (n : Nat) (stores : TransferStores FirstCounter SecondCounter)
+    (counter : FirstCounter) (hOther : counter ≠ firstResult) :
+    (transferStores firstResult secondInput n stores).first counter =
+      stores.first counter := by
+  induction n generalizing stores with
+  | zero =>
+      rfl
+  | succ n ih =>
+      simpa [transferStores, decrementStore, hOther] using
+        ih
+          { first := decrementStore stores.first firstResult
+            second := incrementStore stores.second secondInput }
+
+/-- Non-target registers in the second fragment are preserved by every transfer cycle. -/
+theorem transferStores_second_other
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (firstResult : FirstCounter) (secondInput : SecondCounter)
+    (n : Nat) (stores : TransferStores FirstCounter SecondCounter)
+    (counter : SecondCounter) (hOther : counter ≠ secondInput) :
+    (transferStores firstResult secondInput n stores).second counter =
+      stores.second counter := by
+  induction n generalizing stores with
+  | zero =>
+      rfl
+  | succ n ih =>
+      simpa [transferStores, incrementStore, hOther] using
+        ih
+          { first := decrementStore stores.first firstResult
+            second := incrementStore stores.second secondInput }
+
 /-- At the end of the exact handoff trace, the designated source register is zero. -/
 theorem transfer_loop_source_zero
     {FirstCounter : Type w} {SecondCounter : Type x}
@@ -221,7 +282,7 @@ theorem transfer_loop_target_add
     {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter] [DecidableEq SecondCounter]
     (first : CounterMachine FirstCounter FirstLabel)
-    (second : CounterMachine SecondLabel SecondLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
     (firstResult : FirstCounter)
     (secondInput : SecondCounter)
     (haltLabel : FirstLabel)
