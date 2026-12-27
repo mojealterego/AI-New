@@ -13,6 +13,7 @@ Repozytorium `AI-New` obsługuje wiele niezależnych projektów. Rejestr jest je
 - **Kompozycja fragmentów:** `Linear-Attention Transformers/AINew/Machine/CounterComposition.lean` (rozłączne etykiety/rejestry i transfer wyniku do kolejnego fragmentu).
 - **Dokładny transfer:** `Linear-Attention Transformers/AINew/Machine/CounterCompositionLoop.lean` (formalny ślad `2*n+1`, stan po `2*n` i zachowanie rejestrów).
 - **Kompozycja śladów:** `Linear-Attention Transformers/AINew/Machine/CounterCompositionLoop.lean` (`compose_steps_of_sequential_steps`, statusy `runFuel` i output w `runUntilHalt`).
+- **Odwrotna symulacja:** `Linear-Attention Transformers/AINew/Machine/CounterCompositionLoop.lean` (`firstNamespaceTrace_iff_steps`, `steps_second_fragment_iff`, odwrotne klasyfikatory transferu i terminalna jednoznaczność pętli).
 - **Konfiguracja projektu:** `Linear-Attention Transformers/lakefile.toml`, `Linear-Attention Transformers/lean-toolchain`, `Linear-Attention Transformers/AINew.lean`
 - **Dokumentacja i roadmapa:** `Linear-Attention Transformers/docs/`, `Linear-Attention Transformers/roadmap1.md`
 - **Testy i narzędzia:** `Linear-Attention Transformers/scripts/`
