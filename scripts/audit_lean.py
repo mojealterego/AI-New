@@ -18,7 +18,7 @@ FORBIDDEN = (
     (re.compile(r"\bsorry\b"), "sorry tactic/token"),
     (re.compile(r"\bsorryAx\b"), "direct sorryAx reference"),
     (re.compile(r"\badmit\b"), "admit tactic/token"),
-    (re.compile(r"(?m)^\s*(?:@\[[^\]\n]*\]\s*)*(?:(?:private|protected|noncomputable|unsafe|partial|nonrec)\s+)*axiom\b"), "axiom declaration"),
+    (re.compile(r"(?m)^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|meta|noncomputable|unsafe|partial|nonrec)\s+)*axiom\b"), "axiom declaration"),
     (re.compile(r"\bunsafe\s+(?:def|theorem|instance|abbrev|opaque)\b"), "unsafe declaration"),
     (re.compile(r"\bpartial\s+(?:def|fixpoint)\b"), "partial definition"),
     (re.compile(r"\bopaque\s+[A-Za-z_][A-Za-z0-9_'.]*"), "opaque declaration"),
@@ -298,7 +298,7 @@ def audit(root: Path) -> dict:
 
         imports: list[str] = []
         for line in masked.splitlines():
-            match = re.match(r"^\s*(?:public\s+)?import\s+(.+?)\s*$", line)
+            match = re.match(r"^\s*(?:(?:public|meta)\s+)*import\s+(.+?)\s*$", line)
             if match:
                 imports.extend(match.group(1).split())
         imports_by_module[module] = imports
