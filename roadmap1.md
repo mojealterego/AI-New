@@ -884,10 +884,10 @@ Nie używać statusu DONE dla częściowej implementacji. Jeżeli etap ma kilka 
 ### Aktualny stan narzędzi P0
 
 - `scripts/audit_lean.py` parsuje `lakefile.toml` przez Python `tomllib`. Wymaga dokładnego Lean `leanprover/lean4:v4.33.0`, dokładnie jednej zależności `mathlib`, zatwierdzonego upstream `https://github.com/leanprover-community/mathlib4.git`, rewizji `db584cd6d46c92f209a44c0f1c829460d327499d`, targetu domyślnego `AINew` i biblioteki `AINew`.
-- Audyt maskuje zagnieżdżone komentarze, komentarze liniowe i stringi Lean, a następnie kontroluje skróty proof-critical oraz graf importów.
-- `scripts/tests/test_audit_lean.py` zawiera 15 testów jednostkowych, w tym mutacje nieprawidłowego TOML, fałszywych wpisów w komentarzach, błędnej wersji Lean, błędnej rewizji Mathlib i niezatwierdzonego adresu upstream.
+- Audyt maskuje zagnieżdżone komentarze, komentarze liniowe, zwykłe i raw stringi Lean, ale zachowuje kod wykonywalny wewnątrz `s!`/`m!`/`f!` interpolacji. Kontroluje też `unsafe axiom`, pozostałe skróty proof-critical i graf importów.
+- `scripts/tests/test_audit_lean.py` zawiera 20 testów jednostkowych, w tym mutacje nieprawidłowego TOML, fałszywych wpisów w komentarzach, błędnej wersji Lean, błędnej rewizji Mathlib i niezatwierdzonego adresu upstream.
 - `scripts/verify.sh` wymaga Python 3.11+, uruchamia testy audytora, audyt źródeł, sprawdza Lean 4.33.0, pobiera cache Mathlib i wykonuje `lake build`.
-- Izolowany zestaw testów audytora: **15/15 PASS** na Python 3.13. To wynik testów jednostkowych audytora na fixture, nie wynik pełnego audytu checkoutu ani kompilacji Lean.
+- Wcześniejszy zestaw 15 testów przeszedł na fixture. Po rozszerzeniu skanera dodano 5 metod testowych; uruchomiono 9 ukierunkowanych regresji leksykalnych i odmian deklaracji aksjomatów — **9/9 PASS** na Python 3.13. Pełny zestaw unittest po tej zmianie nie został jeszcze uruchomiony.
 - Ostatni zdalny audyt źródeł obejmował 16 plików Lean i 15 projektowych importów z `AINew.lean`; nie wykrył nierozwiązanych importów ani niedozwolonych konstrukcji w zakresie skanera. Ten wynik jest statyczny.
 
 ### Weryfikacja nadal niewykonana
