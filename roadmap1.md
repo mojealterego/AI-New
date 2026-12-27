@@ -822,8 +822,8 @@ Każdy moduł powinien mieć testy odpowiednie do jego kontraktu. Minimalny zest
 | Maszyna | increment, zero/decrement, nielegalny decrement, emit, halt, deterministyczność |
 | Dekoder | pusty prompt, BOS, unary input, remis logitów, strict winner, stop/output |
 | Route A | update slotu, readout, zero-test, wiele liczników, pełna symulacja |
-| Route B | up/down, (alpha=1), (eta=1/2), zero, dodatni licznik, bardzo mały margines |
-| Route C | dodatni normalizer, BOS, `t > 0`, próg (1/2), zero i dodatni licznik |
+| Route B | up/down, `α = 1`, (eta=1/2), zero, dodatni licznik, bardzo mały margines |
+| Route C | dodatni normalizer, BOS, `t > 0`, próg `1/2`, zero i dodatni licznik |
 | Integracja | start/feed/decide/stop/output, run equality, halting-domain equivalence |
 | Minsky | zero, successor, projekcja, kompozycja, rekursja pierwotna, μ-search, divergence |
 | Audyt | sorry/axiom scan, axiom report, kernel replay, mutation rejection |
@@ -875,3 +875,17 @@ Nie używać statusu DONE dla częściowej implementacji. Jeżeli etap ma kilka 
 6. **P9–P11:** opracować runtime, adaptery, benchmarki i wydanie jako oddzielny tor inżynierski.
 
 **Pierwszym zadaniem po zapisaniu tego dokumentu jest P0 — rzeczywisty clean build.** Nie należy rozwijać kolejnych warstw proof-critical na niezweryfikowanej bazie, ponieważ błąd elaboracji w module bazowym może unieważnić pozorny postęp w wielu następnych bramkach.
+
+
+## 9. Checkpoint P0 — 27 grudnia 2026
+
+**Status:** BLOCKED dla clean build; częściowe kryteria statyczne wykonane.
+
+- Dodano `scripts/audit_lean.py`: kontrola tokenów proof-shortcut, przypięcia toolchain/dependency oraz pełnego grafu importów.
+- Zaktualizowano `scripts/verify.sh`: audyt statyczny → kontrola Lean 4.33.0 → pobranie cache Mathlib → `lake build`.
+- Audyt rzeczywistego zdalnego drzewa objął 16 plików Lean. Wszystkie 15 modułów projektowych z `AINew.lean` rozwiązuje się i wszystkie pliki są osiągalne z domyślnego targetu.
+- Po usunięciu komentarzy i stringów skan nie wykrył `sorry`, `admit`, deklaracji `axiom`, deklaracji `unsafe`, `partial def` ani deklaracji `opaque`. Nie wykryto niedomkniętych komentarzy ani stringów.
+- Testy-fixtures audytora: poprawne źródło zaakceptowane; mutacja z `sorry` odrzucona. Łańcuch `verify.sh` sprawdzono syntaktycznie i przetestowano na fixture; oczekiwane zatrzymanie z kodem 127 nastąpiło na braku Lake.
+- Clean build nie został uruchomiony: na hoście nie ma `lean` ani `lake`, a próba klonowania repozytorium zakończyła się błędem DNS. Nie uruchomiono płatnego środowiska zewnętrznego.
+
+**Warunek wznowienia P0:** uruchomić `sh scripts/verify.sh` w środowisku z siecią oraz Lean/Lake 4.33.0. Żadna kontrola statyczna nie zamyka bramki build/kernel.
