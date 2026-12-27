@@ -303,3 +303,16 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Dodano `docs/COUNTER_SEQUENTIAL_COMPOSITION.md` z kontraktem, wynikami źródłowymi i otwartymi obowiązkami.
 - **Status dowodu:** twierdzenia oraz przykłady są SOURCE-READY. Lean 4.33.0/Lake nie są dostępne; elaboracja, `lake build` i kernel-check pozostają NOT RUN. Nie deklaruję PROOF-PASS.
 - **Granica matematyczna:** dowiedziono kierunkowe zachowanie dla zadanych skończonych śladów; odwrotna dekompozycja każdego śladu linkera oraz równoważność divergence w obu kierunkach pozostają otwarte. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — odwrotna symulacja segmentów linkera (27 grudnia 2026)
+
+- Rozszerzono `AINew/Machine/CounterCompositionLoop.lean` o `FirstNamespaceTrace` i `firstNamespaceTrace_iff_steps`. Relacja wymaga, aby każdy krok pozostał w przestrzeni `.first`; odwrotne twierdzenie odzyskuje dokładny ślad pierwszej maszyny. Ten warunek jest konieczny, ponieważ cykle transferu mogą wracać do etykiety `.first` i nie wolno ich błędnie włączać do śladu komponentu.
+- Dodano `step_first_fragment_inv`, `step_second_fragment_inv`, `steps_second_fragment_iff`, `step_transfer_inv` i `step_first_halt_inv`. Pozwalają odzyskać źródłową instrukcję dla zwykłych kroków komponentów oraz jednoznacznie sklasyfikować oba rodzaje przejścia na granicy pierwszego `halt`.
+- Dodano `Steps.deterministic`, `Steps.final_unique` i `Steps.length_unique_of_halted_final`. Ostatnie dwa twierdzenia wykorzystują deterministyczność i terminalność końcowego stanu.
+- `transfer_loop_terminal_trace_unique` odwraca pętlę transferu dla przypadku, w którym `second.start` jest terminalny: każdy skończony ślad z pierwszego haltu do stanu zatrzymanego musi kończyć się kanoniczną konfiguracją po transferze i mieć długość `2*n+1`.
+- Dodano regresje Lean w `AINew/Tests/CounterCompositionLoop.lean`: równoważność śladów w pierwszej przestrzeni, równoważność drugiego komponentu, deterministyczność, odwrotne klasyfikatory kroku/transferu oraz terminalna jednoznaczność transferu.
+- `scripts/counter_composition_oracle.py` otrzymał `reverse_first_step`, `reverse_second_step`, `reverse_transfer_step`, `classify_first_halt_boundary` i `BoundaryKind`. W `scripts/tests/test_counter_composition_oracle.py` dodano dwie metody regresyjne: odwrotną klasyfikację kroków w 162 małych maszynach i odwrócenie transferu dla kombinacji etykieta powrotu × wartości źródła × wartości celu.
+- Liczba metod modułu kompozycji wzrosła z 6 do **8**, a liczba metod w repozytorium z 72 do **74**. Nie uruchomiono nowych testów ani pełnego zestawu 74 metod w tym checkoutcie; nie podaję wyniku PASS.
+- Dodano `docs/COUNTER_REVERSE_SIMULATION.md`. Zaktualizowano README i Gate 8.
+- **Granica matematyczna:** reverse jest udowodnione źródłowo dla segmentów, które pozostają w jednym namespace, oraz dla terminalnego przypadku transferu. Nie ma jeszcze odwrotnej dekompozycji dowolnego śladu od pierwszego startu do aktywnego drugiego komponentu, ani pełnej równoważności partiality/divergence.
+- Lean 4.33.0/Lake nie są dostępne: elaboracja, `lake build` i kernel-check pozostają NOT RUN. Nowe twierdzenia są SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
