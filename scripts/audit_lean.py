@@ -74,7 +74,7 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
             r"\b(?:dbg_trace|throwError(?:At)?|"
             r"logNamed(?:Error|Warning)(?:At)?|"
             r"report(?:Dbg)?Issue!?|reportEMatchIssue!|"
-            r"trace_goal(?:\[[^\]]*\])?)\b[^;\n]*$",
+            r"trace_goal(?:\[[^\]]*\])?)(?=\s|$)[^;\n]*$",
             line_prefix,
         )
         if interpolation_context:
