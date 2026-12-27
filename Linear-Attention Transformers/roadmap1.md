@@ -1015,3 +1015,20 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Dokumentacja: `docs/STRUCTURED_PROGRAMS.md`.
 - Wszystkie artefakty są na `main`; Lean nadal SOURCE-READY, bez elaboracji/kernel-check.
 - Nie zaimplementowano jeszcze kompilacji AST do `CounterMachine` ani twierdzenia zachowania semantyki. Gate 8 pozostaje IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: disjoint counter relocation (27 grudnia 2026)
+
+### Implementacja Lean
+- `AINew/Machine/CounterRelocation.lean` przenosi maszynę do przestrzeni `Option` przez `Option.some`; `none` pozostaje zarezerwowane dla otaczającego kompilatora.
+- `liftMachine_none_halts` i `liftConfiguration_none_counter` utrwalają warunki pustej przestrzeni zewnętrznej.
+- `step_lift` dowodzi zgodności pojedynczego kroku; `runFuel_lift` rozszerza ją na każdy budżet paliwa, zachowując status i mapowaną konfigurację końcową.
+- Przykłady zostały podłączone przez `AINew.lean` do domyślnego targetu.
+
+### Testy
+- Dodano niezależny oracle relokacji i 3 testy: 1 944 konfiguracje dla kroku oraz 11 664 przebiegi ograniczone.
+- Lokalny harness: **3/3 PASS** standardowo oraz **3/3 PASS** pod `python -O`; `py_compile` PASS. Harness korzystał z kompatybilnej lokalnej implementacji kontraktu CounterMachine; nie był to pełny checkout.
+- Pełny zestaw repozytorium: 66 metod, nieuruchomiony w całości.
+
+### Granice
+- Ten moduł relokuje pojedynczy fragment, ale nie łączy jeszcze dwóch fragmentów ani nie przekazuje wartości roboczej z jednego programu do drugiego.
+- Lean 4.33.0 elaboration, build i kernel-check: NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
