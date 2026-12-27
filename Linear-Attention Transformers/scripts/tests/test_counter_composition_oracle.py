@@ -58,7 +58,7 @@ class CounterCompositionOracleTests(unittest.TestCase):
         second = composition.register_double_machine()
         linked = composition.LinkedMachine(first, second, first_result=1, second_input=0)
 
-        for value in range(17):
+        for value in range(257):
             initial = composition.initial_linked_configuration(
                 linked,
                 first_input=0,
