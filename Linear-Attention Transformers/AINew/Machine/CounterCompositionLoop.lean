@@ -1156,4 +1156,145 @@ theorem transfer_loop_terminal_trace_unique
     hFinalEqual⟩
 
 
+
+
+/--
+A syntax-directed decomposition of every complete transition pattern from
+the first component into the second component. Ordinary first-fragment steps
+are kept separate from complete decrement/increment transfer rounds. The
+zero branch enters the second component and carries its remaining finite
+trace, including the case where the second component is still active.
+-/
+inductive SequentialLinkedRun
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter) :
+    Nat →
+      Configuration FirstCounter FirstLabel →
+      (SecondCounter → Nat) →
+      Configuration SecondCounter SecondLabel →
+      (FirstCounter → Nat) → Prop
+  | firstStep
+      {fuel : Nat}
+      {initial next : Configuration FirstCounter FirstLabel}
+      {secondCounters : SecondCounter → Nat}
+      {secondFinal : Configuration SecondCounter SecondLabel}
+      {finalFirstCounters : FirstCounter → Nat}
+      (hNotHalt : first.instruction initial.label ≠ .halt)
+      (hStep : step first initial = some next)
+      (hRest : SequentialLinkedRun first second firstResult secondInput
+        fuel next secondCounters secondFinal finalFirstCounters) :
+      SequentialLinkedRun first second firstResult secondInput
+        (fuel + 1) initial secondCounters secondFinal finalFirstCounters
+  | transferRound
+      {fuel : Nat}
+      {initial : Configuration FirstCounter FirstLabel}
+      {secondCounters : SecondCounter → Nat}
+      {secondFinal : Configuration SecondCounter SecondLabel}
+      {finalFirstCounters : FirstCounter → Nat}
+      (hHalt : first.instruction initial.label = .halt)
+      (hPositive : initial.counters firstResult ≠ 0)
+      (hRest : SequentialLinkedRun first second firstResult secondInput
+        fuel
+        { initial with
+          counters := decrementStore initial.counters firstResult }
+        (incrementStore secondCounters secondInput)
+        secondFinal finalFirstCounters) :
+      SequentialLinkedRun first second firstResult secondInput
+        (fuel + 2) initial secondCounters secondFinal finalFirstCounters
+  | enterSecond
+      {fuel : Nat}
+      {initial : Configuration FirstCounter FirstLabel}
+      {secondCounters : SecondCounter → Nat}
+      {secondFinal : Configuration SecondCounter SecondLabel}
+      (hHalt : first.instruction initial.label = .halt)
+      (hZero : initial.counters firstResult = 0)
+      (hSecond : Steps second fuel
+        { label := second.start
+          counters := secondCounters
+          output := initial.output }
+        secondFinal) :
+      SequentialLinkedRun first second firstResult secondInput
+        (fuel + 1) initial secondCounters secondFinal initial.counters
+
+/-- Every syntax-directed sequential decomposition produces a linked-machine trace. -/
+theorem SequentialLinkedRun.sound
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    {first : CounterMachine FirstCounter FirstLabel}
+    {second : CounterMachine SecondCounter SecondLabel}
+    {firstResult : FirstCounter}
+    {secondInput : SecondCounter}
+    {fuel : Nat}
+    {initial : Configuration FirstCounter FirstLabel}
+    {secondCounters : SecondCounter → Nat}
+    {secondFinal : Configuration SecondCounter SecondLabel}
+    {finalFirstCounters : FirstCounter → Nat}
+    (trace : SequentialLinkedRun first second firstResult secondInput
+      fuel initial secondCounters secondFinal finalFirstCounters) :
+    Steps (composeMachine first second firstResult secondInput) fuel
+      (embedFirstConfiguration secondCounters initial)
+      (embedSecondConfiguration finalFirstCounters secondFinal) := by
+  induction trace with
+  | firstStep hNotHalt hStep hRest ih =>
+      have hLinked :
+          step (composeMachine first second firstResult secondInput)
+            (embedFirstConfiguration secondCounters initial) =
+              some (embedFirstConfiguration secondCounters next) := by
+        rw [step_first_fragment first second firstResult secondInput
+          initial secondCounters hNotHalt]
+        simp [hStep]
+      exact Steps.tail hLinked ih
+  | transferRound hHalt hPositive hRest ih =>
+      let afterFirst : FirstCounter → Nat :=
+        decrementStore initial.counters firstResult
+      let afterSecond : SecondCounter → Nat :=
+        incrementStore secondCounters secondInput
+      have hFirst :
+          step (composeMachine first second firstResult secondInput)
+            (embedFirstConfiguration secondCounters initial) =
+              some (linkedConfiguration (.transfer initial.label)
+                afterFirst secondCounters initial.output) := by
+        simpa [afterFirst, decrementStore, embedFirstConfiguration,
+          linkedConfiguration] using
+          (step_first_halt_positive first second firstResult secondInput
+            initial.label initial.counters secondCounters initial.output
+            hPositive hHalt)
+      have hTransfer :
+          step (composeMachine first second firstResult secondInput)
+            (linkedConfiguration (.transfer initial.label)
+              afterFirst secondCounters initial.output) =
+              some (embedFirstConfiguration afterSecond
+                { initial with counters := afterFirst }) := by
+        simpa [afterFirst, afterSecond, decrementStore, incrementStore,
+          embedFirstConfiguration, linkedConfiguration] using
+          (step_transfer first second firstResult secondInput initial.label
+            afterFirst secondCounters initial.output)
+      have hRestTrace := ih
+      have hCombined := Steps.tail hFirst (Steps.tail hTransfer hRestTrace)
+      simpa [afterFirst, afterSecond, Nat.add_assoc] using hCombined
+  | enterSecond hHalt hZero hSecond =>
+      have hEnter :
+          step (composeMachine first second firstResult secondInput)
+            (embedFirstConfiguration secondCounters initial) =
+              some (embedSecondConfiguration initial.counters
+                { label := second.start
+                  counters := secondCounters
+                  output := initial.output }) := by
+        simpa [embedFirstConfiguration, embedSecondConfiguration,
+          linkedConfiguration] using
+          (step_first_halt_zero first second firstResult secondInput
+            initial.label initial.counters secondCounters initial.output
+            hZero hHalt)
+      have hSecondLift := steps_second_fragment first second firstResult secondInput
+        initial.counters hSecond
+      simpa [embedFirstConfiguration, embedSecondConfiguration,
+        linkedConfiguration] using Steps.tail hEnter hSecondLift
+
+
 end AINew.Machine.CounterCompositionLoop
