@@ -122,7 +122,7 @@ class LeanAuditTests(unittest.TestCase):
             )
             report = audit_lean.audit(root)
             self.assertTrue(
-                any(item["issue"] == "no exact 40-character git revision pin found"
+                any(item["issue"] == "exactly one Mathlib dependency declaration is required"
                     for item in report["errors"]),
                 report["errors"],
             )
