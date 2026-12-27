@@ -44,7 +44,7 @@ After installing elan with the pinned Lean toolchain, build locally with:
     lake exe cache get
     lake build
 
-The repository contains `scripts/audit_lean.py` for static proof-source hygiene and import-closure checks. Run it with `python3 scripts/audit_lean.py`. The `scripts/verify.sh` entry point runs the nine unit tests for the audit, executes the static audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then executes `lake build`. Invoke it with `sh scripts/verify.sh`.
+The repository contains `scripts/audit_lean.py` for static proof-source hygiene, parsed TOML pin validation and import-closure checks. Run it with `python3 scripts/audit_lean.py` (Python 3.11+). The `scripts/verify.sh` entry point runs fifteen regression tests, executes the static audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then executes `lake build`. Invoke it with `sh scripts/verify.sh`.
 
 ## Verification status
 
