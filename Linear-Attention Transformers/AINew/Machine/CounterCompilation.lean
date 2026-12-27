@@ -203,7 +203,7 @@ theorem successor_register_bigStep_aux (input accumulator : Nat) :
             omega
           simpa [hValue] using hRecursive
 
-/-- Zero's compiled Part-valued result contains exactly zero for every input. -/
+/-- Zero's compiled Part-valued result contains zero as a defined result for every input. -/
 theorem zeroCompiled_correct (input : Nat) :
     0 ∈ denoteCompiled zeroCompiled input := by
   change 0 ∈ runUntilHaltRegister zeroMachine
