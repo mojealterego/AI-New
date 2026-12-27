@@ -65,7 +65,27 @@ class CounterCompositionOracleTests(unittest.TestCase):
                 first_value=value,
             )
             exact_fuel = 9 * value + 4
+            first_fuel = 2 * value + 1
+            first_stage = composition.run_linked_fuel(
+                linked,
+                first_fuel,
+                initial,
+            )
+            self.assertEqual(first_stage.status, base.RunStatus.FUEL_EXHAUSTED)
+            self.assertEqual(first_stage.transitions, first_fuel)
+            self.assertEqual(first_stage.configuration.phase, composition.Phase.FIRST)
+            self.assertEqual(first_stage.configuration.label, 3)
+            self.assertEqual(first_stage.configuration.first_counters[1], value)
+            self.assertEqual(first_stage.configuration.second_counters, (0, 0, 0))
+            self.assertEqual(first_stage.configuration.output, 0)
+
+            remaining_fuel = exact_fuel - first_fuel
             result = composition.run_linked_fuel(linked, exact_fuel, initial)
+            suffix = composition.run_linked_fuel(
+                linked,
+                remaining_fuel,
+                first_stage.configuration,
+            )
             self.assertEqual(result.status, base.RunStatus.HALTED)
             self.assertEqual(result.transitions, exact_fuel)
             self.assertEqual(result.configuration.phase, composition.Phase.SECOND)
@@ -73,6 +93,9 @@ class CounterCompositionOracleTests(unittest.TestCase):
             self.assertEqual(result.configuration.first_counters[1], 0)
             self.assertEqual(result.configuration.second_counters[0], 0)
             self.assertEqual(result.configuration.output, 0)
+            self.assertEqual(suffix.status, result.status)
+            self.assertEqual(suffix.transitions, remaining_fuel)
+            self.assertEqual(suffix.configuration, result.configuration)
 
             short = composition.run_linked_fuel(
                 linked,
