@@ -14,7 +14,7 @@ Zakres:
 - [x] wykryć brak pliku LICENSE w repozytorium referencyjnym;
 - [x] utworzyć oryginalną bazę AI-New bez kopiowania nieobjętego licencją kodu;
 - [x] dodać `scripts/audit_lean.py` do kontroli niedozwolonych konstrukcji i zamknięcia grafu importów (kontrola statyczna, nie kernel-check);
-- [x] dodać 9 testów jednostkowych audytora i włączyć je do `scripts/verify.sh`;
+- [x] dodać 10 testów jednostkowych audytora i włączyć je do `scripts/verify.sh`;
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
