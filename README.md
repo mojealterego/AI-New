@@ -31,6 +31,7 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 - docs/UPSTREAM_PROVENANCE.md — paper and reference implementation provenance.
 - docs/VERIFICATION_STATUS.md — current verification evidence and known blockers.
 docs/LEAN_4_33_PARSER_AUDIT.md — grammar evidence and limits of the Lean 4.33.0 lexical audit.
+docs/ROUTE_SIMULATION.md — scope, reproducibility commands and interpretation of the independent finite-state simulator.
 
 The current implementation is an independently authored foundation. It does not vendor code from the reference repository.
 
@@ -49,7 +50,7 @@ The repository contains `scripts/audit_lean.py` for static proof-source hygiene 
 
 ## Verification status
 
-The repository also includes `scripts/route_simulation.py`, an independent finite-state oracle for Route A/Route B scoring, counter transitions, prompt tokens and delta-memory invariants. It complements (but does not replace) the formal Lean proofs. The current execution host has no Lean/Lake installation and cannot resolve github.com from its shell, so a clean build has not been run. Static inspection is not a passing proof/build. See docs/VERIFICATION_STATUS.md for the P0 environment probe and exact status.
+The repository also includes `scripts/route_simulation.py`, an independent finite-state oracle for Route A/Route B scoring, counter transitions, prompt tokens and delta-memory invariants. Run it with `python3 scripts/route_simulation.py`. Its finite scope and limits are documented in `docs/ROUTE_SIMULATION.md`; it complements (but does not replace) the formal Lean proofs. The current execution host has no Lean/Lake installation and cannot resolve github.com from its shell, so a clean build has not been run. Static inspection is not a passing proof/build. See docs/VERIFICATION_STATUS.md for the P0 environment probe and exact status.
 
 ## Source
 
