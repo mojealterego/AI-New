@@ -14,11 +14,11 @@ Zakres:
 - [x] wykryć brak pliku LICENSE w repozytorium referencyjnym;
 - [x] utworzyć oryginalną bazę AI-New bez kopiowania nieobjętego licencją kodu;
 - [x] dodać `scripts/audit_lean.py` do kontroli niedozwolonych konstrukcji, w tym bezpośredniego `sorryAx`, `unsafe axiom` oraz wyrażeń interpolacji stringów, i zamknięcia grafu importów (kontrola statyczna, nie kernel-check);
-- [x] dodać 22 testy jednostkowe audytora (mutation tests TOML, interpolowanych/raw stringów, `meta import` i modyfikatorów `axiom`) i włączyć je do `scripts/verify.sh`;
+- [x] dodać 23 testy jednostkowe audytora (mutation tests TOML, interpolowanych/raw stringów, `meta import` i modyfikatorów `axiom`) i włączyć je do `scripts/verify.sh`;
 - [x] dodać 5 testów integracyjnych `verify.sh` z atrapami Lean/Lake;
 - [x] przechwycić Git branch/HEAD/initial status przed utworzeniem pliku logu, aby raport nie oznaczał własnego logu jako zmiany wejściowej;
 - [x] uruchomić poprzedni zestaw 25 testów na Python 3.13 — 25/25 PASS;
-- [ ] ponownie uruchomić pełny zestaw 27 testów po rozszerzeniu parser-context checks (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace` i `println!`);
+- [ ] ponownie uruchomić pełny zestaw 28 testów po rozszerzeniu parser-context checks (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace` i `println!`);
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
