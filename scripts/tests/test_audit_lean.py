@@ -59,14 +59,14 @@ class LeanAuditTests(unittest.TestCase):
 
     def test_forbidden_proof_shortcuts_are_rejected(self) -> None:
         forbidden_sources = (
-            "theorem bad : True := by\n  sorry\n",
-            "theorem bad : True := by\n  admit\n",
-            "axiom bad : True\n",
-            "unsafe def bad : Nat := 0\n",
-            "partial def bad : Nat := 0\n",
-            "opaque bad : Nat\n",
+            ("theorem bad : True := by\n  sorry\n", "sorry tactic/token"),
+            ("theorem bad : True := by\n  admit\n", "admit tactic/token"),
+            ("axiom bad : True\n", "axiom declaration"),
+            ("unsafe def bad : Nat := 0\n", "unsafe declaration"),
+            ("partial def bad : Nat := 0\n", "partial definition"),
+            ("opaque bad : Nat\n", "opaque declaration"),
         )
-        for source in forbidden_sources:
+        for source, expected_issue in forbidden_sources:
             with self.subTest(source=source):
                 with tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
@@ -75,8 +75,7 @@ class LeanAuditTests(unittest.TestCase):
                     report = audit_lean.audit(root)
                     self.assertEqual(report["result"], "FAIL")
                     self.assertTrue(
-                        any("issue" in item and item["issue"] != "unresolved project import"
-                            for item in report["errors"]),
+                        any(item["issue"] == expected_issue for item in report["errors"]),
                         report["errors"],
                     )
 
@@ -121,6 +120,23 @@ class LeanAuditTests(unittest.TestCase):
                     for item in report["errors"]),
                 report["errors"],
             )
+
+    def test_comment_and_string_keywords_do_not_fail_a_project(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            (root / "AINew" / "Core.lean").write_text(
+                '/- sorry /- axiom -/ admit -/\n'
+                'def message : String := "sorry admit axiom unsafe"\n'
+                'def safeValue : Nat := 7\n',
+                encoding="utf-8",
+            )
+            report = audit_lean.audit(root)
+            self.assertEqual(report["result"], "PASS", report["errors"])
+
+    def test_unterminated_string_is_reported(self) -> None:
+        _, errors = audit_lean.mask_non_code('def message : String := "never closed')
+        self.assertEqual(errors, ["unterminated string literal"])
 
     def test_unterminated_comment_is_reported(self) -> None:
         _, errors = audit_lean.mask_non_code("def value := 1\n/- never closed")
