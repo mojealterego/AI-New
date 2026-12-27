@@ -294,7 +294,7 @@ theorem runFuel_transfer_loop_one_short
     hTrace]
   have hZero :=
     transferStores_first_zero firstResult secondInput n stores hSource
-  simp [runFuel, composeMachine, hZero]
+  simp [runFuel, composeMachine, hHalt]
 
 /-- Running the exact handoff budget observes the second fragment's start state. -/
 theorem runFuel_transfer_loop
