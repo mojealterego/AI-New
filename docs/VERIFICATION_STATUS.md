@@ -34,7 +34,8 @@ Date: 27 December 2026
 | Mathlib cache download | NOT RUN | Lake unavailable |
 | lake build | NOT RUN | Lake unavailable |
 | Lean examples across AINew/Tests | NOT RUN | They are compile-time Lean examples; no Lean runtime available |
-| Proof audit / axiom audit | NOT RUN | Audit subsystem has not yet been implemented in AI-New |
+| Static source hygiene audit | SOURCE-CHECK PASS | 16 Lean files scanned; no forbidden shortcuts found; scanner includes direct `sorryAx` detection; static only, not a kernel check |
+| Kernel proof-dependency / axiom audit | NOT RUN | Requires compiled Lean artifacts and inspection of theorem dependencies |
 | Runtime benchmarks | NOT RUN | Runtime is not yet implemented |
 | Hugging Face Sandbox compilation attempt | BLOCKED | Sandbox creation returned HTTP 402: billing, payment method or PRO subscription required |
 | Local network installation attempt | BLOCKED | DNS resolution for github.com failed; no network route to download elan/Lean |
