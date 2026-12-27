@@ -112,7 +112,7 @@ theorem step_first_fragment
     {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter] [DecidableEq SecondCounter]
     (first : CounterMachine FirstCounter FirstLabel)
-    (second : CounterMachine SecondLabel SecondLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
     (firstResult : FirstCounter)
     (secondInput : SecondCounter)
     (configuration : Configuration FirstCounter FirstLabel)
