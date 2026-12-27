@@ -182,6 +182,163 @@ class CounterCompositionOracleTests(unittest.TestCase):
                 )
                 self.assertEqual(short.configuration.output, 19)
 
+
+    def test_reverse_simulation_classifies_first_and_second_component_steps(self) -> None:
+        checked_first = 0
+        checked_second = 0
+        checked_boundaries = 0
+        for component in self._small_machines():
+            linked = composition.LinkedMachine(
+                component,
+                component,
+                first_result=0,
+                second_input=0,
+            )
+            for label in range(2):
+                for counter in range(3):
+                    for output in (0, 7):
+                        first_state = composition.LinkedConfiguration(
+                            composition.Phase.FIRST,
+                            label,
+                            None,
+                            (counter,),
+                            (2,),
+                            output,
+                        )
+                        first_next = composition.linked_step(linked, first_state)
+                        instruction = component.instructions[label]
+                        if isinstance(instruction, base.Halt):
+                            expected_kind = (
+                                composition.BoundaryKind.ZERO_EXIT
+                                if counter == 0
+                                else composition.BoundaryKind.TRANSFER
+                            )
+                            self.assertIsNotNone(first_next)
+                            self.assertEqual(
+                                composition.classify_first_halt_boundary(
+                                    linked,
+                                    first_state,
+                                    first_next,
+                                ),
+                                expected_kind,
+                            )
+                            checked_boundaries += 1
+                        else:
+                            original = composition.reverse_first_step(
+                                linked,
+                                first_state,
+                                first_next,
+                            )
+                            expected = base.step(
+                                component,
+                                base.Configuration(label, (counter,), output),
+                            )
+                            self.assertEqual(original, expected)
+                            checked_first += 1
+
+                        second_state = composition.LinkedConfiguration(
+                            composition.Phase.SECOND,
+                            label,
+                            None,
+                            (3,),
+                            (counter,),
+                            output,
+                        )
+                        second_next = composition.linked_step(linked, second_state)
+                        if isinstance(instruction, base.Halt):
+                            self.assertIsNone(second_next)
+                        else:
+                            original = composition.reverse_second_step(
+                                linked,
+                                second_state,
+                                second_next,
+                            )
+                            expected = base.step(
+                                component,
+                                base.Configuration(label, (counter,), output),
+                            )
+                            self.assertEqual(original, expected)
+                            checked_second += 1
+
+        self.assertEqual(checked_first + checked_boundaries, 1_944)
+        self.assertGreater(checked_first, 0)
+        self.assertGreater(checked_second, 0)
+        self.assertGreater(checked_boundaries, 0)
+
+    def test_reverse_transfer_step_and_invalid_successors(self) -> None:
+        first = composition.register_identity_machine()
+        second = composition.register_double_machine()
+        linked = composition.LinkedMachine(first, second, first_result=1, second_input=0)
+        checked = 0
+        for return_label in range(len(first.instructions)):
+            for source_value in range(6):
+                for target_value in range(4):
+                    state = composition.LinkedConfiguration(
+                        composition.Phase.TRANSFER,
+                        label=0,
+                        return_label=return_label,
+                        first_counters=(0, source_value),
+                        second_counters=(target_value, 0, 0),
+                        output=19,
+                    )
+                    successor = composition.linked_step(linked, state)
+                    self.assertIsNotNone(successor)
+                    reversed_successor = composition.reverse_transfer_step(
+                        linked,
+                        state,
+                        successor,
+                    )
+                    self.assertEqual(reversed_successor, successor)
+                    checked += 1
+
+        self.assertEqual(checked, len(first.instructions) * 6 * 4)
+
+        transfer_state = composition.LinkedConfiguration(
+            composition.Phase.TRANSFER,
+            label=0,
+            return_label=3,
+            first_counters=(0, 2),
+            second_counters=(5, 0, 0),
+            output=19,
+        )
+        actual = composition.linked_step(linked, transfer_state)
+        self.assertIsNotNone(actual)
+        invalid = composition.LinkedConfiguration(
+            composition.Phase.SECOND,
+            label=second.start,
+            return_label=None,
+            first_counters=transfer_state.first_counters,
+            second_counters=transfer_state.second_counters,
+            output=transfer_state.output,
+        )
+        with self.assertRaises(ValueError):
+            composition.reverse_transfer_step(linked, transfer_state, invalid)
+
+        first_halt = composition.LinkedConfiguration(
+            composition.Phase.FIRST,
+            label=3,
+            return_label=None,
+            first_counters=(0, 2),
+            second_counters=(0, 0, 0),
+            output=19,
+        )
+        first_halt_next = composition.linked_step(linked, first_halt)
+        self.assertIsNotNone(first_halt_next)
+        wrong_phase = composition.LinkedConfiguration(
+            composition.Phase.FIRST,
+            label=3,
+            return_label=None,
+            first_counters=(0, 2),
+            second_counters=(0, 0, 0),
+            output=18,
+        )
+        with self.assertRaises(ValueError):
+            composition.classify_first_halt_boundary(
+                linked,
+                first_halt,
+                wrong_phase,
+            )
+
     def test_invalid_fuel_and_register_interface_are_rejected(self) -> None:
         first = composition.register_identity_machine()
         second = composition.register_double_machine()
