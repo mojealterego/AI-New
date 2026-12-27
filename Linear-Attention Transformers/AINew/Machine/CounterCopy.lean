@@ -139,7 +139,8 @@ theorem copy_restore_prefix_steps (n source destination output : Nat) :
       (copyState 3 (source + n) destination 0 output) := by
   induction n generalizing source destination with
   | zero =>
-      rfl
+      simpa using
+        (Steps.refl (copyState 3 source destination 0 output))
   | succ n ih =>
       have hFirst := copy_restore_test_positive source destination n output
       have hSecond := copy_restore_increment_source source destination n output
