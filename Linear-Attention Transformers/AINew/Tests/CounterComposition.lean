@@ -19,6 +19,13 @@ def compositionSecondHaltMachine : CounterMachine Nat Nat where
   start := 0
   instruction := fun _ => .halt
 
+
+def compositionIncrementMachine : CounterMachine Nat Nat where
+  start := 0
+  instruction
+    | 0 => .increment 0 1
+    | _ => .halt
+
 example :
     (composeMachine compositionFirstHaltMachine compositionSecondHaltMachine 0 0)
       .instruction (.first 0) =
@@ -57,3 +64,25 @@ example :
       (linkedConfiguration (.transfer 0) (fun _ => 2) (fun _ => 5) 7) =
       some (linkedConfiguration (.first 0) (fun _ => 2) (fun _ => 6) 7) := by
   apply step_transfer
+
+
+example :
+    step
+      (composeMachine compositionIncrementMachine compositionSecondHaltMachine 0 0)
+      (embedFirstConfiguration (fun _ => 0)
+        { label := 0, counters := fun _ => 0, output := 0 }) =
+      Option.map (embedFirstConfiguration (fun _ => 0))
+        (step compositionIncrementMachine
+          { label := 0, counters := fun _ => 0, output := 0 }) := by
+  apply step_first_fragment
+  rfl
+
+example :
+    step
+      (composeMachine compositionFirstHaltMachine compositionSecondHaltMachine 0 0)
+      (embedSecondConfiguration (fun _ => 0)
+        { label := 0, counters := fun _ => 0, output := 0 }) =
+      Option.map (embedSecondConfiguration (fun _ => 0))
+        (step compositionSecondHaltMachine
+          { label := 0, counters := fun _ => 0, output := 0 }) := by
+  apply step_second_fragment
