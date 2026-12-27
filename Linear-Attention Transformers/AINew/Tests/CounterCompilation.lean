@@ -55,3 +55,39 @@ example :
 
 example : (compileSupported (Program.mu Program.zero)).isNone = true := by
   rfl
+
+
+/-! ## Register-linking semantics for compiled composition -/
+
+/-- The inner result register is wired to the outer input register. -/
+example :
+    (composeCompiled successorCompiled zeroCompiled).inputCounter =
+      Sum.inl zeroCompiled.inputCounter := rfl
+
+/-- The linked package exposes the outer result register as its result. -/
+example :
+    (composeCompiled successorCompiled zeroCompiled).resultCounter =
+      Sum.inr successorCompiled.resultCounter := rfl
+
+/-- Zero followed by Successor computes one after machine linking. -/
+example :
+    1 ∈ denoteCompiled (composeCompiled successorCompiled zeroCompiled) 23 :=
+  composeCompiled_preserves_values
+    successorCompiled zeroCompiled 23 0 1
+    (zeroCompiled_correct 23)
+    (successorCompiled_correct 0)
+
+/-- Nested linked compositions preserve the designated register result. -/
+example :
+    2 ∈ denoteCompiled
+      (composeCompiled successorCompiled
+        (composeCompiled successorCompiled zeroCompiled)) 91 := by
+  apply composeCompiled_preserves_values
+    successorCompiled (composeCompiled successorCompiled zeroCompiled)
+    91 1 2
+  · exact composeCompiled_preserves_values
+      successorCompiled zeroCompiled 91 0 1
+      (zeroCompiled_correct 91)
+      (successorCompiled_correct 0)
+  · exact successorCompiled_correct 1
+
