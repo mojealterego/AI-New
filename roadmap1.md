@@ -982,3 +982,17 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Standalone sweep identity/double/addition przy `--max-input 32`: **1 155/1 155 PASS**.
 - Wykonanie obejmuje wyłącznie moduł oracle maszyn licznikowych. Pełny zestaw 54 metod repozytorium nie został uruchomiony.
 - Nie wykonano Lean elaboration ani kernel-check; twierdzenia Lean są nadal SOURCE-READY.
+
+## Checkpoint wykonawczy — Gate 2: zgodność runFuel z unbounded eval (27 grudnia 2026)
+
+### Artefakty Lean
+- `runFuel_halted_mem_eval`: wynik ograniczony `halted` wskazuje stan należący do `StateTransition.eval`.
+- `eval_mem_runFuel_halted`: każdy stan z wyniku `StateTransition.eval` ma skończony budżet paliwa, który kończy się tym stanem.
+- `runUntilHalt_mem_iff_runFuel_halted`: wyjście należy do unbounded `Part Nat` wtedy i tylko wtedy, gdy istnieje skończone wykonanie `runFuel` z tym samym output.
+- Źródłem kontraktu jest przypięty Mathlib: `StateTransition.mem_eval`, `StateTransition.evalInduction` i `Part.mem_map_iff`.
+
+### Testy i ograniczenia
+- Dodano metodę testową porównującą bounded run z jawnym śladem przejść (162 maszyny / 1 944 konfiguracje / 11 664 przebiegi, paliwo 0–5).
+- Niezależny harness śladowy: **11 664/11 664 PASS**. Nowa metoda unittest nie została jeszcze uruchomiona w module.
+- Liczba metod repozytorium: 55. Pełny zestaw oczekuje na wykonanie.
+- Lean 4.33.0 elaboration, clean build i kernel-check: NOT RUN. Twierdzenia SOURCE-READY, nie PROOF-PASS.
