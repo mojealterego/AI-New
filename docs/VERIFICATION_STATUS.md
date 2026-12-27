@@ -93,7 +93,7 @@ These are source-level additions only. The declarations are not kernel-verified 
 
 ## Kontynuacja prac — stan zdalnego repozytorium (27 grudnia 2026)
 
-Odczytano aktualny `main` oraz rekurencyjne drzewo repozytorium. HEAD: `467b64f235a31bd97402a7176a42545a5e3680d1`.
+Ten checkpoint dotyczy analizy Route B na commicie `467b64f235a31bd97402a7176a42545a5e3680d1`; aktualne wyniki P0 znajdują się w sekcji poniżej.
 
 ### Route B — dowody źródłowe obecne
 
