@@ -89,3 +89,26 @@ These are source-level additions only. The declarations are not kernel-verified 
 3. The counter-machine evaluator is fuel-bounded. It preserves the machine configuration and distinguishes fuel exhaustion from halt, but it does not decide nontermination.
 4. Route A now includes a prompt induction, local one-step proof chain, a shared StateTransition.Respects contract, run_eq and run_dom. These are source-level proof attempts only and have not passed a Lean build. Routes B/C, Minsky compiler and independent proof audit remain unimplemented.
 5. The reference repository has no detected license file. AI-New does not copy its source.
+
+
+## Kontynuacja prac — stan zdalnego repozytorium (27 grudnia 2026)
+
+Odczytano aktualny `main` oraz rekurencyjne drzewo repozytorium. HEAD: `467b64f235a31bd97402a7176a42545a5e3680d1`.
+
+### Route B — dowody źródłowe obecne
+
+- `AINew/Simulation/RouteB.lean` zawiera dwa heady delta-rule (up/down), zapis `β = 1/2`, `α = 1`, reprezentację slotów wykładniczych, lematy znaku decyzji, konstrukcję transformera, zgodność logitów i ścisłego zwycięzcy.
+- `AINew/Simulation/RouteBInvariant.lean` zawiera pełny inwariant promptu, `completeRouteBSimulation`, `runEqB` i `runDomB`, podłączone do wspólnego kontraktu `AINew.Simulation.Interface`.
+- `AINew/Tests/RouteB.lean` zawiera przykłady znaku decyzji, zachowania zapisu delta oraz równoważności przebiegu i dziedziny stopu z maszyną licznikową.
+- Roadmapa została skorygowana: integracja Route B z Gate 5 i zasadnicza implementacja Gate 6 są oznaczone jako przygotowane na poziomie źródła.
+
+### Otwarte bramki
+
+- Nie wykonano Lean parser/elaborator, Lake dependency resolution, clean build ani kernel-check. Żadna nowa deklaracja Route B nie otrzymuje statusu PASS.
+- Brakuje jawnych testów granicznych dla dużych liczników i pełnej kontroli mutacyjnej.
+- Route C nie ma jeszcze implementacji.
+- Minsky bridge, twierdzenia główne, niezależny audyt i runtime finite-precision pozostają dalszymi etapami.
+
+### Następny krok
+
+Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik tokenów, dodatni normalizer, reprezentację `c_r/t) i `1/t`, próg `1/2`, następnie włączyć go do `Simulates` i dodać testy. Nie scalać tras przez wspólny skrót matematyczny bez osobnego dowodu ich niezmienników.
