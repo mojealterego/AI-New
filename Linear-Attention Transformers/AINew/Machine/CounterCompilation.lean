@@ -243,6 +243,184 @@ def composeCompiled (outer inner : CompiledProgram) : CompiledProgram := by
   }
 
 /--
+If the inner and outer packages each terminate with a designated register
+value, their linked machine terminates with the outer result. The inner value
+is transferred into the outer input register; the shared output history is
+preserved by shifting the outer trace by the inner final output.
+-/
+theorem composeCompiled_registerBigStep
+    (outer inner : CompiledProgram)
+    (input intermediate output : Nat)
+    (hInner :
+      RegisterBigStep inner.machine inner.resultCounter
+        (initialConfiguration inner.machine inner.inputCounter input)
+        intermediate)
+    (hOuter :
+      RegisterBigStep outer.machine outer.resultCounter
+        (initialConfiguration outer.machine outer.inputCounter intermediate)
+        output) :
+    RegisterBigStep
+      (composeMachine inner.machine outer.machine
+        inner.resultCounter outer.inputCounter)
+      (.inr outer.resultCounter)
+      (initialCompositionConfiguration inner.machine outer.machine
+        inner.inputCounter input)
+      output := by
+  letI : DecidableEq inner.Counter := inner.counterDecidableEq
+  letI : DecidableEq outer.Counter := outer.counterDecidableEq
+  obtain ⟨firstFuel, firstFinal, hFirstSteps, hFirstResult, hFirstHalt⟩ :=
+    RegisterBigStep.to_steps hInner
+  let secondBase :=
+    initialConfiguration outer.machine outer.inputCounter intermediate
+  let secondInitial := shiftOutput secondBase firstFinal.output
+  have hOuterShift :
+      RegisterBigStep outer.machine outer.resultCounter secondInitial output := by
+    simpa [secondInitial] using
+      RegisterBigStep.output_shift hOuter firstFinal.output
+  obtain ⟨secondFuel, secondFinal, hSecondSteps, hSecondResult, hSecondHalt⟩ :=
+    RegisterBigStep.to_steps hOuterShift
+  let secondInitialCounters : outer.Counter → Nat := fun _ => 0
+  let stores : TransferStores inner.Counter outer.Counter :=
+    { first := firstFinal.counters
+      second := secondInitialCounters }
+  have hTransferredSecond :
+      (transferStores inner.resultCounter outer.inputCounter
+        intermediate stores).second = secondBase.counters := by
+    funext counter
+    by_cases hCounter : counter = outer.inputCounter
+    · subst counter
+      have hAdd := transferStores_second_add
+        inner.resultCounter outer.inputCounter intermediate stores
+      simpa [stores, secondInitialCounters] using hAdd
+    · have hOther := transferStores_second_other
+        inner.resultCounter outer.inputCounter intermediate stores counter hCounter
+      simpa [stores, secondInitialCounters, secondBase,
+        initialConfiguration, hCounter] using hOther
+  have hSecondStart : secondInitial.label = outer.machine.start := by
+    simp [secondInitial, secondBase, initialConfiguration, shiftOutput]
+  have hSecondCounters :
+      secondInitial.counters =
+        (transferStores inner.resultCounter outer.inputCounter
+          intermediate stores).second := by
+    simpa [secondInitial, shiftOutput] using hTransferredSecond.symm
+  have hSecondOutput : secondInitial.output = firstFinal.output := by
+    simp [secondInitial, secondBase, shiftOutput, initialConfiguration]
+  have hLinkedSteps :
+      Steps (composeMachine inner.machine outer.machine
+          inner.resultCounter outer.inputCounter)
+        (firstFuel + ((2 * intermediate + 1) + secondFuel))
+        (initialCompositionConfiguration inner.machine outer.machine
+          inner.inputCounter input)
+        (embedSecondConfiguration
+          (transferStores inner.resultCounter outer.inputCounter
+            intermediate stores).first
+          secondFinal) := by
+    simpa [initialCompositionConfiguration, initialConfiguration,
+      embedFirstConfiguration, linkedConfiguration, secondInitialCounters,
+      stores] using
+      (compose_steps_of_sequential_steps
+        inner.machine outer.machine inner.resultCounter outer.inputCounter
+        intermediate firstFuel secondFuel
+        (initialConfiguration inner.machine inner.inputCounter input)
+        firstFinal hFirstSteps hFirstHalt hFirstResult
+        secondInitialCounters secondInitial secondFinal
+        hSecondStart hSecondCounters hSecondOutput hSecondSteps)
+  let linkedMachine :=
+    composeMachine inner.machine outer.machine
+      inner.resultCounter outer.inputCounter
+  let linkedFinal :=
+    embedSecondConfiguration
+      (transferStores inner.resultCounter outer.inputCounter
+        intermediate stores).first
+      secondFinal
+  have hFuel :
+      runFuel linkedMachine
+        (firstFuel + ((2 * intermediate + 1) + secondFuel))
+        (initialCompositionConfiguration inner.machine outer.machine
+          inner.inputCounter input) =
+      runFuel linkedMachine 0 linkedFinal :=
+    runFuel_of_steps linkedMachine
+      (firstFuel + ((2 * intermediate + 1) + secondFuel))
+      (initialCompositionConfiguration inner.machine outer.machine
+        inner.inputCounter input)
+      linkedFinal hLinkedSteps
+  have hZero :
+      runFuel linkedMachine 0 linkedFinal = .halted linkedFinal := by
+    simp [runFuel, linkedMachine, linkedFinal, composeMachine,
+      embedSecondConfiguration, linkedConfiguration, hSecondHalt]
+  have hRun :=
+    hFuel.trans hZero
+  have hRegister := runFuel_halted_to_RegisterBigStep
+    linkedMachine (.inr outer.resultCounter)
+    (firstFuel + ((2 * intermediate + 1) + secondFuel))
+    (initialCompositionConfiguration inner.machine outer.machine
+      inner.inputCounter input)
+    linkedFinal hRun
+  simpa [linkedFinal, embedSecondConfiguration,
+    linkedConfiguration] using hRegister
+
+/-- A defined inner result followed by a defined outer result remains defined after linking. -/
+theorem composeCompiled_preserves_values
+    (outer inner : CompiledProgram)
+    (input intermediate output : Nat)
+    (hInner : intermediate ∈ denoteCompiled inner input)
+    (hOuter : output ∈ denoteCompiled outer intermediate) :
+    output ∈ denoteCompiled (composeCompiled outer inner) input := by
+  letI : DecidableEq inner.Counter := inner.counterDecidableEq
+  letI : DecidableEq outer.Counter := outer.counterDecidableEq
+  have hInnerBig :
+      RegisterBigStep inner.machine inner.resultCounter
+        (initialConfiguration inner.machine inner.inputCounter input)
+        intermediate := by
+    exact (runUntilHaltRegister_mem_iff_RegisterBigStep
+      inner.machine
+      (initialConfiguration inner.machine inner.inputCounter input)
+      inner.resultCounter intermediate).1 hInner
+  have hOuterBig :
+      RegisterBigStep outer.machine outer.resultCounter
+        (initialConfiguration outer.machine outer.inputCounter intermediate)
+        output := by
+    exact (runUntilHaltRegister_mem_iff_RegisterBigStep
+      outer.machine
+      (initialConfiguration outer.machine outer.inputCounter intermediate)
+      outer.resultCounter output).1 hOuter
+  change output ∈ runUntilHaltRegister
+    (composeMachine inner.machine outer.machine
+      inner.resultCounter outer.inputCounter)
+    (initialConfiguration
+      (composeMachine inner.machine outer.machine
+        inner.resultCounter outer.inputCounter)
+      (.inl inner.inputCounter) input)
+    (.inr outer.resultCounter)
+  apply (runUntilHaltRegister_mem_iff_RegisterBigStep
+    (composeMachine inner.machine outer.machine
+      inner.resultCounter outer.inputCounter)
+    (initialCompositionConfiguration inner.machine outer.machine
+      inner.inputCounter input)
+    (.inr outer.resultCounter) output).2
+  · have hInitial :
+        initialConfiguration
+          (composeMachine inner.machine outer.machine
+            inner.resultCounter outer.inputCounter)
+          (.inl inner.inputCounter) input =
+        initialCompositionConfiguration inner.machine outer.machine
+          inner.inputCounter input := by
+      apply Configuration.ext
+      · rfl
+      · funext counter
+        cases counter with
+        | inl counter =>
+            simp [initialCompositionConfiguration, initialConfiguration,
+              composeMachine, linkedConfiguration]
+        | inr counter =>
+            simp [initialCompositionConfiguration, initialConfiguration,
+              composeMachine, linkedConfiguration]
+      · rfl
+    rw [hInitial]
+    exact composeCompiled_registerBigStep
+      outer inner input intermediate output hInnerBig hOuterBig
+
+/--
 First executable compiler pass. It supports Zero, Successor and recursively
 nested Composition. All other AST constructors return none rather than a
 placeholder machine.
