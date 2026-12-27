@@ -278,3 +278,16 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Zestaw repozytorium wzrósł z 66 do **71 metod**. Pełne 71 metod nie zostało uruchomione.
 - Ograniczenia: nie ma jeszcze ogólnego twierdzenia Lean o całym przebiegu skomponowanej maszyny względem sekwencyjnego wykonania obu fragmentów; output jest globalny i addytywny, dlatego kompilator strukturalny musi przechowywać wartości w rejestrach, a nie używać `Emit` jako wyniku pośredniego.
 - Lean 4.33.0/Lake nadal są niedostępne. Nowe twierdzenia i przykłady pozostają SOURCE-READY; elaboracja, `lake build` i kernel-check NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — dokładna semantyka pętli transferu rejestru (27 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterCompositionLoop.lean` oraz `AINew/Tests/CounterCompositionLoop.lean`; oba moduły podłączono do domyślnego `AINew.lean`.
+- `Steps` jest relacją śladów indeksowaną dokładną liczbą przejść. `runFuel_of_steps` łączy taki ślad z obserwacją `runFuel` przy zerowym paliwie na końcowej konfiguracji.
+- `transferStores_first_zero` i `transferStores_second_add` formalizują arytmetykę transferu: dla źródła `n` po `n` cyklach źródło jest zero, a rejestr docelowy ma wartość początkową plus `n`. Dodatkowe lemmy `transferStores_first_other` i `transferStores_second_other` zachowują pozostałe rejestry.
+- `transfer_loop_steps` formalizuje kompletną ścieżkę o dokładnej długości `2*n+1`; `transfer_loop_prefix_steps` formalizuje prefiks `2*n` przed ostatnim skokiem zero.
+- `runFuel_transfer_loop_status` dowodzi, że dokładny budżet kończy w `second.start`, z wynikiem HALTED tylko wtedy, gdy druga maszyna zaczyna od `halt`; w przeciwnym razie zwraca FUEL_EXHAUSTED na stanie wejściowym drugiej maszyny.
+- `runFuel_transfer_loop_one_short` dowodzi, że budżet `2*n` pozostaje na pierwszym punkcie testu z wyzerowanym źródłem i nie wykonuje końcowego skoku do drugiej maszyny.
+- W `scripts/tests/test_counter_composition_oracle.py` dodano szósty test. Obejmuje 257 wartości źródłowych × 3 początkowe wartości celu (0, 3, 11): **771** przebiegów z budżetem `2*n+1` i **771** przebiegów z budżetem `2*n`.
+- Lokalny Python 3.13 harness referencyjny, odtworzony z kontraktu oracle, przeszedł **6/6 testów**. Nie uruchomiono dokładnego pliku testowego z pełnego checkoutu; nie jest to wynik `scripts/verify.sh` ani pełnego zestawu repozytorium.
+- Liczba metod repozytorium wzrosła z 71 do **72**. Pełny zestaw 72 metod nie został uruchomiony.
+- Lean 4.33.0/Lake nie są dostępne: nowe twierdzenia i przykłady pozostają SOURCE-READY. Elaboracja, `lake build` i kernel-check są NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
