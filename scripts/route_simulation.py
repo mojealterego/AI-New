@@ -55,7 +55,6 @@ class Machine:
                 _, counter, zero, positive = instruction
                 if not all(_is_natural(value) for value in (counter, zero, positive)):
                     raise ValueError(f"invalid test instruction: {instruction}")
-                counter_references.append(counter)
                 if zero >= label_count or positive >= label_count:
                     raise ValueError(f"invalid test destination: {instruction}")
             elif kind == "emit" and len(instruction) == 2:
