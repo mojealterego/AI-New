@@ -79,9 +79,4 @@ theorem partrec_denote : ∀ program : Program, Nat.Partrec (denote program)
 def denote₂ (program : Program) (left right : Nat) : Part Nat :=
   denote program (Nat.pair left right)
 
-/-- The binary view is partial-recursive whenever the unary coded program is. -/
-theorem partrec_denote₂ (program : Program) :
-    Nat.Partrec (fun code : Nat => denote program code) :=
-  partrec_denote program
-
 end AINew.Machine.StructuredProgram
