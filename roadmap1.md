@@ -935,3 +935,12 @@ W `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośr
 - Dodano 39 przykładów redukcyjnych: HALTED, output, wyzerowanie liczników, budżety dokładne oraz wykonania o jeden krok za krótkie, które muszą dawać FUEL_EXHAUSTED przy zachowaniu output; testy obejmują również input counter=1 oraz dodawanie 0+3 i 3+0.
 - Weryfikacja przez re-fetch GitHub: nowy moduł istnieje na `main`, a `AINew.lean` go importuje.
 - Brak Lean 4.33.0/Lake w środowisku oznacza, że przykłady są SOURCE-READY; nie oznaczam ich jako elaborated, BUILD-PASS ani PROOF-PASS. Gate 2 nadal IN PROGRESS, P0 nadal BLOCKED.
+
+
+## Aktualizacja — kontrola grafu importów po integracji przykładów Lean
+
+- Ponownie odczytano wszystkie 17 plików Lean z gałęzi `main`.
+- Graf zależności startujący od `AINew` osiąga wszystkie 17 modułów projektu; nie stwierdzono nieosiągalnych modułów ani brakujących importów lokalnych.
+- Pozostałe trzy grupy importów są zewnętrznymi modułami Mathlib (`Mathlib`, `Mathlib.Computability.StateTransition`, `Mathlib.Data.Part`); ich rozwiązywanie wymaga Lake i nie jest potwierdzone tym sprawdzeniem drzewa źródeł.
+- `AINew/Tests/CounterMachine.lean` jest importowany przez `AINew.lean` i zawiera 39 przykładów `example`. SHA blobu: `053191f00ddc5066ef99fc9f5c77fa73bef042da`.
+- Kontrola grafu to inspekcja źródeł GitHub, nie Lean elaboration ani kernel proof.
