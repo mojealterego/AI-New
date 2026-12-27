@@ -1,6 +1,6 @@
 # Rejestr projektów
 
-Repozytorium `AI-New` obsługuje wiele niezależnych projektów. Rejestr jest jedynym centralnym spisem katalogów projektowych.
+Repozytorium `AI-New` obsługuje wiele niezależnych projektów. Rejestr jest jedynym centralnym spisem katalogów projektowych. Ścieżki wymienione poniżej są podane względem katalogu głównego repozytorium, chyba że zaznaczono inaczej.
 
 ## Aktywne projekty
 
@@ -8,10 +8,10 @@ Repozytorium `AI-New` obsługuje wiele niezależnych projektów. Rejestr jest je
 
 - **Katalog:** `Linear-Attention Transformers/`
 - **README:** [Linear-Attention Transformers/README.md](Linear-Attention%20Transformers/README.md)
-- **Kod formalny:** `AINew/`
-- **Konfiguracja projektu:** `lakefile.toml`, `lean-toolchain`, `AINew.lean`
-- **Dokumentacja i roadmapa:** `docs/`, `roadmap1.md`
-- **Testy i narzędzia:** `scripts/`
+- **Kod formalny:** `Linear-Attention Transformers/AINew/`
+- **Konfiguracja projektu:** `Linear-Attention Transformers/lakefile.toml`, `Linear-Attention Transformers/lean-toolchain`, `Linear-Attention Transformers/AINew.lean`
+- **Dokumentacja i roadmapa:** `Linear-Attention Transformers/docs/`, `Linear-Attention Transformers/roadmap1.md`
+- **Testy i narzędzia:** `Linear-Attention Transformers/scripts/`
 - **Status:** aktywny; Lean 4.33.0 build i kernel-check pozostają do wykonania.
 
 ## Konwencja dla kolejnych projektów
