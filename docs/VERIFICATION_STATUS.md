@@ -171,3 +171,12 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - The audit now requires exactly one `mathlib` dependency and rejects any extra Lake `require` declarations, the approved upstream Git URL, the exact revision `db584cd6d46c92f209a44c0f1c829460d327499d`, Lean `leanprover/lean4:v4.33.0`, and the parsed `AINew` default/library targets, while rejecting every extra Lake `require` declaration.
 - Added six mutation tests for comment-only revision pins, wrong Mathlib revision, wrong Lean release, malformed TOML, a commented-out default target and an unapproved Mathlib upstream URL.
 - At the earlier TOML-audit checkpoint, the original fifteen-test suite returned 15/15 PASS. Later lexical hardening raised the audit suite to twenty methods, and verification-script simulation added five more; that 25/25 result is a historical baseline only and predates the current 36-method suite, which has not yet been rerun.
+
+
+## Exact-rational mathematical property oracle — 27 December 2026
+
+- Added `scripts/math_property_oracle.py` and `scripts/tests/test_math_property_oracle.py`, plus `docs/MATH_PROPERTY_ORACLE.md`.
+- The oracle independently evaluates the exact-rational identities corresponding to `AINew/Model/LinearAttention.lean` using Python `Fraction` arithmetic only.
+- Default deterministic sweep: dimensions 1–8 for both key and value spaces, 8 samples per key dimension, 64 generated cases and 768 exact identity checks. Coverage includes rank-one reads, zero and one-hot queries, recurrent/parallel equivalence, additive read and normalizer updates, normalized read with positive denominator, dense delta expansion, zero-strength/zero-decay boundaries, one-hot interpolation and exact overwrite.
+- The four new tests passed **4/4** locally on Python 3.13.5. The standalone oracle passed both normal and `python -O` execution. Both committed files passed `py_compile`. Local Git blob hashes matched the remote GitHub blobs: source `700e6c60c8430cf765fc4ce8fcaeeaeef78680ef`; tests `8e5b759bacb0dd494a3898b9fabd3e0a07a1c836`.
+- The complete Python suite now contains 40 methods (23 audit, 8 route simulation, 4 math property oracle, 5 verify-script integration). The complete 40-method suite has **not** been run as one command; the historical 25/25 run predates these additions. P0 remains BLOCKED, and the Lean build/kernel-check remains NOT RUN.
