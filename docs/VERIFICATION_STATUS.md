@@ -212,6 +212,7 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 ## Aktualizacja — monotoniczność poprawnie zatrzymanego przebiegu (27 grudnia 2026)
 
 - W `AINew/Machine/Counter.lean` dodano ogólne twierdzenie źródłowe `runFuel_halted_mono`: jeżeli przebieg z budżetem `fuel` zwrócił `halted final`, to budżet `fuel + 1` zwraca dokładnie tę samą konfigurację końcową.
+- Dodano również `runFuel_halted_mono_add`, które przez indukcję po dodatkowym paliwie rozszerza gwarancję na każdy budżet `fuel + extra`.
 - Dowód rozdziela przypadek zerowego paliwa od rekurencyjnego kroku maszyny. Nie zakłada, że wyczerpanie paliwa oznacza divergence.
 - W `scripts/tests/test_counter_machine_oracle.py` dodano test stabilności dla identity i double (wejścia 0–12) oraz addition (81 par 0–8). Dla każdego programu sprawdzane są budżety dokładne, +1/+2/+9 oraz budżet o jeden krok za krótki.
 - Testy i twierdzenie są zapisane na `main`, ale nie zostały uruchomione w tej sesji. Nowy test zwiększa zestaw z 52 do **53 metod**; nie podaję wyniku PASS bez wykonania.
