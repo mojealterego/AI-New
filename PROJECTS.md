@@ -11,6 +11,7 @@ Repozytorium `AI-New` obsługuje wiele niezależnych projektów. Rejestr jest je
 - **Kod formalny:** `Linear-Attention Transformers/AINew/`
 - **Podstawy kompilatora:** `Linear-Attention Transformers/AINew/Machine/CounterRelocation.lean` (izolowanie przestrzeni etykiet/liczników i zachowanie runFuel).
 - **Big-step i divergence:** `Linear-Attention Transformers/AINew/Machine/CounterBigStep.lean` (`BigStep`, `Diverges`, równoważność `runFuel`/`Part`, deterministyczność wyniku i brak wyniku ↔ divergence; SOURCE-READY, kernel-check oczekuje).
+- **Kompilator AST do CounterMachine:** `Linear-Attention Transformers/AINew/Machine/CounterCompilation.lean` (`CompiledProgram` ABI, Zero/Successor/Composition, rejestr-wynikowa semantyka `Part`, forward preservation dla zaakceptowanego podzbioru; pozostałe konstruktory fail-closed; SOURCE-READY, kernel-check oczekuje).
 - **Kompozycja fragmentów:** `Linear-Attention Transformers/AINew/Machine/CounterComposition.lean` (rozłączne etykiety/rejestry i transfer wyniku do kolejnego fragmentu).
 - **Dokładny transfer:** `Linear-Attention Transformers/AINew/Machine/CounterCompositionLoop.lean` (formalny ślad `2*n+1`, stan po `2*n` i zachowanie rejestrów).
 - **Kompozycja śladów:** `Linear-Attention Transformers/AINew/Machine/CounterCompositionLoop.lean` (`compose_steps_of_sequential_steps`, statusy `runFuel` i output w `runUntilHalt`).
