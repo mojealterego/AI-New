@@ -56,7 +56,7 @@ reconstruct the output history.
   `runFuel` and `StateTransition.eval`.
 
 These forward results are now complemented by complete finite-trace decomposition for the FIRST-to-SECOND boundary:
-`SequentialLinkedRun` records ordinary first-component steps, each full transfer round, the zero-exit boundary and any finite second-component suffix. `SequentialLinkedRun.sound` constructs a linked `Steps` trace from that certificate. Conversely, `steps_compose_decompose` recovers the certificate from every finite linked trace whose start is in FIRST and endpoint is in SECOND. The theorem includes active second endpoints. `steps_second_preserves_first` proves that the second suffix cannot alter the preserved first register store. Reverse decomposition of every finite prefix is now provided by `SequentialLinkedPrefix` and `steps_compose_prefix_decompose`, including prefixes ending in FIRST or TRANSFER. Two-way equivalence of unbounded divergence remains open.
+`SequentialLinkedRun` records ordinary first-component steps, each full transfer round, the zero-exit boundary and any finite second-component suffix. `SequentialLinkedRun.sound` constructs a linked `Steps` trace from that certificate. Conversely, `steps_compose_decompose` recovers the certificate from every finite linked trace whose start is in FIRST and endpoint is in SECOND. The theorem includes active second endpoints. `steps_second_preserves_first` proves that the second suffix cannot alter the preserved first register store. Reverse decomposition of every finite prefix is now provided by `SequentialLinkedPrefix` and `steps_compose_prefix_decompose`, including prefixes ending in FIRST or TRANSFER. For an individual `CounterMachine`, `CounterBigStep.lean` now proves the big-step/Part/divergence equivalence. Lifting that equivalence to the `StructuredProgram` AST remains open until its compiler is verified.
 
 ## Phase-complete prefix decomposition
 
@@ -110,7 +110,5 @@ remain **NOT RUN** because the pinned toolchain is unavailable in the current
 execution environment. Do not treat source-level presence as PROOF-PASS.
 
 Still open:
-- two-way equivalence of unbounded partial results, including divergence
-  preservation and reflection;
 - a compiler from each `StructuredProgram` constructor to these linked
-  machine fragments.
+  machine fragments, with big-step/Part/divergence preservation and reflection.
