@@ -108,9 +108,9 @@ Additional Lean examples recover a prefix ending in TRANSFER after the source de
 4. `transferRound` — a full two-transition decrement/increment round and a recursive suffix;
 5. `enterSecond` — the zero-exit boundary plus any finite `Steps` suffix in SECOND, including zero steps or an active endpoint.
 
-`SequentialLinkedPrefix.sound` maps each certificate to the exact linked `Steps` trace. `steps_from_second_decompose` first recovers the original second-component trace from any suffix beginning in SECOND. Then `steps_compose_prefix_decompose` proves the converse for every finite linked trace beginning in FIRST. It distinguishes incomplete transfer from a complete round and does not lose a transition at any phase boundary.
+`SequentialLinkedPrefix.sound` maps each certificate to the exact linked `Steps` trace. `steps_from_second_decompose` recovers the original second-component trace from any suffix beginning in SECOND. `steps_compose_prefix_decompose` proves the converse for every finite linked trace beginning in FIRST, with an endpoint in any phase. It distinguishes a partially completed transfer from a complete round and does not lose a transition at any phase boundary.
 
-The narrower theorem `steps_compose_decompose` remains useful for complete FIRST-to-SECOND executions; it is a specialization of the phase-complete result's intended scope and retains explicit component trace accounting.
+The narrower theorem `steps_compose_decompose` remains useful for complete FIRST-to-SECOND executions and retains explicit component trace accounting.
 
 ## Python trace decomposer
 
