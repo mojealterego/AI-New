@@ -88,6 +88,30 @@ def create_fake_tools(
     return fake_bin, calls_file
 
 
+
+def initialize_git_repository(root: Path) -> None:
+    git = shutil.which("git")
+    if git is None:
+        raise RuntimeError("git is required for verification metadata integration tests")
+    subprocess.run(
+        [git, "init", "--initial-branch=main"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run([git, "config", "user.name", "AI-New Verification Test"], cwd=root, check=True)
+    subprocess.run([git, "config", "user.email", "verification-test@example.invalid"], cwd=root, check=True)
+    subprocess.run([git, "add", "."], cwd=root, check=True)
+    subprocess.run(
+        [git, "commit", "-m", "Create reproducibility test fixture"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
 class VerifyScriptIntegrationTests(unittest.TestCase):
     def run_verify(
         self,
@@ -116,9 +140,12 @@ class VerifyScriptIntegrationTests(unittest.TestCase):
             root = Path(directory)
             create_fixture(root)
             fake_bin, calls_file = create_fake_tools(root)
+            initialize_git_repository(root)
             result = self.run_verify(root, fake_bin, calls_file)
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Git branch: main", result.stdout)
+            self.assertIn("Git working tree at start: CLEAN", result.stdout)
             log = root / "artifacts" / "verify.log"
             self.assertTrue(log.is_file())
             contents = log.read_text(encoding="utf-8")
