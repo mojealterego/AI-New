@@ -663,6 +663,54 @@ theorem runFuel_compose_halted
 
 
 
+/--
+If both component traces are finite and the second component ends at halt,
+the resulting value belongs to the unbounded partial output of the linked
+machine. This transports the exact bounded composition theorem through the
+existing runFuel/StateTransition.eval equivalence.
+-/
+theorem runUntilHalt_compose_mem
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (n firstFuel secondFuel : Nat)
+    (firstInitial firstFinal : Configuration FirstCounter FirstLabel)
+    (hFirst : Steps first firstFuel firstInitial firstFinal)
+    (hFirstHalt : first.instruction firstFinal.label = .halt)
+    (hFirstResult : firstFinal.counters firstResult = n)
+    (secondInitialCounters : SecondCounter → Nat)
+    (secondInitial secondFinal : Configuration SecondCounter SecondLabel)
+    (hSecondStart : secondInitial.label = second.start)
+    (hSecondCounters :
+      secondInitial.counters =
+        (transferStores firstResult secondInput n
+          { first := firstFinal.counters
+            second := secondInitialCounters }).second)
+    (hSecondOutput : secondInitial.output = firstFinal.output)
+    (hSecond : Steps second secondFuel secondInitial secondFinal)
+    (hSecondHalt : second.instruction secondFinal.label = .halt) :
+    secondFinal.output ∈
+      runUntilHalt (composeMachine first second firstResult secondInput)
+        (embedFirstConfiguration secondInitialCounters firstInitial) := by
+  apply (runUntilHalt_mem_iff_runFuel_halted
+    (composeMachine first second firstResult secondInput)
+    (embedFirstConfiguration secondInitialCounters firstInitial)
+    secondFinal.output).2
+  exact ⟨firstFuel + ((2 * n + 1) + secondFuel),
+    embedSecondConfiguration
+      (transferStores firstResult secondInput n
+        { first := firstFinal.counters
+          second := secondInitialCounters }).first secondFinal,
+    runFuel_compose_halted first second firstResult secondInput
+      n firstFuel secondFuel firstInitial firstFinal hFirst hFirstHalt
+      hFirstResult secondInitialCounters secondInitial secondFinal hSecondStart
+      hSecondCounters hSecondOutput hSecond hSecondHalt,
+    rfl⟩
+
 /-- A sequentially composed run is fuel-exhausted when the second trace ends at a non-halt instruction. -/
 theorem runFuel_compose_exhausted
     {FirstCounter : Type w} {SecondCounter : Type x}
