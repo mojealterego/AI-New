@@ -184,7 +184,7 @@ Zakres:
 - [x] dodać izolowanie fragmentu maszyny przez namespace `Option.some` i zarezerwować `none` dla łącznika; twierdzenia `step_lift` i `runFuel_lift` (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać 3 testy oracle relokacji: 1 944 przypadki pojedynczego kroku i 11 664 przebiegi ograniczone; 3/3 PASS w lokalnym harnessie normalnie oraz pod `python -O` (nie jest to pełny checkout);
 - [x] dodać linker dwóch maszyn z rozłącznymi przestrzeniami `Sum` i pętlą przekazania rejestru wyniku do rejestru wejściowego (SOURCE-READY; pełny run theorem oczekuje);
-- [x] dodać 4 testy oracle kompozycji: transfer dla 13×5 par wartości oraz identity→double dla wejść 0–16 z dokładnym i skróconym paliwem; 4/4 PASS w izolowanym harnessie normalnie i pod `python -O`;
+- [x] dodać 4 testy oracle kompozycji: transfer dla 13×5 par wartości oraz identity→double dla wejść 0–256 (257 przypadków) z dokładnym i skróconym paliwem; 4/4 PASS w izolowanym harnessie normalnie i pod `python -O`;
 - [ ] udowodnić w Lean pełną równoważność run skomponowanej maszyny z sekwencyjnym wykonaniem obu maszyn, łącznie z partiality i output contract;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [ ] semantyka big-step zachowująca divergence;
