@@ -276,5 +276,23 @@ class LeanAuditTests(unittest.TestCase):
         self.assertIn("unterminated interpolated string literal", errors)
 
 
+    def test_meta_import_dependency_is_reachable(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            (root / "AINew" / "Core.lean").write_text(
+                "meta import AINew.Helper\n\ndef safeValue : Nat := 7\n",
+                encoding="utf-8",
+            )
+            (root / "AINew" / "Helper.lean").write_text(
+                "def helperValue : Nat := 9\n",
+                encoding="utf-8",
+            )
+            report = audit_lean.audit(root)
+            self.assertEqual(report["result"], "PASS", report["errors"])
+            self.assertEqual(report["lean_files"], 3)
+            self.assertEqual(report["modules_reachable_from_default_target"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()
