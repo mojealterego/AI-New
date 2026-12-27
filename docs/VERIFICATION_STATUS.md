@@ -208,3 +208,11 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - The default aggregator `AINew.lean` imports `AINew.Tests.CounterMachine`; a dependency walk from `AINew` reached all 17 project modules, with no unreachable project modules and no unresolved project-local imports.
 - The walk also encountered the expected external Mathlib imports (`Mathlib`, `Mathlib.Computability.StateTransition`, `Mathlib.Data.Part`). Their resolution is not established by this source-tree check; Lake dependency resolution and Lean elaboration remain NOT RUN.
 - The new test module contains 39 `example` declarations. Its blob SHA on the re-fetched remote tree is `053191f00ddc5066ef99fc9f5c77fa73bef042da`.
+
+## Aktualizacja — monotoniczność poprawnie zatrzymanego przebiegu (27 grudnia 2026)
+
+- W `AINew/Machine/Counter.lean` dodano ogólne twierdzenie źródłowe `runFuel_halted_mono`: jeżeli przebieg z budżetem `fuel` zwrócił `halted final`, to budżet `fuel + 1` zwraca dokładnie tę samą konfigurację końcową.
+- Dowód rozdziela przypadek zerowego paliwa od rekurencyjnego kroku maszyny. Nie zakłada, że wyczerpanie paliwa oznacza divergence.
+- W `scripts/tests/test_counter_machine_oracle.py` dodano test stabilności dla identity i double (wejścia 0–12) oraz addition (81 par 0–8). Dla każdego programu sprawdzane są budżety dokładne, +1/+2/+9 oraz budżet o jeden krok za krótki.
+- Testy i twierdzenie są zapisane na `main`, ale nie zostały uruchomione w tej sesji. Nowy test zwiększa zestaw z 52 do **53 metod**; nie podaję wyniku PASS bez wykonania.
+- Lean 4.33.0/Lake nadal nie są dostępne, dlatego twierdzenie jest SOURCE-READY, a nie BUILD-PASS/PROOF-PASS. P0 pozostaje BLOCKED, Gate 2 pozostaje IN PROGRESS.
