@@ -151,6 +151,22 @@ theorem BigStep.deterministic [DecidableEq Counter]
           exact ih hRightRest
 
 /--
+Every finite frontier of a diverging computation is an active configuration,
+not a halt state and not a stuck nonterminal state.
+-/
+theorem Diverges.active_frontier [DecidableEq Counter]
+    {machine : CounterMachine Counter Label}
+    {initial : Configuration Counter Label}
+    (hDiverges : Diverges machine initial) :
+    ∀ fuel, ∃ current,
+      runFuel machine fuel initial = .fuelExhausted current ∧
+      machine.instruction current.label ≠ .halt := by
+  intro fuel
+  obtain ⟨current, hRun⟩ := hDiverges fuel
+  exact ⟨current, hRun,
+    runFuel_exhausted_current_is_nonhalt machine fuel initial current hRun⟩
+
+/--
 A machine has no finite big-step result exactly when all finite fuel budgets
 are exhausted. This is the finite-prefix characterization of operational
 divergence for machines whose only terminal instruction is halt.
