@@ -759,4 +759,214 @@ theorem runFuel_compose_exhausted
       simp [runFuel, composeMachine, embedSecondConfiguration,
         linkedConfiguration, hInstruction]
 
+
+
+/-- A trace constrained to remain in the first component's label namespace. -/
+inductive FirstNamespaceTrace
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (secondCounters : SecondCounter → Nat) :
+    Nat → Configuration FirstCounter FirstLabel →
+      Configuration FirstCounter FirstLabel → Prop
+  | refl (configuration : Configuration FirstCounter FirstLabel) :
+      FirstNamespaceTrace first second firstResult secondInput secondCounters
+        0 configuration configuration
+  | tail {fuel : Nat}
+      {initial next final : Configuration FirstCounter FirstLabel}
+      (hStep :
+        step (composeMachine first second firstResult secondInput)
+          (embedFirstConfiguration secondCounters initial) =
+            some (embedFirstConfiguration secondCounters next))
+      (hRest :
+        FirstNamespaceTrace first second firstResult secondInput secondCounters
+          fuel next final) :
+      FirstNamespaceTrace first second firstResult secondInput secondCounters
+        (fuel + 1) initial final
+
+/-- A one-step transition that remains in the first namespace must be an original first-machine step. -/
+theorem step_first_fragment_inv
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (configuration next : Configuration FirstCounter FirstLabel)
+    (secondCounters : SecondCounter → Nat)
+    (hNotHalt : first.instruction configuration.label ≠ .halt)
+    (hLinked :
+      step (composeMachine first second firstResult secondInput)
+        (embedFirstConfiguration secondCounters configuration) =
+          some (embedFirstConfiguration secondCounters next)) :
+    step first configuration = some next := by
+  rw [step_first_fragment first second firstResult secondInput
+    configuration secondCounters hNotHalt] at hLinked
+  cases hOriginal : step first configuration with
+  | none =>
+      simp [hOriginal] at hLinked
+  | some originalNext =>
+      have hEmbedded :
+          embedFirstConfiguration secondCounters originalNext =
+            embedFirstConfiguration secondCounters next := by
+        simpa [hOriginal] using hLinked
+      have hSame : originalNext = next := by
+        apply Configuration.ext
+        · simpa [embedFirstConfiguration, linkedConfiguration] using
+            congrArg Configuration.label hEmbedded
+        · funext counter
+          have hCounter := congrArg
+            (fun state : Configuration (Sum FirstCounter SecondCounter)
+              (CompositionLabel FirstLabel SecondLabel) =>
+                state.counters (.inl counter)) hEmbedded
+          simpa [embedFirstConfiguration, linkedConfiguration] using hCounter
+        · simpa [embedFirstConfiguration, linkedConfiguration] using
+            congrArg Configuration.output hEmbedded
+      simpa [hSame] using hOriginal
+
+/-- Reverse simulation for a trace that stays entirely in the first namespace. -/
+theorem firstNamespaceTrace_iff_steps
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (secondCounters : SecondCounter → Nat)
+    (fuel : Nat)
+    (initial final : Configuration FirstCounter FirstLabel) :
+    FirstNamespaceTrace first second firstResult secondInput secondCounters
+      fuel initial final ↔ Steps first fuel initial final := by
+  constructor
+  · intro trace
+    induction trace with
+    | refl configuration =>
+        exact Steps.refl _
+    | @tail fuel initial next final hStep hRest ih =>
+        have hNotHalt : first.instruction initial.label ≠ .halt := by
+          intro hHalt
+          rw [hHalt] at hStep
+          simp [step, composeMachine, embedFirstConfiguration,
+            linkedConfiguration] at hStep
+        have hOriginal := step_first_fragment_inv first second
+          firstResult secondInput initial next secondCounters hNotHalt hStep
+        exact Steps.tail hOriginal ih
+  · intro trace
+    induction trace with
+    | refl configuration =>
+        exact FirstNamespaceTrace.refl _ _ _ _ _ configuration
+    | @tail fuel initial next final hStep hRest ih =>
+        have hNotHalt : first.instruction initial.label ≠ .halt := by
+          intro hHalt
+          rw [hHalt] at hStep
+          simp [step] at hStep
+        have hComm := step_first_fragment first second firstResult secondInput
+          initial secondCounters hNotHalt
+        have hLinked :
+            step (composeMachine first second firstResult secondInput)
+              (embedFirstConfiguration secondCounters initial) =
+                some (embedFirstConfiguration secondCounters next) := by
+          rw [hComm, hStep]
+          rfl
+        exact FirstNamespaceTrace.tail hLinked ih
+
+/-- A one-step transition in the second namespace has a unique original second-machine predecessor. -/
+theorem step_second_fragment_inv
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (configuration : Configuration SecondCounter SecondLabel)
+    (firstCounters : FirstCounter → Nat)
+    (next : Configuration (Sum FirstCounter SecondCounter)
+      (CompositionLabel FirstLabel SecondLabel))
+    (hLinked :
+      step (composeMachine first second firstResult secondInput)
+        (embedSecondConfiguration firstCounters configuration) = some next) :
+    ∃ nextOriginal,
+      step second configuration = some nextOriginal ∧
+        embedSecondConfiguration firstCounters nextOriginal = next := by
+  rw [step_second_fragment first second firstResult secondInput
+    configuration firstCounters] at hLinked
+  cases hOriginal : step second configuration with
+  | none =>
+      simp [hOriginal] at hLinked
+  | some nextOriginal =>
+      have hEmbedded :
+          embedSecondConfiguration firstCounters nextOriginal = next := by
+        simpa [hOriginal] using hLinked
+      exact ⟨nextOriginal, hOriginal, hEmbedded⟩
+
+/-- Reverse simulation for all finite traces that stay in the second namespace. -/
+theorem steps_second_fragment_iff
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (firstCounters : FirstCounter → Nat)
+    (fuel : Nat)
+    (initial final : Configuration SecondCounter SecondLabel) :
+    Steps second fuel initial final ↔
+      Steps (composeMachine first second firstResult secondInput) fuel
+        (embedSecondConfiguration firstCounters initial)
+        (embedSecondConfiguration firstCounters final) := by
+  constructor
+  · exact steps_second_fragment first second firstResult secondInput
+      firstCounters
+  · intro trace
+    induction trace with
+    | refl configuration =>
+        exact Steps.refl _
+    | @tail fuel initial next final hStep hRest ih =>
+        obtain ⟨nextOriginal, hOriginal, hEmbedded⟩ :=
+          step_second_fragment_inv first second firstResult secondInput
+            initial firstCounters (embedSecondConfiguration firstCounters next) hStep
+        have hSame : nextOriginal = next := by
+          apply Configuration.ext
+          · simpa [embedSecondConfiguration, linkedConfiguration] using
+              congrArg Configuration.label hEmbedded
+          · funext counter
+            have hCounter := congrArg
+              (fun state : Configuration (Sum FirstCounter SecondCounter)
+                (CompositionLabel FirstLabel SecondLabel) =>
+                  state.counters (.inr counter)) hEmbedded
+            simpa [embedSecondConfiguration, linkedConfiguration] using hCounter
+          · simpa [embedSecondConfiguration, linkedConfiguration] using
+              congrArg Configuration.output hEmbedded
+        subst nextOriginal
+        exact Steps.tail hOriginal ih
+
+/-- Determinism of exact-length traces for deterministic counter machines. -/
+theorem Steps.deterministic
+    {Counter : Type w} {Label : Type x}
+    [DecidableEq Counter]
+    {machine : CounterMachine Counter Label}
+    {fuel : Nat}
+    {initial left right : Configuration Counter Label}
+    (hLeft : Steps machine fuel initial left)
+    (hRight : Steps machine fuel initial right) :
+    left = right := by
+  induction hLeft with
+  | refl configuration =>
+      cases hRight
+      rfl
+  | @tail fuel initial next final hStep hRest ih =>
+      cases hRight with
+      | tail hStepRight hRestRight =>
+          have hNext := step_deterministic machine initial hStep hStepRight
+          cases hNext
+          exact ih hRestRight
+
+
 end AINew.Machine.CounterCompositionLoop
