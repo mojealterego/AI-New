@@ -882,9 +882,9 @@ Nie używać statusu DONE dla częściowej implementacji. Jeżeli etap ma kilka 
 **Status:** BLOCKED dla clean build; częściowe kryteria statyczne wykonane.
 
 - Dodano `scripts/audit_lean.py`: kontrola tokenów proof-shortcut, przypięcia toolchain/dependency oraz pełnego grafu importów.
-- Dodano `scripts/tests/test_audit_lean.py`: 9 testów jednostkowych audytora.
-- Zaktualizowano `scripts/verify.sh`: 9 testów jednostkowych → audyt statyczny → kontrola Lean 4.33.0 → pobranie cache Mathlib → `lake build`.
-- Wynik wcześniej wykonanych testów fixture: 7/7 PASS. Następnie dodano 2 testy false-positive/unterminated-string; te dwa nowe przypadki nie zostały jeszcze wykonane. Preflight wcześniej PASS; skrypt zatrzymał się na braku Lake z oczekiwanym kodem 127.
+- Dodano `scripts/tests/test_audit_lean.py`: 10 testów jednostkowych audytora.
+- Zaktualizowano `scripts/verify.sh`: 10 testów jednostkowych → audyt statyczny → kontrola Lean 4.33.0 → pobranie cache Mathlib → `lake build`.
+- Wynik wcześniej wykonanych testów fixture: 7/7 PASS. Następnie dodano 3 testy: false-positive w komentarzach/stringach, niedomknięty string i bezpośrednie użycie `sorryAx`; te trzy nowe przypadki nie zostały jeszcze wykonane. Preflight wcześniej PASS; skrypt zatrzymał się na braku Lake z oczekiwanym kodem 127.
 - Audyt rzeczywistego zdalnego drzewa objął 16 plików Lean. Wszystkie 15 modułów projektowych z `AINew.lean` rozwiązuje się i wszystkie pliki są osiągalne z domyślnego targetu.
 - Po usunięciu komentarzy i stringów skan nie wykrył `sorry`, `admit`, deklaracji `axiom`, deklaracji `unsafe`, `partial def` ani deklaracji `opaque`. Nie wykryto niedomkniętych komentarzy ani stringów.
 - Testy-fixtures audytora: poprawne źródło zaakceptowane; mutacja z `sorry` odrzucona. Łańcuch `verify.sh` sprawdzono syntaktycznie i przetestowano na fixture; oczekiwane zatrzymanie z kodem 127 nastąpiło na braku Lake.
@@ -894,3 +894,6 @@ Nie używać statusu DONE dla częściowej implementacji. Jeżeli etap ma kilka 
 
 
 **Dodatkowe pokrycie Route B:** w `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośredniej instrukcji `increment` i `emit`. Są to nowe przykłady źródłowe; bez Lean 4.33.0 nie oznaczono ich jako skompilowane ani kernel-checked.
+
+
+**Wzmocnienie audytora:** dodano blokadę bezpośredniego odwołania do kernelowego placeholdera `sorryAx` oraz mutacyjny test tej ścieżki. Test nie został jeszcze uruchomiony w tym środowisku.
