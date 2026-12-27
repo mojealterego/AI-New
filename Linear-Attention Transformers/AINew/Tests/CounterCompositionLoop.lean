@@ -37,6 +37,37 @@ example (n : Nat) :
 
 example (n : Nat) :
     runFuel (composeMachine transferLoopFirstMachine transferLoopSecondMachine 0 0)
+      (2 * n)
+      (linkedConfiguration (.first 0)
+        (transferLoopStores n 5).first
+        (transferLoopStores n 5).second
+        7) =
+    .fuelExhausted (linkedConfiguration (.first 0)
+      (transferStores 0 0 n (transferLoopStores n 5)).first
+      (transferStores 0 0 n (transferLoopStores n 5)).second
+      7) :=
+  runFuel_transfer_loop_one_short
+    transferLoopFirstMachine transferLoopSecondMachine 0 0 0 n
+    (transferLoopStores n 5) 7 rfl rfl
+
+example (n : Nat) :
+    runFuel (composeMachine transferLoopFirstMachine transferLoopSecondMachine 0 0)
+      (2 * n + 1)
+      (linkedConfiguration (.first 0)
+        (transferLoopStores n 5).first
+        (transferLoopStores n 5).second
+        7) =
+    .halted (linkedConfiguration (.second 0)
+      (transferStores 0 0 n (transferLoopStores n 5)).first
+      (transferStores 0 0 n (transferLoopStores n 5)).second
+      7) := by
+  simpa [transferLoopSecondMachine] using
+    (runFuel_transfer_loop_status
+      transferLoopFirstMachine transferLoopSecondMachine 0 0 0 n
+      (transferLoopStores n 5) 7 rfl rfl)
+
+example (n : Nat) :
+    runFuel (composeMachine transferLoopFirstMachine transferLoopSecondMachine 0 0)
       (2 * n + 1)
       (linkedConfiguration (.first 0)
         (transferLoopStores n 5).first
