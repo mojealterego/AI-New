@@ -2,18 +2,7 @@
 
 ## Scope and exact theorem boundary
 
-This module handles every finite linked trace with:
-- a start configuration embedded in the first component namespace;
-- an end configuration embedded in the second component namespace.
-
-The second component's final configuration may be active or halted. In
-particular, the theorem does not require the second component's start label
-or final label to be `halt`.
-
-It does not yet classify arbitrary finite prefixes that end before the linker
-enters the second namespace (in the first namespace or midway through a
-transfer controller step). Those prefixes are represented by the Python
-decomposer, but their complete Lean phase grammar remains a separate task.
+The Lean formalization now covers every finite linked prefix that starts in the first component namespace, regardless of its endpoint phase: FIRST, TRANSFER or SECOND. The endpoint in SECOND may be active or halted. The start and final label of the second machine do not need to be `halt`.
 
 ## Lean decomposition grammar
 
@@ -107,6 +96,22 @@ example:
 The example also applies `steps_compose_decompose` to recover the
 `SequentialLinkedRun` certificate from the linked `Steps` trace.
 
+Additional Lean examples recover a prefix ending in TRANSFER after the source decrement but before the matching increment, and a zero-step prefix ending in FIRST.
+
+## Phase-complete prefix grammar
+
+`SequentialLinkedPrefix` is an inductive data certificate with five constructors:
+
+1. `stopFirst` — zero transitions, retaining the current FIRST configuration;
+2. `firstStep` — one ordinary non-halt instruction of the first component and a recursive suffix;
+3. `stopTransfer` — exactly one transition from a positive first halt into the TRANSFER controller, before its increment/return step;
+4. `transferRound` — a full two-transition decrement/increment round and a recursive suffix;
+5. `enterSecond` — the zero-exit boundary plus any finite `Steps` suffix in SECOND, including zero steps or an active endpoint.
+
+`SequentialLinkedPrefix.sound` maps each certificate to the exact linked `Steps` trace. `steps_from_second_decompose` first recovers the original second-component trace from any suffix beginning in SECOND. Then `steps_compose_prefix_decompose` proves the converse for every finite linked trace beginning in FIRST. It distinguishes incomplete transfer from a complete round and does not lose a transition at any phase boundary.
+
+The narrower theorem `steps_compose_decompose` remains useful for complete FIRST-to-SECOND executions; it is a specialization of the phase-complete result's intended scope and retains explicit component trace accounting.
+
 ## Python trace decomposer
 
 `scripts/counter_composition_oracle.py` adds:
@@ -152,10 +157,6 @@ yet been run in a complete checkout. No PASS result is claimed.
 
 ## Still open
 
-- A Lean decomposition grammar for traces ending in the first namespace or
-  inside the transfer controller before entry into the second namespace.
-- A single phase-tagged decomposition theorem for every possible finite
-  linker prefix, regardless of its endpoint phase.
 - Two-way equivalence of unbounded partial results, including divergence
   preservation and reflection.
 - Compilation of all `StructuredProgram` constructors into linked counter
