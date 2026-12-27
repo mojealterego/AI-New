@@ -55,9 +55,14 @@ reconstruct the output history.
   unbounded `Part` output. This uses the existing equivalence between
   `runFuel` and `StateTransition.eval`.
 
-These are forward simulation theorems under explicit finite-trace premises.
-They do not yet establish the converse decomposition of every linked run,
-nor prove that a component diverges iff the linked machine diverges.
+These forward results are now complemented by restricted reverse simulation:
+`firstNamespaceTrace_iff_steps` and `steps_second_fragment_iff` recover the
+component traces when the path stays inside the corresponding namespace.
+The inverse transfer and halt-boundary classifiers recover the unique local
+transition. `transfer_loop_terminal_trace_unique` additionally recovers the
+exact transfer length when the second start is halt. This still does not
+decompose every arbitrary linked run when the second start is active, nor
+prove that a component diverges iff the linked machine diverges.
 
 ## Lean regression example
 
@@ -87,9 +92,7 @@ now splits each of the 257 input runs at the first fragment's exact boundary
 - the suffix, started from that exact intermediate state with the remaining
   budget, yields exactly the same final configuration as the unsplit run.
 
-The test count remains six methods in this module and 72 methods in the full
-repository test inventory. The changed remote unittest source has not yet
-been run as a complete checkout in this session.
+The composition-oracle module now contains eight methods and the full repository inventory contains 74 methods. Two reverse-simulation tests were added in this checkpoint; the changed remote unittest source and full suite have not yet been run as a complete checkout in this session.
 
 ## Verification boundary
 
