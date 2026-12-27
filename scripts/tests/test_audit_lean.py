@@ -68,6 +68,8 @@ class LeanAuditTests(unittest.TestCase):
             ("theorem bad : True := by\n  exact sorryAx True\n", "direct sorryAx reference"),
             ("theorem bad : True := by\n  admit\n", "admit tactic/token"),
             ("axiom bad : True\n", "axiom declaration"),
+            ("unsafe axiom bad : True\n", "axiom declaration"),
+            ("noncomputable unsafe axiom bad : True\n", "axiom declaration"),
             ("unsafe def bad : Nat := 0\n", "unsafe declaration"),
             ("partial def bad : Nat := 0\n", "partial definition"),
             ("opaque bad : Nat\n", "opaque declaration"),
@@ -234,6 +236,36 @@ class LeanAuditTests(unittest.TestCase):
                     for item in report["errors"]),
                 report["errors"],
             )
+
+
+    def test_interpolation_text_is_ignored_but_expression_is_scanned(self) -> None:
+        source = 'def message := s!"literal sorry {by sorry}"\n'
+        masked, errors = audit_lean.mask_non_code(source)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(__import__("re").findall(r"\bsorry\b", masked)), 1)
+
+    def test_nested_interpolation_and_inner_strings_are_scanned_correctly(self) -> None:
+        source = 'def message := s!"outer {s!"inner {sorry}"} and {("sorry)"}"\n'
+        masked, errors = audit_lean.mask_non_code(source)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(__import__("re").findall(r"\bsorry\b", masked)), 1)
+
+    def test_escaped_interpolation_brace_is_literal_text(self) -> None:
+        source = 'def message := s!"literal \\{ sorry }"\n'
+        masked, errors = audit_lean.mask_non_code(source)
+        self.assertEqual(errors, [])
+        self.assertNotRegex(masked, r"\bsorry\b")
+
+    def test_raw_string_contents_are_ignored(self) -> None:
+        source = 'def message := r#"sorry axiom admit"#\n'
+        masked, errors = audit_lean.mask_non_code(source)
+        self.assertEqual(errors, [])
+        self.assertNotRegex(masked, r"\b(sorry|axiom|admit)\b")
+
+    def test_unterminated_interpolation_is_reported(self) -> None:
+        _, errors = audit_lean.mask_non_code('def message := s!"value {sorry')
+        self.assertIn("unterminated interpolation expression", errors)
+        self.assertIn("unterminated interpolated string literal", errors)
 
 
 if __name__ == "__main__":
