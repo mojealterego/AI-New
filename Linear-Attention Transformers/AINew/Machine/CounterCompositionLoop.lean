@@ -1640,7 +1640,7 @@ theorem steps_compose_decompose
                   rw [← hBoundaryEq]
                   exact hRest
                 have hPres := steps_second_preserves_first first second
-                  firstResult secondInput initial.counters
+                  firstResult secondInput initial.counters tailFuel
                   ({ label := second.start
                      counters := secondCounters
                      output := initial.output } : Configuration SecondCounter SecondLabel)
