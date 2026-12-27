@@ -2,6 +2,7 @@ import AINew.Model.LinearAttention
 import AINew.Machine.Counter
 import AINew.Machine.CounterRelocation
 import AINew.Machine.CounterComposition
+import AINew.Machine.CounterCompositionLoop
 import AINew.Machine.StructuredProgram
 import AINew.Tests.Core
 import AINew.Model.Nonlinear
