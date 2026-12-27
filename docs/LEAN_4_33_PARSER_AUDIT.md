@@ -40,3 +40,16 @@ Therefore:
 The current AI-New tree contains 16 Lean files. A remote source scan after the import/modifier changes found all 16 modules reachable from `AINew`, with no unresolved project imports or forbidden lexical tokens. No interpolation syntax or `meta import` forms were found in the current project sources; the additional scanner cases harden handling of valid Lean 4.33.0 syntax for future contributions.
 
 This observation is a static scan only and must not be reported as a Lean build or kernel proof.
+
+### Additional interpolation-context coverage
+
+The parser-context scanner was expanded after reviewing these additional pinned files:
+
+- `src/Lean/Parser/Term.lean`: `throwNamedError`, `throwNamedErrorAt` and the built-in `dbg_trace` parser.
+- `src/Lean/Elab/ErrorExplanation.lean`: interpolation expansion for named error and warning commands.
+- `src/Init/MacroTrace.lean`: `Macro.trace[category] ...`.
+- `src/Lean/Util/Trace.lean`: `trace[category] ...`.
+- `src/Init/System/IO.lean`: `println! ...`.
+- `src/lake/Lake/DSL/Syntax.lean`: scoped `v!"..."` version literal.
+
+The scanner recognizes the corresponding quoted-string contexts and the `v!` prefix. Targeted parser-context checks: 11/11 regex cases passed. A separate 14-case lexical smoke probe covered all those contexts plus ordinary-string false positives, escaped braces, raw strings and prefixed interpolation. The full twenty-seven-method unittest suite still requires a fresh run; these targeted probes do not replace it.
