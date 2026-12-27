@@ -211,3 +211,26 @@ example :
     sequential_pending_second_trace
     by decide
 
+
+/-- The finite sequential traces produce a value in the linked machine's unbounded partial output. -/
+example :
+    sequential_second_final.output ∈
+      runUntilHalt
+        (composeMachine sequential_emit_first_machine
+          sequential_increment_second_machine 0 0)
+        (embedFirstConfiguration (fun _ => 0) sequential_first_initial) := by
+  exact runUntilHalt_compose_mem
+    sequential_emit_first_machine sequential_increment_second_machine
+    0 0 2 1 1
+    sequential_first_initial sequential_first_final
+    sequential_first_trace
+    rfl
+    rfl
+    (fun _ => 0)
+    sequential_second_initial sequential_second_final
+    rfl
+    rfl
+    rfl
+    sequential_second_trace
+    rfl
+
