@@ -91,3 +91,31 @@ example :
       (successorCompiled_correct 0)
   · exact successorCompiled_correct 1
 
+
+/-! ## Source-AST to compiled-register semantic preservation -/
+
+/-- The AST denotation and the linked compiler agree for Successor after Zero. -/
+example :
+    1 ∈ denoteCompiled
+      (composeCompiled successorCompiled zeroCompiled) 23 := by
+  apply compileSupported_preserves_defined_results
+    (Program.compose Program.successor Program.zero)
+    (composeCompiled successorCompiled zeroCompiled)
+    (by rfl)
+    23 1
+  simp [denote]
+
+/-- Forward preservation also holds for a nested supported composition. -/
+example :
+    2 ∈ denoteCompiled
+      (composeCompiled successorCompiled
+        (composeCompiled successorCompiled zeroCompiled)) 91 := by
+  apply compileSupported_preserves_defined_results
+    (Program.compose Program.successor
+      (Program.compose Program.successor Program.zero))
+    (composeCompiled successorCompiled
+      (composeCompiled successorCompiled zeroCompiled))
+    (by rfl)
+    91 2
+  simp [denote]
+
