@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji i 4 testy oracle matematycznego są przygotowane, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji i 5 testów oracle matematycznego są przygotowane, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -19,7 +19,7 @@ Zakres:
 - [x] dodać niezależny oracle `scripts/route_simulation.py` i 8 testów: wyczerpujące przejścia/score routes, znak i ograniczenie decyzji, dwie pamięci delta-rule, prompt unary i output emit;
 - [x] przechwycić Git branch/HEAD/initial status przed utworzeniem pliku logu, aby raport nie oznaczał własnego logu jako zmiany wejściowej;
 - [x] uruchomić poprzedni zestaw 25 testów na Python 3.13 — 25/25 PASS;
-- [ ] ponownie uruchomić pełny zestaw 40 testów po dodaniu symulatora i walidacji wejść brzegowych (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
+- [ ] ponownie uruchomić pełny zestaw 41 testów po dodaniu symulatora i walidacji wejść brzegowych (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
@@ -41,7 +41,7 @@ Zakres:
 - [x] dodać lemmy graniczne dla β = 0 i α = 0 (wymagają jeszcze clean build);
 - [x] dodać przykłady testowe dla odczytu z pamięci, normalizatora i delta-rule (wymagają jeszcze clean build);
 - [x] niezależny evaluator dokładnych wartości wymiernych oraz testy własności dla wymiarów klucza i wartości 1–8: 64 deterministyczne przypadki, 768 sprawdzonych tożsamości (nie zastępuje kernel-check);
-- [x] porównanie evaluatorowych wyników z równaniami algebraicznymi rdzenia: odczyt rank-one, zero/one-hot query, recurrent/parallel, additive/normalized read i granice delta-rule (nie jest to automatyczny odczyt ani kompilacja kodu Lean).
+- [x] porównanie evaluatorowych wyników z równaniami algebraicznymi rdzenia: odczyt rank-one, zero/one-hot query, recurrent/parallel, additive/normalized read i granice delta-rule; dodano mutacje usunięcia członu cross-term i użycia starego mianownika (nie jest to automatyczny odczyt ani kompilacja kodu Lean).
 
 Kryterium zamknięcia: wszystkie definicje i lemmy kompilują się; testy własnościowe pokrywają przypadki graniczne i odrzucają błędne mutacje wzorów.
 
