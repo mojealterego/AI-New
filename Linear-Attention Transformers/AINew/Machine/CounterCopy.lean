@@ -194,9 +194,10 @@ theorem copy_register_bigStep (n destination output : Nat) :
     RegisterBigStep copyMachine 1
       (copyState 0 n destination 0 output) (destination + n) := by
   have hRun := runFuel_copy_exact n destination output
-  exact runFuel_halted_to_RegisterBigStep copyMachine 1
-    (5 * n + 2) (copyState 0 n destination 0 output)
-    (copyState 5 n (destination + n) 0 output) hRun
+  simpa [copyState] using
+    (runFuel_halted_to_RegisterBigStep copyMachine 1
+      (5 * n + 2) (copyState 0 n destination 0 output)
+      (copyState 5 n (destination + n) 0 output) hRun)
 
 /-- The additive destination value is observable in the unbounded register semantics. -/
 theorem copy_register_part_correct (n destination output : Nat) :
