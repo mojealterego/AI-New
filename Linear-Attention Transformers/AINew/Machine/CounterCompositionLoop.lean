@@ -83,11 +83,15 @@ theorem transferStores_second_add
   | zero =>
       simp [transferStores]
   | succ n ih =>
-      have hInduction := ih
+      change
+        (transferStores firstResult secondInput n
+          { first := decrementStore stores.first firstResult
+            second := incrementStore stores.second secondInput }).second secondInput =
+          stores.second secondInput + (n + 1)
+      rw [ih
         { first := decrementStore stores.first firstResult
-          second := incrementStore stores.second secondInput }
-      simp only [transferStores] at hInduction ⊢
-      simp [incrementStore] at hInduction
+          second := incrementStore stores.second secondInput }]
+      simp [incrementStore]
       omega
 
 /-- Exactly n single machine transitions, indexed by their source and target configurations. -/
@@ -270,10 +274,15 @@ theorem transferStores_first_other
   | zero =>
       rfl
   | succ n ih =>
-      simpa [transferStores, decrementStore, hOther] using
-        ih
+      change
+        (transferStores firstResult secondInput n
           { first := decrementStore stores.first firstResult
-            second := incrementStore stores.second secondInput }
+            second := incrementStore stores.second secondInput }).first counter =
+          stores.first counter
+      rw [ih
+        { first := decrementStore stores.first firstResult
+          second := incrementStore stores.second secondInput }]
+      simp [decrementStore, hOther]
 
 /-- Non-target registers in the second fragment are preserved by every transfer cycle. -/
 theorem transferStores_second_other
@@ -288,10 +297,15 @@ theorem transferStores_second_other
   | zero =>
       rfl
   | succ n ih =>
-      simpa [transferStores, incrementStore, hOther] using
-        ih
+      change
+        (transferStores firstResult secondInput n
           { first := decrementStore stores.first firstResult
-            second := incrementStore stores.second secondInput }
+            second := incrementStore stores.second secondInput }).second counter =
+          stores.second counter
+      rw [ih
+        { first := decrementStore stores.first firstResult
+          second := incrementStore stores.second secondInput }]
+      simp [incrementStore, hOther]
 
 /-- At the end of the exact handoff trace, the designated source register is zero. -/
 theorem transfer_loop_source_zero
