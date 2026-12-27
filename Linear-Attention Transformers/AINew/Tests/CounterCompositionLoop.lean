@@ -234,3 +234,60 @@ example :
     sequential_second_trace
     rfl
 
+
+/-! ## Reverse simulation regressions for phase-confined component traces -/
+
+example :
+    FirstNamespaceTrace sequential_emit_first_machine
+      sequential_increment_second_machine 0 0 (fun _ => 0)
+      1 sequential_first_initial sequential_first_final :=
+  (firstNamespaceTrace_iff_steps
+    sequential_emit_first_machine sequential_increment_second_machine
+    0 0 (fun _ => 0) 1 sequential_first_initial sequential_first_final).2
+    sequential_first_trace
+
+example :
+    Steps sequential_emit_first_machine 1
+      sequential_first_initial sequential_first_final :=
+  (firstNamespaceTrace_iff_steps
+    sequential_emit_first_machine sequential_increment_second_machine
+    0 0 (fun _ => 0) 1 sequential_first_initial sequential_first_final).1
+    ((firstNamespaceTrace_iff_steps
+      sequential_emit_first_machine sequential_increment_second_machine
+      0 0 (fun _ => 0) 1 sequential_first_initial sequential_first_final).2
+      sequential_first_trace)
+
+example :
+    Steps
+      (composeMachine sequential_emit_first_machine
+        sequential_increment_second_machine 0 0)
+      1
+      (embedSecondConfiguration sequential_transfer_stores.first
+        sequential_second_initial)
+      (embedSecondConfiguration sequential_transfer_stores.first
+        sequential_second_final) :=
+  (steps_second_fragment_iff
+    sequential_emit_first_machine sequential_increment_second_machine
+    0 0 sequential_transfer_stores.first 1
+    sequential_second_initial sequential_second_final).1
+    sequential_second_trace
+
+example :
+    Steps sequential_increment_second_machine 1
+      sequential_second_initial sequential_second_final :=
+  (steps_second_fragment_iff
+    sequential_emit_first_machine sequential_increment_second_machine
+    0 0 sequential_transfer_stores.first 1
+    sequential_second_initial sequential_second_final).2
+    (steps_second_fragment sequential_emit_first_machine
+      sequential_increment_second_machine 0 0 sequential_transfer_stores.first
+      sequential_second_trace)
+
+example {fuel : Nat} {left right : Configuration Nat Nat}
+    (hLeft : Steps sequential_increment_second_machine fuel
+      sequential_second_initial left)
+    (hRight : Steps sequential_increment_second_machine fuel
+      sequential_second_initial right) :
+    left = right :=
+  Steps.deterministic hLeft hRight
+
