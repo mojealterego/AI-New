@@ -350,3 +350,79 @@ example (n fuel : Nat)
     transferLoopFirstMachine transferLoopSecondMachine 0 0 0 n fuel
     (transferLoopStores n 5) 7 final rfl rfl rfl trace hFinalHalt
 
+
+/-! ## Full decomposition with a nonterminal second-component entry -/
+
+def sequential_active_second_machine : CounterMachine Nat Nat where
+  start := 0
+  instruction := fun _ => .increment 1 0
+
+def sequential_active_first_store : Nat → Nat :=
+  decrementStore (decrementStore sequential_first_final.counters 0) 0
+
+def sequential_active_second_store : Nat → Nat :=
+  incrementStore (incrementStore (fun _ => 0) 0) 0
+
+def sequential_active_second_final : Configuration Nat Nat where
+  label := 0
+  counters := sequential_active_second_store
+  output := 1
+
+/--
+A complete phase decomposition for an active second start:
+one first-component Emit, two complete transfer rounds, the zero exit,
+and a zero-step active second suffix. The second machine has not halted.
+-/
+def sequential_active_decomposition :
+    SequentialLinkedRun sequential_emit_first_machine
+      sequential_active_second_machine 0 0
+      6 sequential_first_initial (fun _ => 0)
+      sequential_active_second_final sequential_active_first_store := by
+  refine SequentialLinkedRun.firstStep ?_ ?_ ?_
+  · simp [sequential_emit_first_machine, sequential_first_initial]
+  · simp [step, sequential_emit_first_machine,
+      sequential_first_initial, sequential_first_final]
+  · refine SequentialLinkedRun.transferRound ?_ ?_ ?_
+    · simp [sequential_emit_first_machine, sequential_first_final]
+    · simp [sequential_first_final]
+    · refine SequentialLinkedRun.transferRound ?_ ?_ ?_
+      · simp [sequential_emit_first_machine, sequential_first_final]
+      · simp [sequential_first_final, decrementStore]
+      · refine SequentialLinkedRun.enterSecond ?_ ?_ (Steps.refl _)
+        · simp [sequential_emit_first_machine, sequential_first_final,
+            decrementStore, decrementStore]
+        · simp [sequential_first_final, decrementStore, decrementStore]
+
+/-- Every linked run with an active second entry is recovered by the reverse theorem. -/
+example :
+    SequentialLinkedRun sequential_emit_first_machine
+      sequential_active_second_machine 0 0
+      6 sequential_first_initial (fun _ => 0)
+      sequential_active_second_final sequential_active_first_store := by
+  have hLinked := SequentialLinkedRun.sound sequential_active_decomposition
+  exact steps_compose_decompose
+    sequential_emit_first_machine sequential_active_second_machine
+    0 0 6 sequential_first_initial (fun _ => 0)
+    sequential_active_first_store sequential_active_second_final hLinked
+
+/-- The active second entry remains fuel-exhausted after the decomposed six-step prefix. -/
+example :
+    runFuel
+      (composeMachine sequential_emit_first_machine
+        sequential_active_second_machine 0 0)
+      6
+      (embedFirstConfiguration (fun _ => 0) sequential_first_initial) =
+    .fuelExhausted
+      (embedSecondConfiguration sequential_active_first_store
+        sequential_active_second_final) := by
+  have hLinked := SequentialLinkedRun.sound sequential_active_decomposition
+  rw [runFuel_of_steps
+    (composeMachine sequential_emit_first_machine sequential_active_second_machine 0 0)
+    6
+    (embedFirstConfiguration (fun _ => 0) sequential_first_initial)
+    (embedSecondConfiguration sequential_active_first_store
+      sequential_active_second_final)
+    hLinked]
+  simp [runFuel, composeMachine, sequential_active_second_machine,
+    embedSecondConfiguration, linkedConfiguration]
+
