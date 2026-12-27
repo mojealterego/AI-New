@@ -201,6 +201,100 @@ theorem transfer_loop_steps
       have hFuel : (2 * (n + 1) + 1) = ((2 * n + 1) + 2) := by omega
       simpa [hFuel]
 
+/--
+After n complete decrement/transfer pairs, the machine is back at the
+first halt site with the source register zero. This is exactly the state
+one transition before the final zero-branch handoff.
+-/
+theorem transfer_loop_prefix_steps
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (n : Nat)
+    (stores : TransferStores FirstCounter SecondCounter)
+    (output : Nat)
+    (hHalt : first.instruction haltLabel = .halt)
+    (hSource : stores.first firstResult = n) :
+    Steps (composeMachine first second firstResult secondInput) (2 * n)
+      (linkedConfiguration (.first haltLabel) stores.first stores.second output)
+      (linkedConfiguration (.first haltLabel)
+        (transferStores firstResult secondInput n stores).first
+        (transferStores firstResult secondInput n stores).second output) := by
+  induction n generalizing stores with
+  | zero =>
+      rfl
+  | succ n ih =>
+      have hPositive : stores.first firstResult ≠ 0 := by omega
+      let afterDecrement : FirstCounter → Nat :=
+        decrementStore stores.first firstResult
+      let afterIncrement : SecondCounter → Nat :=
+        incrementStore stores.second secondInput
+      have hDecrement : afterDecrement firstResult = n := by
+        simp [afterDecrement, decrementStore, hSource]
+        omega
+      have hFirstStep :
+          step (composeMachine first second firstResult secondInput)
+            (linkedConfiguration (.first haltLabel) stores.first stores.second output) =
+              some (linkedConfiguration (.transfer haltLabel)
+                afterDecrement stores.second output) := by
+        simpa [afterDecrement, decrementStore] using
+          (step_first_halt_positive first second firstResult secondInput haltLabel
+            stores.first stores.second output hPositive hHalt)
+      have hTransferStep :
+          step (composeMachine first second firstResult secondInput)
+            (linkedConfiguration (.transfer haltLabel) afterDecrement stores.second output) =
+              some (linkedConfiguration (.first haltLabel) afterDecrement
+                afterIncrement output) := by
+        simpa [afterDecrement, afterIncrement, decrementStore, incrementStore] using
+          (step_transfer first second firstResult secondInput haltLabel
+            afterDecrement stores.second output)
+      have hRest := ih
+        { first := afterDecrement
+          second := afterIncrement }
+        hDecrement
+      have hTrace :=
+        Steps.tail hFirstStep (Steps.tail hTransferStep hRest)
+      have hFuel : 2 * (n + 1) = (2 * n) + 2 := by omega
+      simpa [hFuel, transferStores, afterDecrement, afterIncrement] using hTrace
+
+/-- With one transition less than the complete handoff budget, the final zero branch has not run. -/
+theorem runFuel_transfer_loop_one_short
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (n : Nat)
+    (stores : TransferStores FirstCounter SecondCounter)
+    (output : Nat)
+    (hHalt : first.instruction haltLabel = .halt)
+    (hSource : stores.first firstResult = n) :
+    runFuel (composeMachine first second firstResult secondInput) (2 * n)
+      (linkedConfiguration (.first haltLabel) stores.first stores.second output) =
+    .fuelExhausted (linkedConfiguration (.first haltLabel)
+      (transferStores firstResult secondInput n stores).first
+      (transferStores firstResult secondInput n stores).second output) := by
+  have hTrace := transfer_loop_prefix_steps first second firstResult secondInput
+    haltLabel n stores output hHalt hSource
+  rw [runFuel_of_steps (composeMachine first second firstResult secondInput)
+    (2 * n)
+    (linkedConfiguration (.first haltLabel) stores.first stores.second output)
+    (linkedConfiguration (.first haltLabel)
+      (transferStores firstResult secondInput n stores).first
+      (transferStores firstResult secondInput n stores).second output)
+    hTrace]
+  have hZero :=
+    transferStores_first_zero firstResult secondInput n stores hSource
+  simp [runFuel, composeMachine, hZero]
+
 /-- Running the exact handoff budget observes the second fragment's start state. -/
 theorem runFuel_transfer_loop
     {FirstCounter : Type w} {SecondCounter : Type x}
