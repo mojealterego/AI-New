@@ -173,7 +173,7 @@ Kryterium zamknięcia: formalny proof Route C oraz dowód niezerowego dodatniego
 
 ## Gate 8 — Minsky universality bridge
 
-Status: IN PROGRESS — przygotowano AST i denotację częściową; kompilacja do CounterMachine i dowód zachowania pozostają otwarte.
+Status: IN PROGRESS — kompilator źródłowo-preserving obejmuje totalny podzbiór Zero/Successor/Composition z dwukierunkową równoważnością Part; projekcje, Pair, primitive recursion i μ-search oraz pełne zachowanie undefinedness/divergence pozostają otwarte.
 
 Zakres:
 - [x] język strukturalnych programów częściowo rekurencyjnych: zero, successor, projekcje, pair, composition, primitive recursion i μ-search;
