@@ -926,3 +926,12 @@ W `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośr
 - Identity: wejścia 0–16, wynik n, dokładnie `4n+2` przejść. Double: wejścia 0–16, wynik 2n, `5n+2` przejść. Addition: 81 par wejść 0–8, wynik n+m, `4n+4m+3` przejść.
 - Standalone z `--max-input 32`: **1 155/1 155** przypadków (66 identity/double i 1 089 dodawań).
 - Zestaw repozytorium ma 52 metody testowe. Pełny zestaw 52 testów nie został jeszcze uruchomiony jedną komendą. Lean 4.33.0, `lake build` i kernel-check pozostają NOT RUN. Gate 2 pozostaje IN PROGRESS do czasu dodania odpowiadających przykładów Lean i builda.
+
+
+## Aktualizacja — przykłady semantyki maszyn w Lean (27 grudnia 2026)
+
+- Dodano `AINew/Tests/CounterMachine.lean` i podłączono importem w `AINew.lean`; moduł należy do domyślnego targetu.
+- Zdefiniowano jawne maszyny Lean identity (2 liczniki, 6 etykiet), double (2/7) oraz addition (3/7), bazujące na aktualnych konstruktorach `CounterMachine` i instrukcjach `Counter.step`.
+- Dodano 27 przykładów redukcyjnych: HALTED, output, wyzerowanie liczników, budżety dokładne oraz wykonania o jeden krok za krótkie, które muszą dawać FUEL_EXHAUSTED przy zachowaniu output.
+- Weryfikacja przez re-fetch GitHub: nowy moduł istnieje na `main`, a `AINew.lean` go importuje.
+- Brak Lean 4.33.0/Lake w środowisku oznacza, że przykłady są SOURCE-READY; nie oznaczam ich jako elaborated, BUILD-PASS ani PROOF-PASS. Gate 2 nadal IN PROGRESS, P0 nadal BLOCKED.
