@@ -2,15 +2,7 @@
 
 ## Scope
 
-This checkpoint adds reverse simulation for component traces that remain
-inside one tagged namespace, plus inverse classification for individual
-boundary and transfer transitions. It does **not** yet decompose every
-arbitrary linked trace from its first start state into three components.
-
-The distinction matters because a path may visit a `first` label, pass
-through a transfer controller, and return to the same `first` halt label.
-Endpoint labels alone are insufficient to identify a pure first-component
-trace.
+This checkpoint formalizes two levels of reverse simulation. `FirstNamespaceTrace` isolates a pure first-component segment, because a path may visit a `first` label, pass through a transfer controller, and return to the same halt label; endpoint labels alone are insufficient to identify a component trace. `SequentialLinkedPrefix` then provides a phase-complete grammar for every finite linked prefix starting in FIRST, including endpoints in FIRST, midway through TRANSFER, or in SECOND.
 
 ## Lean contracts
 
