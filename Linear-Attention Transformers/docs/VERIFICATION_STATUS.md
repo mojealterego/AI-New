@@ -291,3 +291,15 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Lokalny Python 3.13 harness referencyjny, odtworzony z kontraktu oracle, przeszedł **6/6 testów**. Nie uruchomiono dokładnego pliku testowego z pełnego checkoutu; nie jest to wynik `scripts/verify.sh` ani pełnego zestawu repozytorium.
 - Liczba metod repozytorium wzrosła z 71 do **72**. Pełny zestaw 72 metod nie został uruchomiony.
 - Lean 4.33.0/Lake nie są dostępne: nowe twierdzenia i przykłady pozostają SOURCE-READY. Elaboracja, `lake build` i kernel-check są NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — twierdzenie o sekwencyjnej kompozycji śladów (27 grudnia 2026)
+
+- Rozszerzono `AINew/Machine/CounterCompositionLoop.lean` o `Steps.append`, `steps_first_fragment` i `steps_second_fragment`. Lemy przenoszą dowolne skończone ślady komponentów do rozłącznych przestrzeni etykiet/rejestrów linkera.
+- `compose_steps_of_sequential_steps` skleja trzy ślady: wykonanie pierwszej maszyny do instrukcji `halt` z wynikiem `n`, transfer `n` w `2*n+1` krokach oraz wykonanie drugiej maszyny od dokładnego stanu po transferze. Długość śladu linkera wynosi `firstFuel + ((2*n+1) + secondFuel)`.
+- `runFuel_compose_of_sequential_steps` wiąże ślad z ewaluatorem `runFuel`. Dwa twierdzenia rozróżniają statusy końcowe: `runFuel_compose_halted` (druga maszyna kończy na `halt`) i `runFuel_compose_exhausted` (druga maszyna kończy ślad na aktywnej instrukcji).
+- `runUntilHalt_compose_mem` przenosi wynik do częściowej semantyki `StateTransition.eval`: wyjście końcowe należy do `runUntilHalt` linkera, gdy oba komponenty mają dostarczone skończone ślady, a drugi ślad kończy się `halt`.
+- Dodano przykłady Lean: pierwszy komponent wykonuje `Emit`, transferuje wartość 2, drugi komponent zwiększa rejestr i zatrzymuje się; exact total budget = 7, a global output zachowuje wartość 1. Drugi przykład sprawdza końcowy `FUEL_EXHAUSTED`, trzeci membership w `runUntilHalt`.
+- Rozszerzono istniejącą metodę `test_composed_register_identity_then_double`: dla 257 wejść wykonuje podział pełnego przebiegu na prefiks pierwszego komponentu i pozostały suffix, sprawdzając, że oba dają identyczną konfigurację końcową. Liczba metod nie zmienia się: 6 w module kompozycji, 72 w całym repozytorium.
+- Dodano `docs/COUNTER_SEQUENTIAL_COMPOSITION.md` z kontraktem, wynikami źródłowymi i otwartymi obowiązkami.
+- **Status dowodu:** twierdzenia oraz przykłady są SOURCE-READY. Lean 4.33.0/Lake nie są dostępne; elaboracja, `lake build` i kernel-check pozostają NOT RUN. Nie deklaruję PROOF-PASS.
+- **Granica matematyczna:** dowiedziono kierunkowe zachowanie dla zadanych skończonych śladów; odwrotna dekompozycja każdego śladu linkera oraz równoważność divergence w obu kierunkach pozostają otwarte. Gate 8 IN PROGRESS; P0 BLOCKED.
