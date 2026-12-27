@@ -325,3 +325,28 @@ example (firstCounters : Nat → Nat) (secondCounters : Nat → Nat)
     sequential_increment_second_machine 0 0 1
     firstCounters secondCounters output next rfl hLinked
 
+
+/-- Any terminal trace from the first halt to a terminal second start is the canonical transfer. -/
+example (n fuel : Nat)
+    (final : Configuration (Sum Nat Nat) (CompositionLabel Nat Nat))
+    (trace :
+      Steps
+        (composeMachine transferLoopFirstMachine transferLoopSecondMachine 0 0)
+        fuel
+        (linkedConfiguration (.first 0)
+          (transferLoopStores n 5).first
+          (transferLoopStores n 5).second
+          7)
+        final)
+    (hFinalHalt :
+      (composeMachine transferLoopFirstMachine transferLoopSecondMachine 0 0)
+        .instruction final.label = .halt) :
+    fuel = 2 * n + 1 ∧
+      final = linkedConfiguration (.second 0)
+        (transferStores 0 0 n (transferLoopStores n 5)).first
+        (transferStores 0 0 n (transferLoopStores n 5)).second
+        7 :=
+  transfer_loop_terminal_trace_unique
+    transferLoopFirstMachine transferLoopSecondMachine 0 0 0 n fuel
+    (transferLoopStores n 5) 7 final rfl rfl rfl trace hFinalHalt
+
