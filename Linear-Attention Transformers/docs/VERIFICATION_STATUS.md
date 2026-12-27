@@ -389,3 +389,15 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Zakres nie obejmuje pełnego AST: projekcje, Pair, primitive recursion i μ-search nadal zwracają `none`; ich kompilacja oraz zachowanie/odbicie undefinedness i divergence pozostają otwarte.
 - Liczba metod Python pozostaje **76**; nie dodano nowych metod unittest. Regresje Lean nie były elaborowane.
 - Lean 4.33.0 elaboracja, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — źródłowo-preserving register-copy macro (27 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterCopy.lean` oraz `AINew/Tests/CounterCopy.lean`; oba moduły są zaimportowane przez domyślny `AINew.lean`.
+- `copyMachine` to konkretna maszyna z trzema rejestrami (source, destination, scratch) i sześcioma etykietami; używa wyłącznie istniejących instrukcji increment, zero/decrement i halt.
+- `copy_forward_steps` realizuje fazę kopiowania w `3*n+1` krokach; `copy_restore_steps` przywraca source w `2*n+1` krokach; `copy_steps` daje pełny ślad `5*n+2`.
+- `runFuel_copy_exact` kończy w stanie `(source=n, destination=old+n, scratch=0, output=oldOutput)`. `runFuel_copy_one_short` kończy z dokładnie jednym przejściem do wykonania: końcowym zero-testem z label 3.
+- `copy_register_bigStep` i `copy_register_part_correct` wiążą wartość docelowego rejestru z semantyką big-step i `Part`.
+- Dodano `scripts/counter_copy_oracle.py` i `scripts/tests/test_counter_copy_oracle.py` (6 metod). Testy pokrywają źródło 0–33, additive destination 20×20, exact/one-short fuel, zachowanie Emit, walidację wejść i deterministyczność. Izolowany harness: 6/6 PASS normalnie, 6/6 PASS pod `python -O`; `py_compile` PASS.
+- Inwentarz Python wzrósł z 76 do **82 metod w 9 plikach testowych**. Pełny zestaw repozytorium pozostaje NOT RUN jako jeden checkout.
+- Zakres następny: Cantor pair/unpair — kompilacja `leftProjection`, `rightProjection` i `pair`; wymagane są dalsze makra arytmetyczne i dowody zachowania.
+- Lean 4.33.0 elaboracja, `lake build` i kernel-check pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
