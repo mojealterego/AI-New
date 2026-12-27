@@ -426,3 +426,23 @@ example :
   simp [runFuel, composeMachine, sequential_active_second_machine,
     embedSecondConfiguration, linkedConfiguration]
 
+
+/-- The active-entry decomposition contains exactly two complete transfer rounds. -/
+example :
+    sequential_active_decomposition.transferRoundCount = 2 := by
+  exact sequential_active_decomposition.transferRoundCount_eq_firstHaltValue
+
+/-- The value at the first halt boundary equals the two transfer rounds. -/
+example :
+    sequential_active_decomposition.firstHaltValue = 2 := by
+  rfl
+
+/-- Every complete decomposition has exhausted the designated first result register. -/
+example :
+    sequential_active_active_first_result_zero :
+    sequential_active_first_store 0 = 0 := by
+  have hZero :=
+    SequentialLinkedRun.final_result_zero sequential_active_decomposition
+  simpa [sequential_active_first_store, sequential_first_final,
+    transferStores, decrementStore] using hZero
+
