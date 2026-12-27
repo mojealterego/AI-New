@@ -59,6 +59,9 @@ Zakres:
 - [x] dodać compile-time przykłady Lean dla identity, double i dodawania w `AINew/Tests/CounterMachine.lean` oraz podłączyć plik do domyślnego targetu przez `AINew.lean` (SOURCE-READY, nie kernel-checked);
 - [ ] uruchomić elaborację tych przykładów i kernel-check na przypiętym Lean 4.33.0;
 - [x] dodać przykłady zero/decrement, emit, natychmiastowego stopu i wyczerpania paliwa (wymagają jeszcze clean build).
+- [x] dodać ogólne twierdzenie `runFuel_halted_mono`: zwiększenie paliwa po osiągniętym halt zachowuje identyczną konfigurację końcową (SOURCE-READY, kernel-check oczekuje).
+- [x] dodać niezależną regresję monotoniczności paliwa dla identity/double (0–12) i addition (81 par 0–8), w tym budżet dokładny, +1/+2/+9 i budżet o krok za krótki (test dodany; wykonanie oczekuje).
+- [ ] uruchomić nowy test regresyjny oraz ponownie cały zestaw unittest;
 
 Kryterium zamknięcia: semantyka i własności przechodzą build; testy nie mylą wyczerpania paliwa z dowodem diverging.
 
