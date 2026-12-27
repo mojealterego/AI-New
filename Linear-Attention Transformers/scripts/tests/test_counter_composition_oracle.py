@@ -339,6 +339,101 @@ class CounterCompositionOracleTests(unittest.TestCase):
                 wrong_phase,
             )
 
+
+    def test_decompose_complete_run_when_second_entry_is_active(self) -> None:
+        first = composition.register_identity_machine()
+        second = composition.register_double_machine()
+        linked = composition.LinkedMachine(first, second, first_result=1, second_input=0)
+
+        for value in range(17):
+            initial = composition.initial_linked_configuration(linked, 0, value)
+            first_fuel = 2 * value + 1
+            handoff_fuel = 2 * value + 1
+            second_fuel = 5 * value + 2
+            at_second_start = composition.decompose_linked_execution(
+                linked,
+                first_fuel + handoff_fuel,
+                initial,
+            )
+            self.assertEqual(at_second_start.status, base.RunStatus.FUEL_EXHAUSTED)
+            self.assertTrue(at_second_start.entered_second)
+            self.assertIsNone(at_second_start.pending_transfer)
+            self.assertEqual(at_second_start.first_transitions, first_fuel)
+            self.assertEqual(len(at_second_start.transfer_cycles), value)
+            self.assertEqual(at_second_start.transfer_transitions, 2 * value)
+            self.assertEqual(at_second_start.boundary_transitions, 1)
+            self.assertEqual(at_second_start.second_transitions, 0)
+            self.assertEqual(len(at_second_start.second_trace), 1)
+            self.assertEqual(at_second_start.second_trace[0].label, second.start)
+            self.assertEqual(at_second_start.final.phase, composition.Phase.SECOND)
+            self.assertEqual(at_second_start.accounted_transitions, first_fuel + handoff_fuel)
+
+            complete = composition.decompose_linked_execution(
+                linked,
+                first_fuel + handoff_fuel + second_fuel,
+                initial,
+            )
+            unsplit = composition.run_linked_fuel(
+                linked,
+                first_fuel + handoff_fuel + second_fuel,
+                initial,
+            )
+            self.assertEqual(complete.status, base.RunStatus.HALTED)
+            self.assertEqual(complete.final, unsplit.configuration)
+            self.assertEqual(complete.transitions, unsplit.transitions)
+            self.assertEqual(complete.first_transitions, first_fuel)
+            self.assertEqual(len(complete.transfer_cycles), value)
+            self.assertEqual(complete.boundary_transitions, 1)
+            self.assertEqual(complete.second_transitions, second_fuel)
+            self.assertEqual(complete.accounted_transitions, complete.transitions)
+            self.assertEqual(complete.second_trace[-1].output, 0)
+
+    def test_decompose_partial_first_and_transfer_phases_without_losing_steps(self) -> None:
+        first = composition.register_identity_machine()
+        second = composition.register_double_machine()
+        linked = composition.LinkedMachine(first, second, first_result=1, second_input=0)
+
+        for value in range(1, 17):
+            initial = composition.initial_linked_configuration(linked, 0, value)
+            first_fuel = 2 * value + 1
+
+            partial_first = composition.decompose_linked_execution(
+                linked,
+                first_fuel - 1,
+                initial,
+            )
+            self.assertEqual(partial_first.status, base.RunStatus.FUEL_EXHAUSTED)
+            self.assertFalse(partial_first.entered_second)
+            self.assertEqual(partial_first.final.phase, composition.Phase.FIRST)
+            self.assertIsNone(partial_first.pending_transfer)
+            self.assertEqual(partial_first.first_transitions, first_fuel - 1)
+            self.assertEqual(partial_first.transfer_transitions, 0)
+            self.assertEqual(partial_first.second_transitions, 0)
+            self.assertEqual(partial_first.accounted_transitions, first_fuel - 1)
+
+            partial_transfer = composition.decompose_linked_execution(
+                linked,
+                first_fuel + 1,
+                initial,
+            )
+            self.assertEqual(partial_transfer.status, base.RunStatus.FUEL_EXHAUSTED)
+            self.assertFalse(partial_transfer.entered_second)
+            self.assertEqual(partial_transfer.final.phase, composition.Phase.TRANSFER)
+            self.assertIsNotNone(partial_transfer.pending_transfer)
+            self.assertEqual(partial_transfer.first_transitions, first_fuel)
+            self.assertEqual(len(partial_transfer.transfer_cycles), 0)
+            self.assertEqual(partial_transfer.transfer_transitions, 1)
+            self.assertEqual(partial_transfer.second_transitions, 0)
+            self.assertEqual(partial_transfer.accounted_transitions, first_fuel + 1)
+            self.assertEqual(
+                partial_transfer.final.first_counters[1],
+                value - 1,
+            )
+            self.assertEqual(
+                partial_transfer.final.second_counters[0],
+                0,
+            )
+
     def test_invalid_fuel_and_register_interface_are_rejected(self) -> None:
         first = composition.register_identity_machine()
         second = composition.register_double_machine()
