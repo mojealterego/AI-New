@@ -974,3 +974,10 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Liczba testów repozytorium: 54 metody; nowy test nie został jeszcze uruchomiony.
 - Twierdzenia Lean są SOURCE-READY, nie BUILD-PASS ani PROOF-PASS.
 - P0 BLOCKED i Gate 2 IN PROGRESS pozostają bez zmian.
+
+### Wyniki wykonania oracle — 27 grudnia 2026
+- Odtworzono izolowany harness na podstawie aktualnych zdalnych źródeł oracle i testów.
+- Testy maszyny licznikowej: **13/13 PASS** w standardowym Pythonie oraz **13/13 PASS** z `python -O`.
+- `py_compile`: PASS.
+- Wykonanie obejmuje wyłącznie moduł oracle maszyn licznikowych. Pełny zestaw 54 metod repozytorium nie został uruchomiony.
+- Nie wykonano Lean elaboration ani kernel-check; twierdzenia Lean są nadal SOURCE-READY.
