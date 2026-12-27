@@ -1507,7 +1507,7 @@ theorem SequentialLinkedRun.fuel_decomposition
   | enterSecond hHalt hZero hSecond =>
       simp [SequentialLinkedRun.firstStepCount,
         SequentialLinkedRun.transferRoundCount,
-        SequentialLinkedRun.secondStepCount]
+        SequentialLinkedRun.secondStepCount] <;> omega
 
 /-- The exact trace length exposes the result value transferred at the first halt boundary. -/
 theorem SequentialLinkedRun.fuel_decomposition_using_firstHaltValue
