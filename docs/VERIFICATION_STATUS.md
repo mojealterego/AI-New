@@ -180,3 +180,14 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Default deterministic sweep: dimensions 1–8 for both key and value spaces, 8 samples per key dimension, 64 generated cases and 768 exact identity checks. Coverage includes rank-one reads, zero and one-hot queries, recurrent/parallel equivalence, additive read and normalizer updates, normalized read with positive denominator, dense delta expansion, zero-strength/zero-decay boundaries, one-hot interpolation and exact overwrite.
 - The five new tests passed **5/5** locally on Python 3.13.5. The standalone oracle passed both normal and `python -O` execution. Both committed files passed `py_compile`. Local Git blob hashes matched the remote GitHub blobs: source `96506529b9ee521a3ff22a2c83fae0b0fac5e85e`; tests `d75ad92faef518ddad990993c839fff2dc469d63`.
 - The complete Python suite now contains 41 methods (23 audit, 8 route simulation, 5 math property oracle, 5 verify-script integration). The complete 41-method suite has **not** been run as one command; the historical 25/25 run predates these additions. P0 remains BLOCKED, and the Lean build/kernel-check remains NOT RUN.
+
+
+## Counter-machine semantic oracle — 27 December 2026
+
+- Added `scripts/counter_machine_oracle.py`, `scripts/tests/test_counter_machine_oracle.py` and `docs/COUNTER_MACHINE_ORACLE.md`.
+- The independent Python model mirrors `CounterMachine`, `Configuration`, `Counter.step`, `runFuel`, `MachineToken.nextToken` and `applyToken` contracts. It preserves the distinction between saturating `Nat` subtraction in token application and the separate legality predicate for generated decrement tokens.
+- **11/11** new unit tests passed locally on Python 3.13.5, both normally and under `python -O`; both files passed `py_compile`.
+- Exhaustive finite token/step comparison checked 162 two-label, one-counter machines and 972 configurations with counter values 0–2.
+- Identity passed for inputs 0–16 (output n; 4n+2 transitions); double passed for inputs 0–16 (output 2n; 5n+2 transitions); addition passed for all 81 pairs 0–8 (output n+m; 4n+4m+3 transitions).
+- Standalone run `python3 scripts/counter_machine_oracle.py --max-input 32` passed 1,155 cases (66 identity/double and 1,089 addition).
+- Current repository suite contains 52 test methods: 23 audit, 8 route simulation, 5 exact-rational math oracle, 11 counter-machine oracle and 5 verify-script integration tests. The complete 52-method suite has **not** been run as one command. P0 remains BLOCKED; Lean elaboration, `lake build` and kernel replay remain NOT RUN.
