@@ -250,11 +250,12 @@ class LeanAuditTests(unittest.TestCase):
 
     def test_interpolation_text_is_ignored_but_expression_is_scanned(self) -> None:
         for prefix in ("s!", "m!", "f!", "v!"):
-            with self.subTest(prefix=prefix):
-                source = f'def message := {prefix}"literal sorry {{by sorry}}"\n'
-                masked, errors = audit_lean.mask_non_code(source)
-                self.assertEqual(errors, [])
-                self.assertEqual(len(re.findall(r"\bsorry\b", masked)), 1)
+            for separator in ("", " ", " /- gap comment -/ "):
+                with self.subTest(prefix=prefix, separator=separator):
+                    source = f'def message := {prefix}{separator}"literal sorry {{by sorry}}"\n'
+                    masked, errors = audit_lean.mask_non_code(source)
+                    self.assertEqual(errors, [])
+                    self.assertEqual(len(re.findall(r"\bsorry\b", masked)), 1)
 
     def test_nested_interpolation_and_inner_strings_are_scanned_correctly(self) -> None:
         source = 'def message := s!"outer {s!"inner {sorry}"} then {("sorry")}"\n'
