@@ -1,6 +1,7 @@
 import AINew.Model.LinearAttention
 import AINew.Machine.Counter
 import AINew.Machine.CounterBigStep
+import AINew.Machine.CounterCompilation
 import AINew.Machine.CounterRelocation
 import AINew.Machine.CounterComposition
 import AINew.Machine.CounterCompositionLoop
@@ -24,3 +25,4 @@ import AINew.Tests.CounterRelocation
 import AINew.Tests.CounterComposition
 import AINew.Tests.CounterCompositionLoop
 import AINew.Tests.CounterBigStep
+import AINew.Tests.CounterCompilation
