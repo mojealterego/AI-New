@@ -828,6 +828,75 @@ theorem step_first_fragment_inv
             congrArg Configuration.output hEmbedded
       simpa [hSame] using hOriginal
 
+/-- Inverting a transfer-controller step recovers its unique updated second store. -/
+theorem step_transfer_inv
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (returnLabel : FirstLabel)
+    (firstCounters : FirstCounter → Nat)
+    (secondCounters : SecondCounter → Nat)
+    (output : Nat)
+    (next : Configuration (Sum FirstCounter SecondCounter)
+      (CompositionLabel FirstLabel SecondLabel))
+    (hLinked :
+      step (composeMachine first second firstResult secondInput)
+        (linkedConfiguration (.transfer returnLabel)
+          firstCounters secondCounters output) = some next) :
+    next = linkedConfiguration (.first returnLabel) firstCounters
+      (incrementStore secondCounters secondInput) output := by
+  have hStep := step_transfer first second firstResult secondInput
+    returnLabel firstCounters secondCounters output
+  rw [hStep] at hLinked
+  exact (Option.some.inj hLinked).symm
+
+/-- Inverting a first-fragment halt transition identifies zero-exit versus transfer. -/
+theorem step_first_halt_inv
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (firstCounters : FirstCounter → Nat)
+    (secondCounters : SecondCounter → Nat)
+    (output : Nat)
+    (next : Configuration (Sum FirstCounter SecondCounter)
+      (CompositionLabel FirstLabel SecondLabel))
+    (hHalt : first.instruction haltLabel = .halt)
+    (hLinked :
+      step (composeMachine first second firstResult secondInput)
+        (linkedConfiguration (.first haltLabel)
+          firstCounters secondCounters output) = some next) :
+    (firstCounters firstResult = 0 ∧
+      next = linkedConfiguration (.second second.start)
+        firstCounters secondCounters output) ∨
+    (firstCounters firstResult ≠ 0 ∧
+      next = linkedConfiguration (.transfer haltLabel)
+        (decrementStore firstCounters firstResult) secondCounters output) := by
+  by_cases hZero : firstCounters firstResult = 0
+  · left
+    constructor
+    · exact hZero
+    · have hStep := step_first_halt_zero first second firstResult secondInput
+        haltLabel firstCounters secondCounters output hZero hHalt
+      rw [hStep] at hLinked
+      exact (Option.some.inj hLinked).symm
+  · right
+    constructor
+    · exact hZero
+    · have hStep := step_first_halt_positive first second firstResult secondInput
+        haltLabel firstCounters secondCounters output hZero hHalt
+      rw [hStep] at hLinked
+      have hEqual := (Option.some.inj hLinked).symm
+      simpa [decrementStore] using hEqual
+
 /-- Reverse simulation for a trace that stays entirely in the first namespace. -/
 theorem firstNamespaceTrace_iff_steps
     {FirstCounter : Type w} {SecondCounter : Type x}
