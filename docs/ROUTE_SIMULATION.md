@@ -40,7 +40,7 @@ The test module adds dedicated cases for BOS/input prompt behavior, emit output 
 
 ## Interpretation
 
-A PASS establishes only that this independent Python model agrees with its encoded finite specification over the enumerated state space. It does not establish:
+A PASS establishes only that the independent model agrees with its encoded finite specification over the enumerated state space. In addition to the Python implementation, a separately reimplemented JavaScript oracle using exact `BigInt` dyadic numerators was executed as a cross-language check: it independently reproduced the same 450-machine, 3,600-configuration, 13,440 Route-B-state and 188,160 candidate-score totals, plus 129 exact delta-memory checkpoints. This cross-language run does not execute or syntax-check the committed Python module. It does not establish:
 
 - theorem validity or proof-term kernel acceptance;
 - correctness of Lean elaboration or Mathlib APIs;
