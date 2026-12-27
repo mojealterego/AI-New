@@ -1110,3 +1110,22 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Odwrotność jest ograniczona do czystych segmentów pierwszej/drugiej przestrzeni i terminalnego przypadku transferu.
 - Brak jeszcze rozkładu dowolnego przebiegu, gdy drugi start jest aktywny; pełne zachowanie/odbicie divergence i równoważność partiality pozostają otwarte.
 - Lean elaboration, build, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: complete FIRST → SECOND finite-trace decomposition (27 grudnia 2026)
+
+### Formalizacja Lean
+- `SequentialLinkedRun` jest indukcyjnym certyfikatem trzech rodzajów segmentów: zwykły niehaltingowy krok FIRST; pełna dwukrokowa runda transferu; zero-exit plus dowolny skończony ślad SECOND.
+- `SequentialLinkedRun.sound` mapuje certyfikat na dokładny `Steps` linkera.
+- `steps_compose_decompose` odwraca kierunek dla każdego skończonego śladu od osadzonego stanu FIRST do osadzonego stanu SECOND. Obejmuje aktywny endpoint drugiego programu.
+- `steps_second_preserves_first` zachowuje dokładną pierwszą przestrzeń liczników podczas suffixu drugiego programu.
+
+### Python oracle i regresje
+- `TransferCycle`, `LinkedTraceDecomposition` i `decompose_linked_execution` zapisują osobne ślady obu komponentów, kompletne cykle transferu, niedokończony transfer i liczbę przejść.
+- Dwa nowe testy: pełny przebieg z aktywnym wejściem SECOND i pełnym suffixem (0–16) oraz częściowe przebiegi kończące się przed halt FIRST lub w połowie transferu (1–16).
+- Testy sprawdzają kolejność source values `n,n-1,...,1`, sekwencję faz FIRST→TRANSFER→FIRST i sumę budżetów bez utraty przejść.
+- Zestaw repository: 76 metod, w tym 10 oracle kompozycji. Nowe testy nieuruchomione; full suite NOT RUN.
+
+### Granice i weryfikacja
+- Lean 4.33.0 elaboration, build, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS.
+- Twierdzenie obejmuje kompletny crossing FIRST→SECOND, także aktywny endpoint. Formalne świadectwa dla śladów kończących się przed SECOND (FIRST/TRANSFER), równoważność partiality oraz divergence preservation/reflection pozostają otwarte.
+- Gate 8 IN PROGRESS; P0 BLOCKED.
