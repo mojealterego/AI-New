@@ -71,10 +71,11 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
         line_start = source.rfind("\n", 0, index) + 1
         line_prefix = "".join(chars[line_start:index])
         interpolation_context = re.search(
-            r"\b(?:dbg_trace|throwError(?:At)?|"
+            r"\b(?:dbg_trace|throwError(?:At)?|throwNamedError(?:At)?|"
             r"logNamed(?:Error|Warning)(?:At)?|"
             r"report(?:Dbg)?Issue!?|reportEMatchIssue!|"
-            r"trace_goal(?:\[[^\]]*\])?)(?=\s|$)[^;\n]*$",
+            r"trace_goal(?:\[[^\]]*\])?|"
+            r"Macro\.trace\[[^\]]*\]|trace\[[^\]]*\]|println!)(?=\s|$)[^;\n]*$",
             line_prefix,
         )
         if interpolation_context:
