@@ -50,7 +50,7 @@ The repository contains `scripts/audit_lean.py` for static proof-source hygiene 
 
 ## Verification status
 
-The repository also includes `scripts/route_simulation.py`, an independent finite-state oracle for Route A/Route B scoring, counter transitions, prompt tokens and delta-memory invariants. Run it with `python3 scripts/route_simulation.py`. Its finite scope and limits are documented in `docs/ROUTE_SIMULATION.md`; it complements (but does not replace) the formal Lean proofs. The current execution host has no Lean/Lake installation and cannot resolve github.com from its shell, so a clean build has not been run. Static inspection is not a passing proof/build. See docs/VERIFICATION_STATUS.md for the P0 environment probe and exact status.
+The repository also includes `scripts/route_simulation.py`, an independent finite-state oracle for Route A/Route B scoring, counter transitions, prompt tokens and delta-memory invariants. Run it with `python3 scripts/route_simulation.py`. It validates malformed instruction encodings, tokens and counter configurations before simulation. Its finite scope and limits are documented in `docs/ROUTE_SIMULATION.md`; it complements (but does not replace) the formal Lean proofs. The current execution host has no Lean/Lake installation and cannot resolve github.com from its shell, so a clean build has not been run. Static inspection is not a passing proof/build. See docs/VERIFICATION_STATUS.md for the P0 environment probe and exact status.
 
 ## Source
 
