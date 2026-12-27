@@ -86,6 +86,34 @@ class CounterCompositionOracleTests(unittest.TestCase):
             self.assertEqual(short.status, base.RunStatus.FUEL_EXHAUSTED)
             self.assertEqual(short.transitions, exact_fuel - 1)
 
+
+    def test_emit_effects_accumulate_across_both_fragments(self) -> None:
+        first = base.Machine(
+            counter_count=1,
+            start=0,
+            instructions=(base.Emit(1), base.Halt()),
+        )
+        second = base.Machine(
+            counter_count=1,
+            start=0,
+            instructions=(base.Emit(1), base.Halt()),
+        )
+        linked = composition.LinkedMachine(
+            first,
+            second,
+            first_result=0,
+            second_input=0,
+        )
+        initial = composition.initial_linked_configuration(
+            linked,
+            first_input=0,
+            first_value=0,
+        )
+        result = composition.run_linked_fuel(linked, 3, initial)
+        self.assertEqual(result.status, base.RunStatus.HALTED)
+        self.assertEqual(result.transitions, 3)
+        self.assertEqual(result.configuration.output, 2)
+
     def test_invalid_fuel_and_register_interface_are_rejected(self) -> None:
         first = composition.register_identity_machine()
         second = composition.register_double_machine()
