@@ -365,3 +365,17 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Zestaw Python pozostaje **76 metodami**; dodano regresje Lean, nie nowe metody unittest. Żadna nowa deklaracja nie została jeszcze elaborowana ani sprawdzona przez kernel.
 - **Zakres nadal otwarty:** przeniesienie semantyki big-step i równoważności divergence na AST `StructuredProgram`, wraz z kompilacją do maszyn licznikowych i dowodem zachowania semantyki.
 - Lean 4.33.0, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — pierwszy podzbiór kompilatora StructuredProgram (27 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterCompilation.lean` oraz `AINew/Tests/CounterCompilation.lean`; oba moduły są zaimportowane przez domyślny `AINew.lean`.
+- `CompiledProgram` ustala ABI z typami rejestrów i jawnymi portami `inputCounter` oraz `resultCounter`. `denoteCompiled` odczytuje dedykowany rejestr przez `runUntilHaltRegister`; nie traktuje globalnego `Emit` jako wyniku funkcji.
+- `zeroMachine`/`zeroCompiled` kompilują Zero. `successorMachine`/`successorCompiled` kompilują Successor przez pętlę decrement/increment; `successor_register_bigStep_aux` i `successorCompiled_correct` określają wynik w rejestrze.
+- `RegisterBigStep`, `runUntilHaltRegister`, `RegisterBigStep.to_steps`, `step_shiftOutput` i `RegisterBigStep.output_shift` łączą wartość rejestrową z dokładnymi śladami oraz zachowują poprzedni efekt `Emit` podczas kompozycji.
+- `composeCompiled_registerBigStep` dowodzi skończonego wyniku po linkerze dla dwóch maszyn kończących z rejestrowym wynikiem; `composeCompiled_preserves_values` przenosi ten fakt na członkostwo w `Part`.
+- `compileSupported` przyjmuje Zero, Successor i rekurencyjne Composition. Konstruktorów `leftProjection`, `rightProjection`, `pair`, `primitiveRecursion` i `mu` nie kompiluje — zwraca `none`, bez maszyn zastępczych.
+- `compileSupported_preserves_defined_results` dowodzi kierunkowego zachowania wartości dla wszystkich przyjmowanych programów, w tym zagnieżdżonego Composition. Nie dowodzi odwrotnej kompletności ani nie obsługuje pozostałych konstruktorów.
+- Testy Lean obejmują wartości Zero/Successor, routing ABI, jeden poziom i zagnieżdżone Composition, semantyczne zachowanie AST oraz fail-closed dla pięciu niezaimplementowanych konstruktorów.
+- Liczba metod Python pozostaje **76** (bez nowych testów unittest). Nowe regresje są w Lean i nie były elaborowane.
+- **Status:** SOURCE-READY. Lean 4.33.0 elaboracja, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
+- **Pozostałe obowiązki:** reverse/completeness preservation; projekcje, Pair i rejestr-copy; primitive recursion; μ-search; dowód pełnej równoważności definedness/undefinedness dla całego AST.
