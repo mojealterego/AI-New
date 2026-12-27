@@ -45,11 +45,11 @@ After installing elan with the pinned Lean toolchain, build locally with:
     lake exe cache get
     lake build
 
-The repository contains `scripts/audit_lean.py` for static proof-source hygiene (including executable interpolation expressions in prefix and built-in parser contexts), parsed TOML validation of the single approved Mathlib dependency (no extra Lake `require` entries) and import-closure checks. Run it with `python3 scripts/audit_lean.py` (Python 3.11+). The `scripts/verify.sh` entry point runs twenty-eight unit and mocked integration tests, executes the static audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then executes `lake build`. Invoke it with `sh scripts/verify.sh`. Set `VERIFY_LOG_FILE=artifacts/verify.log` to preserve the environment metadata and complete output in a log. The Git branch, HEAD and initial working-tree state are captured before that log is created.
+The repository contains `scripts/audit_lean.py` for static proof-source hygiene (including executable interpolation expressions in prefix and built-in parser contexts), parsed TOML validation of the single approved Mathlib dependency (no extra Lake `require` entries) and import-closure checks. Run it with `python3 scripts/audit_lean.py` (Python 3.11+). The `scripts/verify.sh` entry point runs thirty-four unit and mocked integration tests, executes the static audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then executes `lake build`. Invoke it with `sh scripts/verify.sh`. Set `VERIFY_LOG_FILE=artifacts/verify.log` to preserve the environment metadata and complete output in a log. The Git branch, HEAD and initial working-tree state are captured before that log is created.
 
 ## Verification status
 
-The source tree and static audit tooling are committed. The current execution host has no Lean/Lake installation and cannot resolve github.com from its shell, so a clean build has not been run. Static inspection is not a passing proof/build. See docs/VERIFICATION_STATUS.md for the P0 environment probe and exact status.
+The repository also includes `scripts/route_simulation.py`, an independent finite-state oracle for Route A/Route B scoring, counter transitions, prompt tokens and delta-memory invariants. It complements (but does not replace) the formal Lean proofs. The current execution host has no Lean/Lake installation and cannot resolve github.com from its shell, so a clean build has not been run. Static inspection is not a passing proof/build. See docs/VERIFICATION_STATUS.md for the P0 environment probe and exact status.
 
 ## Source
 
