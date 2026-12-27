@@ -454,4 +454,81 @@ def compileSupported : Program → Option CompiledProgram
            some (composeCompiled outerMachine innerMachine)
        | _, _ => none) := rfl
 
+
+
+/--
+Forward semantic preservation for every AST node accepted by
+compileSupported. A defined source result remains a defined value in the
+compiled register semantics. The converse is a separate completeness
+obligation and is not claimed by this theorem.
+-/
+theorem compileSupported_preserves_defined_results :
+    ∀ program compiled,
+      compileSupported program = some compiled →
+      ∀ input output,
+        output ∈ denote program input →
+        output ∈ denoteCompiled compiled input := by
+  intro program
+  induction program with
+  | zero =>
+      intro compiled hCompile input output hOutput
+      have hCompiled :
+          zeroCompiled = compiled :=
+        Option.some.inj (by simpa [compileSupported] using hCompile)
+      cases hCompiled
+      have hValue : output = 0 := by
+        simpa [denote] using hOutput
+      subst output
+      exact zeroCompiled_correct input
+  | successor =>
+      intro compiled hCompile input output hOutput
+      have hCompiled :
+          successorCompiled = compiled :=
+        Option.some.inj (by simpa [compileSupported] using hCompile)
+      cases hCompiled
+      have hValue : output = input + 1 := by
+        simpa [denote] using hOutput
+      subst output
+      exact successorCompiled_correct input
+  | leftProjection =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+  | rightProjection =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+  | pair left right ihLeft ihRight =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+  | compose outer inner ihOuter ihInner =>
+      intro compiled hCompile input output hOutput
+      cases hInner : compileSupported inner with
+      | none =>
+          simp [compileSupported, hInner] at hCompile
+      | some innerCompiled =>
+          cases hOuter : compileSupported outer with
+          | none =>
+              simp [compileSupported, hInner, hOuter] at hCompile
+          | some outerCompiled =>
+              have hCompiled :
+                  composeCompiled outerCompiled innerCompiled = compiled :=
+                Option.some.inj (by
+                  simpa [compileSupported, hInner, hOuter] using hCompile)
+              cases hCompiled
+              change output ∈ (denote inner input >>= denote outer) at hOutput
+              rcases Part.mem_bind_iff.mp hOutput with
+                ⟨intermediate, hInnerValue, hOuterValue⟩
+              have hInnerCompiled :=
+                ihInner innerCompiled hInner input intermediate hInnerValue
+              have hOuterCompiled :=
+                ihOuter outerCompiled hOuter intermediate output hOuterValue
+              exact composeCompiled_preserves_values
+                outerCompiled innerCompiled input intermediate output
+                hInnerCompiled hOuterCompiled
+  | primitiveRecursion base step ihBase ihStep =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+  | mu predicate ihPredicate =>
+      intro compiled hCompile
+      simp [compileSupported] at hCompile
+
 end AINew.Machine.StructuredProgram.CounterCompiler
