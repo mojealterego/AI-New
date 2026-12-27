@@ -142,7 +142,7 @@ Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik
 - Added `scripts/audit_lean.py`: checks pinned toolchain syntax, an exact Git dependency revision, default target, import resolution, import reachability and forbidden proof shortcuts. It strips nested Lean comments and strings before scanning.
 - Added `scripts/tests/test_audit_lean.py`: nine unit tests cover nested comments/strings, a clean fixture, forbidden proof shortcuts, unresolved imports, unreachable modules, missing dependency pins and malformed comments.
 - Updated `scripts/verify.sh`: runs the nine unit tests, the source audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then runs `lake build`.
-- Local fixture test result: all nine unit tests pass; the preflight audit passes; the verification script then exits with the expected code 127 because Lake is absent. This is not a Lean build or kernel check.
+- Previously executed fixture result: 7/7 unit tests passed before the latest two cases were added. Two additional tests now cover false-positive avoidance for comment/string contents and unterminated strings; they have NOT yet been executed in this session. The preflight audit previously passed, then the verification script exited with the expected code 127 because Lake was absent. This is not a Lean build or kernel check.
 
 ### Execution boundary
 
@@ -154,3 +154,8 @@ No paid cloud sandbox or paid compute job was started. The active host has no Le
 - Route B's shared simulation contract, `runEqB` and `runDomB` are present.
 - Route B tests include zero and positive decision-sign cases up to 128 paired writes.
 - Route C and the Minsky bridge remain open.
+
+
+### Additional Route-B decision coverage
+
+Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `increment` and `emit` instructions, exercising the corresponding cases of `scoreB_strictWinner`. These examples are source additions only; no Lean compilation result is claimed while the pinned toolchain is unavailable.
