@@ -4,16 +4,38 @@ set -eu
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
+printf '%s\n' "== Static Lean source audit"
+if ! command -v python3 >/dev/null 2>&1; then
+  printf '%s\n' "ERROR: python3 is required for the static source audit." >&2
+  exit 127
+fi
+python3 scripts/audit_lean.py
+
 if ! command -v lake >/dev/null 2>&1; then
   printf '%s\n' "ERROR: Lake is not installed. Install elan and the pinned Lean toolchain first." >&2
   exit 127
 fi
+if ! command -v lean >/dev/null 2>&1; then
+  printf '%s\n' "ERROR: Lean is not installed or is not available on PATH." >&2
+  exit 127
+fi
 
 printf '%s\n' "== Lean toolchain"
-lean --version
+LEAN_VERSION=$(lean --version)
+printf '%s\n' "$LEAN_VERSION"
+case "$LEAN_VERSION" in
+  *"version 4.33.0"*) ;;
+  *)
+    printf '%s\n' "ERROR: expected Lean 4.33.0 from lean-toolchain." >&2
+    exit 2
+    ;;
+esac
 lake --version
+
+printf '%s\n' "== Resolve pinned Mathlib and retrieve its build cache"
+lake exe cache get
 
 printf '%s\n' "== Build all declared AI-New modules"
 lake build
 
-printf '%s\n' "Verification command completed. This is a build check, not the full proof audit."
+printf '%s\n' "Verification command completed. Static checks and build passed; this is not the independent proof audit."
