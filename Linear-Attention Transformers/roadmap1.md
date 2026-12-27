@@ -1032,3 +1032,24 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 ### Granice
 - Ten moduł relokuje pojedynczy fragment, ale nie łączy jeszcze dwóch fragmentów ani nie przekazuje wartości roboczej z jednego programu do drugiego.
 - Lean 4.33.0 elaboration, build i kernel-check: NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: sequential counter-machine composition (27 grudnia 2026)
+
+### Implementacja Lean
+- Dodano `AINew/Machine/CounterComposition.lean`.
+- `CompositionLabel` tworzy osobne warianty `first`, `second` i `transfer returnLabel`; liczniki obu fragmentów są łączone przez `Sum`.
+- `composeMachine` mapuje instrukcje obu maszyn do rozłącznych przestrzeni i zastępuje halt pierwszego fragmentu pętlą transferu `firstResult → secondInput`.
+- Udowodniono lokalne kontrakty kroku dla przypadku zero, przypadku dodatniego i instrukcji transferu; dodano lematy zachowania rejestrów obu przestrzeni.
+- `AINew/Tests/CounterComposition.lean` włączono do domyślnego targetu.
+
+### Symulacje
+- Dodano oracle i 4 testy kompozycji.
+- Transfer: 13 wartości źródła × 5 istniejących wartości wejścia celu.
+- Pełne złożenie identity→double: wejścia 0–16; budżet dokładny `9n+4`, budżet `9n+3` daje FUEL_EXHAUSTED.
+- Izolowany harness: **4/4 PASS** normalnie, **4/4 PASS** pod `python -O`; `py_compile` PASS.
+- Full suite ma 70 metod, ale nie uruchomiono go w całości.
+
+### Ograniczenia
+- Brakuje jeszcze ogólnego theorem łączącego `runFuel` skomponowanej maszyny z sekwencyjnym `runFuel` komponentów oraz twierdzenia zachowania denotacji częściowej.
+- Wynik strukturalny jest przekazywany przez rejestry; pole `output` pozostaje wspólne i addytywne.
+- Lean elaboration, build i kernel-check: NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
