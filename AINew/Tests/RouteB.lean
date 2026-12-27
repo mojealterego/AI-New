@@ -64,3 +64,17 @@ example (input : Nat) :
       (List.replicate input .input)).Dom ↔
     (AINew.Machine.Counter.runInput routeADoubleMachine 0 input).Dom := by
   exact runDomB routeADoubleMachine 0 input
+
+
+/-- The zero-counter decision remains negative after 128 paired writes. -/
+example :
+    decisionValue 128 128 < 0 := by
+  have result := decisionValue_bounds 128 128 0 (by omega)
+  exact result.2.1 (by rfl)
+
+/-- A positive counter remains distinguishable after 128 paired writes,
+even though the exact rational margin is exponentially small. -/
+example :
+    0 < decisionValue 129 128 := by
+  have result := decisionValue_bounds 129 128 1 (by omega)
+  exact result.2.2 (by omega)
