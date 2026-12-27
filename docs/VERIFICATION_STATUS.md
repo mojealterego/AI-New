@@ -200,3 +200,11 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Added 39 reducible Lean examples checking halt status, output, cleared counters and exact fuel boundaries. Cases include inputs 0, 1 and 3 for identity/double, (0,0), (1,2) and (3,2) for addition, plus one-transition-short budgets that must report fuel exhaustion while preserving the already-produced output. Four additional assertions check loading the designated second counter with untouched first counter/output, and four check addition with `(0,3)` and `(3,0)`.
 - Remote `main` was re-read after the changes. `AINew.lean` imports `AINew.Tests.CounterMachine`; the new file is present on the same branch.
 - **Verification limit:** these are source-level Lean examples only. No Lean parser/elaborator, `lake build` or kernel check was run. The file is marked SOURCE-READY, not BUILD-PASS or PROOF-PASS. The full 52-method Python suite is also still awaiting a single complete run.
+
+
+## Remote import-graph recheck after adding counter-machine examples
+
+- Re-fetched all 17 Lean files from the current `main` tree, including `AINew/Tests/CounterMachine.lean`.
+- The default aggregator `AINew.lean` imports `AINew.Tests.CounterMachine`; a dependency walk from `AINew` reached all 17 project modules, with no unreachable project modules and no unresolved project-local imports.
+- The walk also encountered the expected external Mathlib imports (`Mathlib`, `Mathlib.Computability.StateTransition`, `Mathlib.Data.Part`). Their resolution is not established by this source-tree check; Lake dependency resolution and Lean elaboration remain NOT RUN.
+- The new test module contains 39 `example` declarations. Its blob SHA on the re-fetched remote tree is `053191f00ddc5066ef99fc9f5c77fa73bef042da`.
