@@ -360,6 +360,16 @@ class CounterCompositionOracleTests(unittest.TestCase):
             self.assertIsNone(at_second_start.pending_transfer)
             self.assertEqual(at_second_start.first_transitions, first_fuel)
             self.assertEqual(len(at_second_start.transfer_cycles), value)
+            self.assertEqual(
+                [cycle.source_value_before for cycle in at_second_start.transfer_cycles],
+                list(range(value, 0, -1)),
+            )
+            self.assertTrue(
+                all(cycle.halt_configuration.phase is composition.Phase.FIRST
+                    and cycle.transfer_configuration.phase is composition.Phase.TRANSFER
+                    and cycle.returned_configuration.phase is composition.Phase.FIRST
+                    for cycle in at_second_start.transfer_cycles)
+            )
             self.assertEqual(at_second_start.transfer_transitions, 2 * value)
             self.assertEqual(at_second_start.boundary_transitions, 1)
             self.assertEqual(at_second_start.second_transitions, 0)
