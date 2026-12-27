@@ -205,7 +205,10 @@ Zakres:
 - [x] dodać projekcje `firstStepCount`, `transferRoundCount`, `secondStepCount`, `firstHaltValue` oraz dowód `final_result_zero` i równości liczby rund z wartością pierwszego rejestru;
 - [x] udowodnić dokładny wzór `fuel_decomposition_using_firstHaltValue`: `T = T_first + (2*n+1) + T_second` (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać oracle `decompose_linked_execution` z reprezentacją pełnych cykli transferu oraz częściowych przebiegów FIRST/TRANSFER/SECOND; dodać 2 regresje dekompozycji dla pełnych, aktywnych i częściowych stanów (dodane, wykonanie oczekuje);
-- [ ] dodać jednolitą gramatykę i odwrotną dekompozycję także dla śladów kończących się przed wejściem do drugiego namespace (w FIRST lub w połowie TRANSFER), a następnie udowodnić pełną równoważność semantyk częściowych w obie strony, w tym zachowanie i odbicie divergence;
+- [x] dodać fazowo-zupełną gramatykę `SequentialLinkedPrefix`: zero-krokowy endpoint FIRST, zwykłe kroki FIRST, częściowy transfer po dekrementacji, pełne rundy transferu oraz dowolny suffix SECOND;
+- [x] dowieść `SequentialLinkedPrefix.sound`, `steps_from_second_decompose` oraz `steps_compose_prefix_decompose`: każdy skończony prefiks od FIRST rozkłada się niezależnie od tego, czy kończy się w FIRST, TRANSFER czy SECOND (SOURCE-READY, kernel-check oczekuje);
+- [x] dodać regresje Lean dla endpointu FIRST bez kroków, endpointu TRANSFER w połowie rundy i aktywnego endpointu SECOND;
+- [ ] udowodnić pełną równoważność semantyk częściowych w obie strony, w tym zachowanie i odbicie divergence;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [ ] semantyka big-step zachowująca divergence;
 - [ ] kompilacja programów strukturalnych do płaskich maszyn `CounterMachine`;
