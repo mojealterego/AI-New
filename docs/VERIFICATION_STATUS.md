@@ -166,4 +166,4 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Replaced regular-expression extraction of dependency pins with parsing through Python's standard-library `tomllib`. A fake `rev` or `defaultTargets` line inside a TOML comment can no longer satisfy the audit.
 - The audit now requires exactly one `mathlib` dependency, the approved upstream Git URL, the exact revision `db584cd6d46c92f209a44c0f1c829460d327499d`, Lean `leanprover/lean4:v4.33.0`, and the parsed `AINew` default/library targets.
 - Added six mutation tests for comment-only revision pins, wrong Mathlib revision, wrong Lean release, malformed TOML, a commented-out default target and an unapproved Mathlib upstream URL.
-- The isolated Python test execution returned 14/14 PASS. The repository-wide audit and Lean/Lake build remain NOT RUN in this environment.
+- The isolated Python test execution returned 15/15 PASS. The repository-wide audit and Lean/Lake build remain NOT RUN in this environment.
