@@ -62,7 +62,8 @@ Zakres:
 - [x] dodać ogólne twierdzenie `runFuel_halted_mono`: zwiększenie paliwa po osiągniętym halt zachowuje identyczną konfigurację końcową (SOURCE-READY, kernel-check oczekuje).
 - [x] uogólnić własność na dowolny przyrost paliwa przez indukcję: `runFuel_halted_mono_add` (SOURCE-READY, kernel-check oczekuje).
 - [x] dodać niezależną regresję monotoniczności paliwa dla identity/double (0–12) i addition (81 par 0–8), w tym budżet dokładny, +1/+2/+9 i budżet o krok za krótki (test dodany; wykonanie oczekuje).
-- [ ] uruchomić nowy test regresyjny oraz ponownie cały zestaw unittest;
+- [x] uruchomić 13-metodowy oracle maszyn w odizolowanym harnessie na podstawie bieżących plików main: 13/13 PASS normalnie, 13/13 PASS pod `python -O`, `py_compile` PASS (nie jest to pełny checkout repozytorium);
+- [ ] uruchomić wszystkie 54 metody testowe w pełnym zestawie repozytorium;
 - [x] dodać twierdzenia, że wynik `halted` wskazuje instrukcję halt, a `fuelExhausted` instrukcję niehaltingową (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać wyczerpujący test tych statusów: 162 maszyny, 1 944 konfiguracje, 11 664 przebiegi dla paliwa 0–5 (test dodany, wykonanie oczekuje);
 
