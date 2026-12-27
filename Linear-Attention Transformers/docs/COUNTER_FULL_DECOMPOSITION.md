@@ -157,8 +157,8 @@ yet been run in a complete checkout. No PASS result is claimed.
 
 ## Still open
 
-- Two-way equivalence of unbounded partial results, including divergence
-  preservation and reflection.
+- Lifting the big-step/Part/divergence equivalence from an individual
+  `CounterMachine` to every `StructuredProgram` constructor.
 - Compilation of all `StructuredProgram` constructors into linked counter
   machines, with an end-to-end semantic correctness theorem.
 
