@@ -191,3 +191,12 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Identity passed for inputs 0–16 (output n; 4n+2 transitions); double passed for inputs 0–16 (output 2n; 5n+2 transitions); addition passed for all 81 pairs 0–8 (output n+m; 4n+4m+3 transitions).
 - Standalone run `python3 scripts/counter_machine_oracle.py --max-input 32` passed 1,155 cases (66 identity/double and 1,089 addition).
 - Current repository suite contains 52 test methods: 23 audit, 8 route simulation, 5 exact-rational math oracle, 11 counter-machine oracle and 5 verify-script integration tests. The complete 52-method suite has **not** been run as one command. P0 remains BLOCKED; Lean elaboration, `lake build` and kernel replay remain NOT RUN.
+
+
+## Lean counter-machine regression programs — source checkpoint
+
+- Added `AINew/Tests/CounterMachine.lean` and imported it from `AINew.lean`, so the examples are part of the default `AINew` target rather than an orphan module.
+- The Lean module defines three explicit machines using the actual `CounterMachine`, `Instruction`, `initialConfiguration` and `runFuel` declarations: identity (2 counters / 6 labels), double (2 / 7) and addition (3 / 7).
+- Added 27 reducible Lean examples checking halt status, output, cleared counters and exact fuel boundaries. Cases include inputs 0, 1 and 3 for identity/double, (0,0), (1,2) and (3,2) for addition, plus one-transition-short budgets that must report fuel exhaustion while preserving the already-produced output.
+- Remote `main` was re-read after the changes. `AINew.lean` imports `AINew.Tests.CounterMachine`; the new file is present on the same branch.
+- **Verification limit:** these are source-level Lean examples only. No Lean parser/elaborator, `lake build` or kernel check was run. The file is marked SOURCE-READY, not BUILD-PASS or PROOF-PASS. The full 52-method Python suite is also still awaiting a single complete run.
