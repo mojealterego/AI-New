@@ -23,7 +23,8 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 - AINew/Simulation/RouteA.lean — vanilla attention compiler and one-step counter-machine correspondence.
 - AINew/Simulation/Interface.lean — route-independent SimRel/Simulates contract and unbounded run equivalence.
 - AINew/Simulation/RouteAInvariant.lean — Route-A prompt invariant, complete simulation contract, run_eq and run_dom theorems.
-- AINew/Tests/ — compile-time Lean examples and Route-A/decoder regression checks.
+- AINew/Simulation/RouteB.lean and RouteBInvariant.lean — two delta-rule heads, their memory invariant and complete simulation contract.
+- AINew/Tests/ — compile-time Lean examples and Route-A/Route-B/decoder regression checks.
 - docs/PAPER_ANALYSIS.md — source-derived requirements and limitations.
 - docs/ARCHITECTURE.md — module boundaries and invariants.
 - docs/ROADMAP.md — sequential delivery gates and acceptance criteria.
@@ -43,11 +44,11 @@ After installing elan with the pinned Lean toolchain, build locally with:
     lake exe cache get
     lake build
 
-The repository also contains scripts/verify.sh, which runs the same build check and records the active Lean/Lake versions. Invoke it with sh scripts/verify.sh.
+The repository contains `scripts/audit_lean.py` for static proof-source hygiene and import-closure checks. Run it with `python3 scripts/audit_lean.py`. The `scripts/verify.sh` entry point runs that audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then executes `lake build`. Invoke it with `sh scripts/verify.sh`.
 
 ## Verification status
 
-The initial source and project structure have been committed. A successful Lean build has not yet been recorded in this environment because Lean/Lake are not installed here. Do not treat source creation or static inspection as a passing proof/build. See docs/VERIFICATION_STATUS.md.
+The source tree and static audit tooling are committed. The current execution host has no Lean/Lake installation and cannot resolve github.com from its shell, so a clean build has not been run. Static inspection is not a passing proof/build. See docs/VERIFICATION_STATUS.md for the P0 environment probe and exact status.
 
 ## Source
 
