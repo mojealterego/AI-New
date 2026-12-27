@@ -218,5 +218,43 @@ class CounterMachineSemanticOracleTests(unittest.TestCase):
                     oracle.initial_configuration(machine, counter, value)
 
 
+    def test_halted_runs_remain_stable_when_fuel_increases(self) -> None:
+        for value in range(13):
+            programs = (
+                (oracle.run_identity, 4 * value + 2, value),
+                (oracle.run_double, 5 * value + 2, 2 * value),
+            )
+            for runner, exact_fuel, expected_output in programs:
+                with self.subTest(value=value, runner=runner.__name__):
+                    exact = runner(value, fuel=exact_fuel)
+                    self.assertEqual(exact.status, oracle.RunStatus.HALTED)
+                    self.assertEqual(exact.configuration.output, expected_output)
+                    for extra_fuel in (1, 2, 9):
+                        extended = runner(value, fuel=exact_fuel + extra_fuel)
+                        self.assertEqual(extended.status, oracle.RunStatus.HALTED)
+                        self.assertEqual(extended.configuration, exact.configuration)
+                        self.assertEqual(extended.transitions, exact.transitions)
+                    short = runner(value, fuel=exact_fuel - 1)
+                    self.assertEqual(short.status, oracle.RunStatus.FUEL_EXHAUSTED)
+                    self.assertEqual(short.transitions, exact_fuel - 1)
+
+        for left in range(9):
+            for right in range(9):
+                exact_fuel = 4 * left + 4 * right + 3
+                exact = oracle.run_addition(left, right, fuel=exact_fuel)
+                self.assertEqual(exact.status, oracle.RunStatus.HALTED)
+                self.assertEqual(exact.configuration.output, left + right)
+                for extra_fuel in (1, 2, 9):
+                    extended = oracle.run_addition(
+                        left, right, fuel=exact_fuel + extra_fuel
+                    )
+                    self.assertEqual(extended.status, oracle.RunStatus.HALTED)
+                    self.assertEqual(extended.configuration, exact.configuration)
+                    self.assertEqual(extended.transitions, exact.transitions)
+                short = oracle.run_addition(left, right, fuel=exact_fuel - 1)
+                self.assertEqual(short.status, oracle.RunStatus.FUEL_EXHAUSTED)
+                self.assertEqual(short.transitions, exact_fuel - 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
