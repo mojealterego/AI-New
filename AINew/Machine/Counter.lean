@@ -193,4 +193,26 @@ theorem runFuel_halted_mono [DecidableEq Counter]
             simpa [runFuel, hStep] using h
           simpa [runFuel, hStep] using ih next final hRun
 
+
+/-- Any larger fuel budget preserves the same final configuration after halt. -/
+theorem runFuel_halted_mono_add [DecidableEq Counter]
+    (machine : CounterMachine Counter Label) :
+    ∀ fuel extra configuration final,
+      runFuel machine fuel configuration = .halted final →
+      runFuel machine (fuel + extra) configuration = .halted final := by
+  intro fuel extra
+  induction extra with
+  | zero =>
+      intro configuration final h
+      simpa using h
+  | succ extra ih =>
+      intro configuration final h
+      have hExtended :
+          runFuel machine (fuel + extra) configuration = .halted final :=
+        ih configuration final h
+      have hNext :
+          runFuel machine ((fuel + extra) + 1) configuration = .halted final :=
+        runFuel_halted_mono machine (fuel + extra) configuration final hExtended
+      simpa [Nat.add_succ] using hNext
+
 end AINew.Machine.Counter
