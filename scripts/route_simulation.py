@@ -20,6 +20,11 @@ Token: TypeAlias = tuple
 Configuration: TypeAlias = tuple[int, tuple[int, ...], int]
 
 
+def _is_natural(value: object) -> bool:
+    """Reject booleans as indices/counts even though bool subclasses int."""
+    return type(value) is int and value >= 0
+
+
 @dataclass(frozen=True, slots=True)
 class Machine:
     """Finite counter machine used by the independent executable oracle."""
@@ -28,35 +33,59 @@ class Machine:
     instructions: tuple[Instruction, ...]
 
     def __post_init__(self) -> None:
-        if not self.instructions:
-            raise ValueError("a machine must contain at least one label")
-        if not 0 <= self.start < len(self.instructions):
+        if not isinstance(self.instructions, tuple) or not self.instructions:
+            raise ValueError("instructions must be a non-empty tuple")
+        if not _is_natural(self.start) or self.start >= len(self.instructions):
             raise ValueError("machine start label is outside its instruction table")
-        counter_count = max(
-            (instruction[1] for instruction in self.instructions
-             if instruction[0] in {"inc", "test"}),
-            default=-1,
-        ) + 1
+
+        # Validate tuple shape before reading positional fields. This prevents
+        # malformed encodings such as ("inc",) from leaking IndexError.
+        counter_references: list[int] = []
         label_count = len(self.instructions)
         for instruction in self.instructions:
-            kind = instruction[0] if instruction else None
+            if not isinstance(instruction, tuple) or not instruction:
+                raise ValueError(f"invalid instruction encoding: {instruction!r}")
+            kind = instruction[0]
             if kind == "inc" and len(instruction) == 3:
                 _, counter, target = instruction
-                if not 0 <= counter < counter_count or not 0 <= target < label_count:
+                if not _is_natural(counter) or not _is_natural(target):
                     raise ValueError(f"invalid increment instruction: {instruction}")
+                counter_references.append(counter)
+                if target >= label_count:
+                    raise ValueError(f"invalid increment destination: {instruction}")
             elif kind == "test" and len(instruction) == 4:
                 _, counter, zero, positive = instruction
-                if not 0 <= counter < counter_count:
-                    raise ValueError(f"invalid test counter: {instruction}")
-                if not 0 <= zero < label_count or not 0 <= positive < label_count:
+                if not all(_is_natural(value) for value in (counter, zero, positive)):
+                    raise ValueError(f"invalid test instruction: {instruction}")
+                counter_references.append(counter)
+                if zero >= label_count or positive >= label_count:
                     raise ValueError(f"invalid test destination: {instruction}")
             elif kind == "emit" and len(instruction) == 2:
-                if not 0 <= instruction[1] < label_count:
+                target = instruction[1]
+                if not _is_natural(target) or target >= label_count:
                     raise ValueError(f"invalid emit destination: {instruction}")
             elif kind == "halt" and len(instruction) == 1:
                 continue
             else:
                 raise ValueError(f"invalid instruction encoding: {instruction}")
+
+        # Counter IDs are zero-based; holes are allowed and create unused slots.
+        counter_count = max(counter_references, default=-1) + 1
+        if any(counter >= counter_count for counter in counter_references):
+            raise ValueError("counter reference is outside the inferred counter store")
+
+
+def validate_configuration(machine: Machine, config: Configuration) -> None:
+    """Validate a machine configuration before indexing or arithmetic."""
+    if not isinstance(config, tuple) or len(config) != 3:
+        raise ValueError("configuration must be a (label, counters, output) tuple")
+    label, counters, output = config
+    if not _is_natural(label) or label >= len(machine.instructions):
+        raise ValueError("configuration label is outside the machine")
+    if not isinstance(counters, tuple) or any(not _is_natural(value) for value in counters):
+        raise ValueError("counter store must be a tuple of non-negative integers")
+    if not _is_natural(output):
+        raise ValueError("output count must be a non-negative integer")
 
 
 def instruction_space(counter_count: int, label_count: int) -> list[Instruction]:
@@ -118,6 +147,7 @@ def positive_branch_token(machine: Machine, label: int) -> Token | None:
 
 
 def next_token(machine: Machine, config: Configuration) -> Token | None:
+    validate_configuration(machine, config)
     label, counters, _output = config
     instruction = machine.instructions[label]
     if instruction[0] == "inc" or instruction[0] == "emit":
@@ -131,13 +161,19 @@ def next_token(machine: Machine, config: Configuration) -> Token | None:
 
 
 def apply_operation(operation: Operation, counters: tuple[int, ...]) -> tuple[int, ...]:
+    if not isinstance(operation, tuple) or not operation:
+        raise ValueError(f"invalid operation encoding: {operation!r}")
+    if not isinstance(counters, tuple) or any(not _is_natural(value) for value in counters):
+        raise ValueError("counter store must be a tuple of non-negative integers")
     kind = operation[0]
-    if kind == "noop" or kind == "emit":
+    if kind in {"noop", "emit"}:
+        if len(operation) != 1:
+            raise ValueError(f"invalid operation encoding: {operation}")
         return counters
     if kind not in {"inc", "dec"} or len(operation) != 2:
         raise ValueError(f"unknown operation encoding: {operation}")
     counter = operation[1]
-    if not 0 <= counter < len(counters):
+    if not _is_natural(counter) or counter >= len(counters):
         raise ValueError(f"operation references an unknown counter: {operation}")
     updated = list(counters)
     if kind == "inc":
@@ -151,16 +187,17 @@ def apply_operation(operation: Operation, counters: tuple[int, ...]) -> tuple[in
 
 def apply_token(machine: Machine, input_counter: int,
                 config: Configuration, token: Token) -> Configuration:
+    validate_configuration(machine, config)
     _label, counters, output = config
-    if not 0 <= input_counter < len(counters):
+    if not _is_natural(input_counter) or input_counter >= len(counters):
         raise ValueError("input counter is outside the counter store")
     if token == ("bos",):
         destination, operation = machine.start, ("noop",)
     elif token == ("input",):
         destination, operation = machine.start, ("inc", input_counter)
-    elif len(token) == 3 and token[0] == "step":
+    elif isinstance(token, tuple) and len(token) == 3 and token[0] == "step":
         _, destination, operation = token
-        if not 0 <= destination < len(machine.instructions):
+        if not _is_natural(destination) or destination >= len(machine.instructions):
             raise ValueError(f"token destination is outside the machine: {token}")
     else:
         raise ValueError(f"unknown token encoding: {token}")
