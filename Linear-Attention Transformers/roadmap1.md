@@ -1039,7 +1039,7 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Dodano `AINew/Machine/CounterComposition.lean`.
 - `CompositionLabel` tworzy osobne warianty `first`, `second` i `transfer returnLabel`; liczniki obu fragmentów są łączone przez `Sum`.
 - `composeMachine` mapuje instrukcje obu maszyn do rozłącznych przestrzeni i zastępuje halt pierwszego fragmentu pętlą transferu `firstResult → secondInput`.
-- Udowodniono lokalne kontrakty kroku dla przypadku zero, przypadku dodatniego i instrukcji transferu; dodano lematy zachowania rejestrów obu przestrzeni.
+- Udowodniono lokalne kontrakty zachowania kroku dla zwykłych instrukcji obu fragmentów (`step_first_fragment`, `step_second_fragment`), trzech faz handoff (`step_first_halt_zero`, `step_first_halt_positive`, `step_transfer`) oraz lematy zachowania obu przestrzeni rejestrów.
 - `AINew/Tests/CounterComposition.lean` włączono do domyślnego targetu.
 
 ### Symulacje
