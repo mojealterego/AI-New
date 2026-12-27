@@ -60,6 +60,7 @@ class LeanAuditTests(unittest.TestCase):
     def test_forbidden_proof_shortcuts_are_rejected(self) -> None:
         forbidden_sources = (
             ("theorem bad : True := by\n  sorry\n", "sorry tactic/token"),
+            ("theorem bad : True := by\n  exact sorryAx True\n", "direct sorryAx reference"),
             ("theorem bad : True := by\n  admit\n", "admit tactic/token"),
             ("axiom bad : True\n", "axiom declaration"),
             ("unsafe def bad : Nat := 0\n", "unsafe declaration"),
