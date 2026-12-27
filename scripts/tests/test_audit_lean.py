@@ -249,7 +249,7 @@ class LeanAuditTests(unittest.TestCase):
         source = 'def message := s!"outer {s!"inner {sorry}"} then {("sorry")}"\n'
         masked, errors = audit_lean.mask_non_code(source)
         self.assertEqual(errors, [])
-        self.assertEqual(len(__import__("re").findall(r"\bsorry\b", masked)), 1)
+        self.assertEqual(len(re.findall(r"\bsorry\b", masked)), 1)
 
     def test_escaped_interpolation_brace_is_literal_text(self) -> None:
         source = 'def message := s!"literal \\{ sorry }"\n'
