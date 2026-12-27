@@ -140,10 +140,10 @@ Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik
 
 ### Tooling added
 
-- Added `scripts/audit_lean.py`: parses `lakefile.toml` with Python `tomllib`, enforces the exact Lean 4.33.0 toolchain, Mathlib upstream URL and revision, the `AINew` default target and `lean_lib`, then checks import resolution/reachability and forbidden proof shortcuts including direct `sorryAx` references. It strips nested Lean comments and strings before scanning.
-- Added `scripts/tests/test_audit_lean.py`: fifteen unit tests cover nested comments/strings, a clean fixture, forbidden proof shortcuts, unresolved imports, unreachable modules, malformed TOML, wrong toolchain/Mathlib pins and false-positive dependency/default-target comments, including an unapproved Mathlib upstream URL.
-- Updated `scripts/verify.sh`: requires Python 3.11+ for standard-library TOML parsing, runs all fifteen unit tests and the source audit, then enforces Lean 4.33.0, retrieves the pinned Mathlib cache and runs `lake build`.
-- The updated fifteen-test suite was executed in an isolated temporary project fixture with Python 3.13: 15/15 test methods passed. This validates the Python audit and regression fixtures; it is not a full checkout audit, Lean build or kernel check.
+- Added `scripts/audit_lean.py`: parses `lakefile.toml` with Python `tomllib`, enforces the exact Lean 4.33.0 toolchain, Mathlib upstream URL and revision, the `AINew` default target and `lean_lib`, then checks import resolution/reachability and forbidden proof shortcuts including direct `sorryAx` and `unsafe axiom` declarations. It masks nested Lean comments and literal string text, preserves executable expressions in interpolated strings, and masks raw-string contents.
+- Added `scripts/tests/test_audit_lean.py`: twenty unit tests cover nested comments/strings, a clean fixture, forbidden proof shortcuts, unresolved imports, unreachable modules, malformed TOML, wrong toolchain/Mathlib pins and false-positive dependency/default-target comments, including an unapproved Mathlib upstream URL.
+- Updated `scripts/verify.sh`: requires Python 3.11+ for standard-library TOML parsing, runs all twenty unit tests and the source audit, then enforces Lean 4.33.0, retrieves the pinned Mathlib cache and runs `lake build`.
+- The earlier fifteen-test suite passed on isolated fixtures before the lexical scanner extension. The current suite contains twenty methods. Nine focused probes for interpolation, raw strings, malformed literals and axiom modifiers passed on Python 3.13; the full unittest suite has NOT been rerun after the latest changes. This is not a Lean build or kernel check.
 
 ### Execution boundary
 
