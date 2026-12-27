@@ -84,16 +84,12 @@ not yet been executed as a full checkout, so no PASS result is claimed.
   beginning in FIRST is now provided by `SequentialLinkedPrefix.sound` and
   `steps_compose_prefix_decompose`. The endpoint may remain in FIRST, stop
   midway through TRANSFER, or be in SECOND (active or halted).
-- Reverse transfer characterization when the second machine's start
-  instruction is nonterminal. In that case the linked run may continue after
-  entry into the second component, so terminal-state uniqueness alone is
-  insufficient.
 - A full two-way equivalence of unbounded partial results, including
   divergence preservation and reflection.
 - Compilation of every `StructuredProgram` constructor into the linked
   counter-machine representation.
 
-The phase-complete prefix theorem now also classifies prefixes that stop in FIRST or TRANSFER. Two-way equivalence of unbounded partial results and divergence preservation/reflection remain open.
+The phase-complete prefix theorem classifies every finite linked prefix that starts in FIRST, including stop points in FIRST, TRANSFER and SECOND. Two-way equivalence of unbounded partial results and divergence preservation/reflection remain open.
 
 ## Verification boundary
 
