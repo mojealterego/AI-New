@@ -146,6 +146,8 @@ class LeanAuditTests(unittest.TestCase):
     def test_unterminated_string_is_reported(self) -> None:
         _, errors = audit_lean.mask_non_code('def message : String := "never closed')
         self.assertEqual(errors, ["unterminated string literal"])
+        _, raw_errors = audit_lean.mask_non_code('def message : String := r#"never closed')
+        self.assertEqual(raw_errors, ["unterminated raw string literal"])
 
     def test_unterminated_comment_is_reported(self) -> None:
         _, errors = audit_lean.mask_non_code("def value := 1\n/- never closed")
