@@ -746,6 +746,17 @@ theorem runFuel_compose_exhausted
     n firstFuel secondFuel firstInitial firstFinal hFirst hFirstHalt
     hFirstResult secondInitialCounters secondInitial secondFinal hSecondStart
     hSecondCounters hSecondOutput hSecond]
-  simp [runFuel, composeMachine, hSecondNotHalt]
+  cases hInstruction : second.instruction secondFinal.label with
+  | halt =>
+      exact False.elim (hSecondNotHalt hInstruction)
+  | increment counter next =>
+      simp [runFuel, composeMachine, embedSecondConfiguration,
+        linkedConfiguration, hInstruction]
+  | zeroOrDecrement counter zeroBranch positiveBranch =>
+      simp [runFuel, composeMachine, embedSecondConfiguration,
+        linkedConfiguration, hInstruction]
+  | emit next =>
+      simp [runFuel, composeMachine, embedSecondConfiguration,
+        linkedConfiguration, hInstruction]
 
 end AINew.Machine.CounterCompositionLoop
