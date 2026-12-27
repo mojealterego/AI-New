@@ -67,6 +67,19 @@ class CounterMachineSemanticOracleTests(unittest.TestCase):
                 ("step", 1, ("decrement", 0)),
             )
         )
+        for malformed_operation in (
+            ("decrement",),
+            ("increment", True),
+            ("unknown",),
+            ("noop", 0),
+            ("emit", 0),
+        ):
+            self.assertFalse(
+                oracle.token_operation_is_legal(
+                    oracle.Configuration(0, (1, 0), 0),
+                    ("step", 1, malformed_operation),
+                )
+            )
         self.assertTrue(oracle.token_is_stop(machine, ("step", 5, ("noop",))))
 
     def test_invalid_tokens_are_rejected_before_state_mutation(self) -> None:
