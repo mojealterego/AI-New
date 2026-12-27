@@ -36,7 +36,7 @@ The default configuration exhausts:
 - exact counter-machine transition versus the generated token followed by token application;
 - the one-hot `alpha = 1`, `beta = 1/2` delta-memory recurrence for both heads, preserving `increments = counter + decrements`, the Route-B decision bound and its sign for zero/positive counters over **129 checkpoints**.
 
-The test module adds dedicated cases for BOS/input prompt behavior, emit output counting, illegal decrements and invalid machine parameters. The Route-B decision test also checks all 16,641 pairs `(counter, decrements)` with both values from 0 through 128.
+The test module adds dedicated cases for BOS/input prompt behavior, emit output counting, illegal decrements and invalid machine parameters. Two further regression tests cover truncated/invalid instruction tuples, invalid machine configurations, malformed operations, undersized counter stores, boolean indices and invalid simulator dimensions. These invalid inputs must fail through explicit `ValueError` validation rather than leaking `IndexError`, `TypeError` or `NameError`. The Route-B decision test also checks all 16,641 pairs `(counter, decrements)` with both values from 0 through 128.
 
 ## Interpretation
 
