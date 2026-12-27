@@ -173,9 +173,10 @@ theorem runFuel_halted_final_is_halt [DecidableEq Counter]
       intro configuration final h
       cases hInstruction : machine.instruction configuration.label with
       | halt =>
-          have hFinal : final = configuration := by
+          have hEqual : configuration = final := by
             simpa [runFuel, hInstruction] using h
-          simpa [hFinal] using hInstruction
+          rw [← hEqual]
+          exact hInstruction
       | increment counter next =>
           simp [runFuel, hInstruction] at h
       | zeroOrDecrement counter zeroBranch positiveBranch =>
@@ -186,11 +187,12 @@ theorem runFuel_halted_final_is_halt [DecidableEq Counter]
       intro configuration final h
       cases hStep : step machine configuration with
       | none =>
-          have hFinal : final = configuration := by
+          have hEqual : configuration = final := by
             simpa [runFuel, hStep] using h
           have hHalt : machine.instruction configuration.label = .halt :=
             (step_eq_none_iff_halt machine configuration).mp hStep
-          simpa [hFinal] using hHalt
+          rw [← hEqual]
+          exact hHalt
       | some next =>
           have hRun : runFuel machine fuel next = .halted final := by
             simpa [runFuel, hStep] using h
@@ -210,17 +212,20 @@ theorem runFuel_exhausted_current_is_nonhalt [DecidableEq Counter]
       | halt =>
           simp [runFuel, hInstruction] at h
       | increment counter next =>
-          have hCurrent : current = configuration := by
+          have hEqual : configuration = current := by
             simpa [runFuel, hInstruction] using h
-          simpa [hCurrent] using hInstruction
+          rw [← hEqual]
+          exact hInstruction
       | zeroOrDecrement counter zeroBranch positiveBranch =>
-          have hCurrent : current = configuration := by
+          have hEqual : configuration = current := by
             simpa [runFuel, hInstruction] using h
-          simpa [hCurrent] using hInstruction
+          rw [← hEqual]
+          exact hInstruction
       | emit next =>
-          have hCurrent : current = configuration := by
+          have hEqual : configuration = current := by
             simpa [runFuel, hInstruction] using h
-          simpa [hCurrent] using hInstruction
+          rw [← hEqual]
+          exact hInstruction
   | succ fuel ih =>
       intro configuration current h
       cases hStep : step machine configuration with
