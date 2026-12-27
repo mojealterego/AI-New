@@ -1165,6 +1165,93 @@ are kept separate from complete decrement/increment transfer rounds. The
 zero branch enters the second component and carries its remaining finite
 trace, including the case where the second component is still active.
 -/
+/-- Count the complete two-transition transfer rounds in a decomposition certificate. -/
+def SequentialLinkedRun.transferRoundCount
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    {first : CounterMachine FirstCounter FirstLabel}
+    {second : CounterMachine SecondCounter SecondLabel}
+    {firstResult : FirstCounter}
+    {secondInput : SecondCounter}
+    {fuel : Nat}
+    {initial : Configuration FirstCounter FirstLabel}
+    {secondCounters : SecondCounter → Nat}
+    {secondFinal : Configuration SecondCounter SecondLabel}
+    {finalFirstCounters : FirstCounter → Nat}
+    (trace : SequentialLinkedRun first second firstResult secondInput
+      fuel initial secondCounters secondFinal finalFirstCounters) : Nat :=
+  match trace with
+  | .firstStep _ _ rest => rest.transferRoundCount
+  | .transferRound _ _ rest => rest.transferRoundCount + 1
+  | .enterSecond _ _ _ => 0
+
+/-- Every complete sequential decomposition ends with the first result register exhausted. -/
+theorem SequentialLinkedRun.final_result_zero
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    {first : CounterMachine FirstCounter FirstLabel}
+    {second : CounterMachine SecondCounter SecondLabel}
+    {firstResult : FirstCounter}
+    {secondInput : SecondCounter}
+    {fuel : Nat}
+    {initial : Configuration FirstCounter FirstLabel}
+    {secondCounters : SecondCounter → Nat}
+    {secondFinal : Configuration SecondCounter SecondLabel}
+    {finalFirstCounters : FirstCounter → Nat}
+    (trace : SequentialLinkedRun first second firstResult secondInput
+      fuel initial secondCounters secondFinal finalFirstCounters) :
+    finalFirstCounters firstResult = 0 := by
+  induction trace with
+  | firstStep hNotHalt hStep hRest ih =>
+      exact ih
+  | transferRound hHalt hPositive hRest ih =>
+      exact ih
+  | enterSecond hHalt hZero hSecond =>
+      exact hZero
+
+/--
+The number of completed transfer rounds is exactly the source-register value
+at the first halt boundary. Ordinary first-fragment steps may change that
+register; once the halt boundary is reached, each round consumes exactly one.
+-/
+theorem SequentialLinkedRun.transferRoundCount_eq_halt_value
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    {first : CounterMachine FirstCounter FirstLabel}
+    {second : CounterMachine SecondCounter SecondLabel}
+    {firstResult : FirstCounter}
+    {secondInput : SecondCounter}
+    {fuel : Nat}
+    {initial : Configuration FirstCounter FirstLabel}
+    {secondCounters : SecondCounter → Nat}
+    {secondFinal : Configuration SecondCounter SecondLabel}
+    {finalFirstCounters : FirstCounter → Nat}
+    (trace : SequentialLinkedRun first second firstResult secondInput
+      fuel initial secondCounters secondFinal finalFirstCounters) :
+    trace.transferRoundCount =
+      match trace with
+      | .firstStep _ _ rest => rest.transferRoundCount_eq_halt_value
+      | .transferRound _ _ rest =>
+          initial.counters firstResult
+      | .enterSecond _ hZero _ => 0 := by
+  induction trace with
+  | firstStep hNotHalt hStep hRest ih =>
+      simpa [SequentialLinkedRun.transferRoundCount] using ih
+  | transferRound hHalt hPositive hRest ih =>
+      have hSourcePositive :
+          (decrementStore initial.counters firstResult) firstResult =
+            initial.counters firstResult - 1 := by
+        simp [decrementStore]
+      simp only [SequentialLinkedRun.transferRoundCount]
+      rw [ih]
+      simp [decrementStore]
+      omega
+  | enterSecond hHalt hZero hSecond =>
+      simp [SequentialLinkedRun.transferRoundCount, hZero]
+
 /-- A zero-length exact trace has identical endpoints. -/
 theorem Steps.zero_endpoints_eq
     {Counter : Type w} {Label : Type x}
