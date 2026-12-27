@@ -140,10 +140,10 @@ Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik
 
 ### Tooling added
 
-- Added `scripts/audit_lean.py`: checks pinned toolchain syntax, an exact Git dependency revision, default target, import resolution, import reachability and forbidden proof shortcuts including direct `sorryAx` references. It strips nested Lean comments and strings before scanning.
-- Added `scripts/tests/test_audit_lean.py`: nine unit tests cover nested comments/strings, a clean fixture, forbidden proof shortcuts, unresolved imports, unreachable modules, missing dependency pins and malformed comments.
-- Updated `scripts/verify.sh`: runs the nine unit tests, the source audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then runs `lake build`.
-- Previously executed fixture result: 7/7 unit tests passed before the latest three cases were added. Three additional test cases now cover false-positive avoidance for comment/string contents, unterminated strings and direct `sorryAx` references; they have NOT yet been executed in this session. The preflight audit previously passed, then the verification script exited with the expected code 127 because Lake was absent. This is not a Lean build or kernel check.
+- Added `scripts/audit_lean.py`: parses `lakefile.toml` with Python `tomllib`, enforces the exact Lean 4.33.0 toolchain, Mathlib upstream URL and revision, the `AINew` default target and `lean_lib`, then checks import resolution/reachability and forbidden proof shortcuts including direct `sorryAx` references. It strips nested Lean comments and strings before scanning.
+- Added `scripts/tests/test_audit_lean.py`: fourteen unit tests cover nested comments/strings, a clean fixture, forbidden proof shortcuts, unresolved imports, unreachable modules, malformed TOML, wrong toolchain/Mathlib pins and false-positive dependency/default-target comments.
+- Updated `scripts/verify.sh`: requires Python 3.11+ for standard-library TOML parsing, runs all fourteen unit tests and the source audit, then enforces Lean 4.33.0, retrieves the pinned Mathlib cache and runs `lake build`.
+- The updated fourteen-test suite was executed in an isolated temporary project fixture with Python 3.13: 14/14 test methods passed. This validates the Python audit and regression fixtures; it is not a full checkout audit, Lean build or kernel check.
 
 ### Execution boundary
 
@@ -160,3 +160,10 @@ No paid cloud sandbox or paid compute job was started. The active host has no Le
 ### Additional Route-B decision coverage
 
 Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `increment` and `emit` instructions, exercising the corresponding cases of `scoreB_strictWinner`. These examples are source additions only; no Lean compilation result is claimed while the pinned toolchain is unavailable.
+
+### Additional P0 configuration-audit hardening — 27 December 2026
+
+- Replaced regular-expression extraction of dependency pins with parsing through Python's standard-library `tomllib`. A fake `rev` or `defaultTargets` line inside a TOML comment can no longer satisfy the audit.
+- The audit now requires exactly one `mathlib` dependency, the approved upstream Git URL, the exact revision `db584cd6d46c92f209a44c0f1c829460d327499d`, Lean `leanprover/lean4:v4.33.0`, and the parsed `AINew` default/library targets.
+- Added five mutation tests for comment-only revision pins, wrong Mathlib revision, wrong Lean release, malformed TOML and a commented-out default target.
+- The isolated Python test execution returned 14/14 PASS. The repository-wide audit and Lean/Lake build remain NOT RUN in this environment.
