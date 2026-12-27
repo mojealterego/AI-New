@@ -140,14 +140,14 @@ Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik
 
 ### Tooling added
 
-- Added `scripts/audit_lean.py`: parses `lakefile.toml` with Python `tomllib`, enforces the exact Lean 4.33.0 toolchain, Mathlib upstream URL and revision, the `AINew` default target and `lean_lib`, then checks import resolution/reachability and forbidden proof shortcuts including direct `sorryAx` and `unsafe axiom` declarations. It masks nested Lean comments and literal string text, preserves executable expressions in interpolated strings, and masks raw-string contents.
+- Added `scripts/audit_lean.py`: parses `lakefile.toml` with Python `tomllib`, enforces the exact Lean 4.33.0 toolchain, Mathlib upstream URL and revision, the `AINew` default target and `lean_lib`, then checks import resolution/reachability and forbidden proof shortcuts including direct `sorryAx` and `axiom` declarations with `unsafe`, `partial`, `nonrec` modifiers or preceding attributes. It masks nested Lean comments and literal string text, preserves executable expressions in interpolated strings, and masks raw-string contents.
 - Added `scripts/tests/test_audit_lean.py`: twenty unit tests cover nested comments/strings, a clean fixture, forbidden proof shortcuts, unresolved imports, unreachable modules, malformed TOML, wrong toolchain/Mathlib pins and false-positive dependency/default-target comments, including an unapproved Mathlib upstream URL.
 - Updated `scripts/verify.sh`: requires Python 3.11+ for standard-library TOML parsing, runs all twenty unit tests and the source audit, then enforces Lean 4.33.0, retrieves the pinned Mathlib cache and runs `lake build`.
-- The earlier fifteen-test suite passed on isolated fixtures before the lexical scanner extension. The current suite contains twenty methods. Nine focused probes for interpolation, raw strings, malformed literals and axiom modifiers passed on Python 3.13; the full unittest suite has NOT been rerun after the latest changes. This is not a Lean build or kernel check.
+- The earlier fifteen-test suite passed on isolated fixtures before the lexical scanner extension. The current suite contains twenty methods. Nine focused lexical probes and seven axiom-modifier mutations passed on Python 3.13. A fresh remote-tree scan using the updated lexical rules covered all 16 Lean files, all 16 modules were reachable and no forbidden constructs or unresolved imports were found. The full unittest suite has NOT been rerun after the latest changes. This is not a Lean build or kernel check.
 
 ### Execution boundary
 
-No paid cloud sandbox or paid compute job was started. The active host has no Lean/Lake installation and cannot resolve github.com from its shell. Consequently, Mathlib resolution, Lean elaboration, `lake build` and kernel replay remain NOT RUN. The next valid action is to execute `sh scripts/verify.sh` in an environment that already has network access and can install/use the pinned Lean toolchain; no source-level check is a substitute.
+No paid cloud sandbox or paid compute job was started. Fresh environment probe: Debian 13, Python 3.13.5, no `lean`, `lake`, `elan`, Docker, Podman or Nix. DNS lookup for `github.com` failed; HTTPS also failed when attempted against a fixed GitHub IP. The active host therefore cannot fetch the pinned toolchain or Mathlib. Consequently, Mathlib resolution, Lean elaboration, `lake build` and kernel replay remain NOT RUN. The next valid action is to execute `sh scripts/verify.sh` in an environment that already has network access and can install/use the pinned Lean toolchain; no source-level check is a substitute.
 
 ### Current source status
 
@@ -166,4 +166,4 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Replaced regular-expression extraction of dependency pins with parsing through Python's standard-library `tomllib`. A fake `rev` or `defaultTargets` line inside a TOML comment can no longer satisfy the audit.
 - The audit now requires exactly one `mathlib` dependency, the approved upstream Git URL, the exact revision `db584cd6d46c92f209a44c0f1c829460d327499d`, Lean `leanprover/lean4:v4.33.0`, and the parsed `AINew` default/library targets.
 - Added six mutation tests for comment-only revision pins, wrong Mathlib revision, wrong Lean release, malformed TOML, a commented-out default target and an unapproved Mathlib upstream URL.
-- The isolated Python test execution returned 15/15 PASS. The repository-wide audit and Lean/Lake build remain NOT RUN in this environment.
+- At this earlier checkpoint, the fifteen-test suite returned 15/15 PASS. Later scanner changes added five test methods; see the current tooling status above. The full twenty-method suite has not yet been rerun.
