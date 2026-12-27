@@ -316,3 +316,17 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Dodano `docs/COUNTER_REVERSE_SIMULATION.md`. Zaktualizowano README i Gate 8.
 - **Granica matematyczna:** reverse jest udowodnione źródłowo dla segmentów, które pozostają w jednym namespace, oraz dla terminalnego przypadku transferu. Nie ma jeszcze odwrotnej dekompozycji dowolnego śladu od pierwszego startu do aktywnego drugiego komponentu, ani pełnej równoważności partiality/divergence.
 - Lean 4.33.0/Lake nie są dostępne: elaboracja, `lake build` i kernel-check pozostają NOT RUN. Nowe twierdzenia są SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — pełna dekompozycja skończonych śladów FIRST → SECOND (27 grudnia 2026)
+
+- Dodano gramatykę `SequentialLinkedRun` w `AINew/Machine/CounterCompositionLoop.lean`. Konstruktor `firstStep` zapisuje zwykły krok niehaltingowy pierwszego programu; `transferRound` zapisuje dokładnie dwa przejścia (dekrementacja rejestru wyniku i inkrementacja wejścia drugiego programu); `enterSecond` zapisuje zero-exit i dowolny skończony ślad drugiego programu.
+- `SequentialLinkedRun.sound` dowodzi, że każdy certyfikat tej gramatyki daje ślad `Steps` linkera o dokładnie zadanej liczbie przejść.
+- `steps_compose_decompose` dowodzi odwrotności dla każdego skończonego śladu, którego początek jest osadzony w przestrzeni `.first`, a koniec w przestrzeni `.second`. Dowód odzyskuje każdy zwykły krok, każdą kompletną parę transferu i przejście zero do drugiego namespace. Nie wymaga terminalności drugiego punktu końcowego.
+- `steps_second_preserves_first` dowodzi, że dowolny skończony suffix wykonywany w `.second` zachowuje wszystkie liczniki przestrzeni `.inl`; dzięki temu dekompozycja odzyskuje dokładny store pierwszego programu na końcu.
+- Dodano przykład Lean z pierwszym komponentem wykonującym `Emit`, dwiema rundami transferu i drugim komponentem kończącym się na aktywnej instrukcji. Prefix ma sześć przejść i kończy się `FUEL_EXHAUSTED`; zastosowano również `steps_compose_decompose` do odzyskania certyfikatu.
+- Oracle `scripts/counter_composition_oracle.py` rozszerzono o `TransferCycle`, `LinkedTraceDecomposition` i `decompose_linked_execution`. Raport zachowuje trace pierwszego i drugiego komponentu, pełne cykle transferu, niedokończony transfer oraz jawne rozliczenie wszystkich przejść.
+- Dodano dwie metody regresyjne: kompletne identity→double z aktywnym wejściem drugiego programu i pełnym suffixem (wejścia 0–16); częściowe ślady kończące się przed halt pierwszego komponentu lub w fazie TRANSFER (wejścia 1–16). Testy kontrolują również kolejność źródłowych wartości transferu i naprzemienność faz.
+- Liczba metod testowych wzrosła z 74 do **76**, w tym 10 w oracle kompozycji. Nowe testy zostały zapisane w repozytorium, ale nie zostały uruchomione. Pełny zestaw 76 metod pozostaje NOT RUN.
+- Dodano `docs/COUNTER_FULL_DECOMPOSITION.md`; zaktualizowano Gate 8, README i indeks projektów.
+- **Zakres twierdzenia:** pełna dekompozycja obejmuje ślady FIRST-start → SECOND-endpoint, również gdy drugi endpoint jest aktywny. Nie obejmuje jeszcze dowolnych częściowych śladów kończących się w FIRST lub w środku TRANSFER; Pythonowy oracle rejestruje takie częściowe przebiegi, ale nie zastępuje formalnego twierdzenia Lean.
+- Lean 4.33.0/Lake nie są dostępne: elaboracja, `lake build` i kernel-check pozostają NOT RUN. Twierdzenia są SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
