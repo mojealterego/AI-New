@@ -1129,3 +1129,13 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Lean 4.33.0 elaboration, build, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS.
 - Twierdzenie obejmuje kompletny crossing FIRST→SECOND, także aktywny endpoint. Formalne świadectwa dla śladów kończących się przed SECOND (FIRST/TRANSFER), równoważność partiality oraz divergence preservation/reflection pozostają otwarte.
 - Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: exact decomposition fuel algebra (27 grudnia 2026)
+
+- `SequentialLinkedRun` jest certyfikatem danych w `Type`, aby obliczalnie wydobywać statystyki konstruktorów; wcześniejsze umieszczenie go w `Prop` uniemożliwiałoby eliminację do `Nat`.
+- Dodano projekcje `firstStepCount`, `transferRoundCount`, `secondStepCount` i `firstHaltValue`.
+- `final_result_zero`: wskazany rejestr wyniku FIRST po transferze ma zero.
+- `transferRoundCount_eq_firstHaltValue`: liczba zakończonych rund jest dokładnie oryginalną wartością wyniku na pierwszej granicy halt.
+- `fuel_decomposition` i `fuel_decomposition_using_firstHaltValue` dowodzą `T = T_first + (2*n+1) + T_second`.
+- Przykład aktywnego wejścia SECOND kontroluje `T=1+(2*2+1)+0=6`.
+- Status: SOURCE-READY. Lean elaboration/build/kernel-check i pełne 76 testów NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
