@@ -57,3 +57,14 @@ model, not a Lean proof.
 **Execution status for this addition:** source and test are committed, but the
 new twelfth method and the Lean theorem have not been executed in this session.
 The full repository suite and Lean elaboration remain pending.
+
+## Terminal-state invariants
+
+The Lean source now states two additional contracts:
+
+- `runFuel_halted_final_is_halt`: a result tagged `halted` points to a configuration whose current instruction is `halt`.
+- `runFuel_exhausted_current_is_nonhalt`: a result tagged `fuelExhausted` points to a configuration whose current instruction is not `halt`.
+
+A new finite exhaustive oracle test checks these status invariants independently. It covers 162 two-label, one-counter machines, 1,944 configurations (both labels, counter values 0–2 and output values 0 or 7), and 11,664 bounded executions with fuel 0–5. It also checks the transition-count contract: a halted result uses no more than its budget; a fuel-exhausted result has consumed exactly its budget.
+
+**Execution status:** this test method and the Lean theorems are committed as source but have not been executed in this session. The oracle test count is now 13 methods; the repository-wide suite is 54 methods pending execution.
