@@ -131,10 +131,10 @@ Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik
 
 ### Static source checks
 
-- Re-fetched all 16 Lean source files from the current remote tree.
+- Re-fetched all 16 Lean source files from the current remote tree, including a second scan after adding direct `sorryAx` detection.
 - Confirmed all 15 project modules imported by `AINew.lean` exist and every Lean file is directly reachable from the default target.
 - Lexically masked nested block comments, line comments and strings before scanning source tokens.
-- Found no code-scope `sorry`, `admit`, `axiom`, `unsafe`, `partial def` or `opaque` declarations.
+- Found no code-scope `sorry`, `sorryAx`, `admit`, `axiom`, `unsafe`, `partial def` or `opaque` declarations.
 - Confirmed no unclosed string literals or block comments in the scanned Lean files.
 - These checks are static source hygiene only; they do not prove elaboration, type correctness or theorem validity.
 
@@ -143,7 +143,7 @@ Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik
 - Added `scripts/audit_lean.py`: checks pinned toolchain syntax, an exact Git dependency revision, default target, import resolution, import reachability and forbidden proof shortcuts including direct `sorryAx` references. It strips nested Lean comments and strings before scanning.
 - Added `scripts/tests/test_audit_lean.py`: nine unit tests cover nested comments/strings, a clean fixture, forbidden proof shortcuts, unresolved imports, unreachable modules, missing dependency pins and malformed comments.
 - Updated `scripts/verify.sh`: runs the nine unit tests, the source audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then runs `lake build`.
-- Previously executed fixture result: 7/7 unit tests passed before the latest three cases were added. Three additional tests now cover false-positive avoidance for comment/string contents, unterminated strings and direct `sorryAx` references; they have NOT yet been executed in this session. The preflight audit previously passed, then the verification script exited with the expected code 127 because Lake was absent. This is not a Lean build or kernel check.
+- Previously executed fixture result: 7/7 unit tests passed before the latest three cases were added. Three additional test cases now cover false-positive avoidance for comment/string contents, unterminated strings and direct `sorryAx` references; they have NOT yet been executed in this session. The preflight audit previously passed, then the verification script exited with the expected code 127 because Lake was absent. This is not a Lean build or kernel check.
 
 ### Execution boundary
 
