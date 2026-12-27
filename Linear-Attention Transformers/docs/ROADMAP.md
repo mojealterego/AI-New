@@ -208,17 +208,25 @@ Zakres:
 - [x] dodać fazowo-zupełną gramatykę `SequentialLinkedPrefix`: zero-krokowy endpoint FIRST, zwykłe kroki FIRST, częściowy transfer po dekrementacji, pełne rundy transferu oraz dowolny suffix SECOND;
 - [x] dodać `AINew/Machine/CounterBigStep.lean`: indukcyjną relację `BigStep`, obie strony równoważności z `runFuel` i `Part`, deterministyczność outputu, `Diverges.active_frontier`, `no_BigStep_iff_Diverges` i `runUntilHalt_no_output_iff_Diverges` (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać regresje Lean halt / Emit / nieskończony self-increment, w tym niehaltujący frontier dla każdego skończonego budżetu; dołączyć moduł do default targetu `AINew.lean`;
+- [x] dodać rejestr-wynikową semantykę `RegisterBigStep` i `runUntilHaltRegister`, bez utożsamiania `Emit` z wynikiem funkcji;
+- [x] skompilować `Program.zero` do maszyny natychmiast zatrzymującej się z wynikiem w dedykowanym rejestrze;
+- [x] skompilować `Program.successor` przez pętlę dekrementacji wejścia i inkrementacji rejestru wyniku; dowód `successor_register_bigStep_aux` i `successorCompiled_correct`;
+- [x] zdefiniować ABI `CompiledProgram` z jawnymi portami `inputCounter`/`resultCounter` i semantyką Part odczytującą rejestr;
+- [x] składać skompilowane programy przez istniejący linker; `composeCompiled_registerBigStep` uwzględnia historyczny offset `Emit`, a `composeCompiled_preserves_values` zachowuje kierunkowo określone wyniki;
+- [x] zdefiniować `compileSupported`: Zero, Successor i rekurencyjne Composition są przyjmowane; projekcje, Pair, primitive recursion i μ-search zwracają jawne `none` (fail closed);
+- [x] udowodnić `compileSupported_preserves_defined_results` dla wszystkich przyjmowanych AST; zakres jest forward-only (SOURCE-READY, kernel-check oczekuje);
+- [x] dodać regresje Lean dla Zero, Successor, zagnieżdżonej Composition, ABI oraz odrzucania nieobsługiwanych konstruktorów; podłączyć testy do default targetu (wykonanie Lean NOT RUN);
 - [x] dowieść `SequentialLinkedPrefix.sound`, `steps_from_second_decompose` oraz `steps_compose_prefix_decompose`: każdy skończony prefiks od FIRST rozkłada się niezależnie od tego, czy kończy się w FIRST, TRANSFER czy SECOND (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać regresje Lean dla endpointu FIRST bez kroków, endpointu TRANSFER w połowie rundy i aktywnego endpointu SECOND;
 - [x] dla `CounterMachine` udowodnić równoważność big-step ↔ bounded `runFuel` ↔ membership w `Part`, jednoznaczność wyniku oraz no-big-step ↔ `Diverges` ↔ brak wyniku `Part` (SOURCE-READY, kernel-check oczekuje);
-- [ ] przenieść równoważność semantyki częściowej i divergence na AST `StructuredProgram` przez zweryfikowany kompilator do `CounterMachine`;
+- [ ] dowieść odwrotnej kompletności kompilatora: zdefiniowane wyniki maszyn skompilowanych muszą odpowiadać wynikom źródłowego AST;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [x] semantyka big-step dla `CounterMachine` z deterministycznym outputem i równoważnością divergence (SOURCE-READY, kernel-check oczekuje);
 - [ ] semantyka big-step i divergence dla `StructuredProgram` po kompilacji do maszyn licznikowych;
-- [ ] kompilacja programów strukturalnych do płaskich maszyn `CounterMachine`;
-- [ ] dowód poprawności kompilacji w obie strony;
-- [ ] konstrukcja output loop unary;
-- [ ] testy kompilacji identity, double i funkcji częściowej.
+- [x] pierwszy podzbiór kompilacji AST do `CounterMachine`: Zero, Successor i rekurencyjne Composition (SOURCE-READY; pełny kompilator pozostaje otwarty);
+- [ ] dowód pełnej poprawności kompilacji w obie strony dla wszystkich konstruktorów AST;
+- [ ] konstrukcje rejestr-copy, pairing/unpairing i unary output loop;
+- [ ] testy kompilacji identity, double oraz μ-search/funkcji częściowej po wdrożeniu brakujących makr;
 
 Kryterium zamknięcia: unconditional theorem Minsky'ego w Lean, bez sorry.
 
