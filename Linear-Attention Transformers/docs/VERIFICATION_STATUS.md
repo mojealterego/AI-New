@@ -274,7 +274,7 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - `initialCompositionConfiguration` ładuje wejście tylko do wskazanego rejestru pierwszego fragmentu i zeruje wszystkie rejestry drugiego fragmentu; dodano dwa przykłady kontrolne.
 - Dodano kontrakty `step_first_fragment` i `step_second_fragment`, potwierdzające zachowanie pojedynczego kroku w obu zwykłych fazach, oraz `step_first_halt_zero`, `step_first_halt_positive`, `step_transfer` i lemmy zachowania obu przestrzeni liczników. Są SOURCE-READY, bez Lean elaboration/kernel-check.
 - Dodano `scripts/counter_composition_oracle.py` i 4 metody testowe. Lokalny harness przeszedł **4/4 PASS** normalnie i **4/4 PASS** pod `python -O`; `py_compile` PASS.
-- Testy pokrywają transfer wartości 0–12 przy istniejącym celu 0–4 oraz pełne złożenie rejestrowego identity→double dla wejść 0–16. Budżet dokładny to `9n+4`; o jeden krok za krótki pozostaje `FUEL_EXHAUSTED`.
+- Testy pokrywają transfer wartości 0–12 przy istniejącym celu 0–4 oraz pełne złożenie rejestrowego identity→double dla wejść 0–256 (**257/257 PASS**). Budżet dokładny to `9n+4`; o jeden krok za krótki pozostaje `FUEL_EXHAUSTED`.
 - Zestaw repozytorium wzrósł z 66 do **70 metod**. Pełne 70 metod nie zostało uruchomione.
 - Ograniczenia: nie ma jeszcze ogólnego twierdzenia Lean o całym przebiegu skomponowanej maszyny względem sekwencyjnego wykonania obu fragmentów; output jest globalny i addytywny, dlatego kompilator strukturalny musi przechowywać wartości w rejestrach, a nie używać `Emit` jako wyniku pośredniego.
 - Lean 4.33.0/Lake nadal są niedostępne. Nowe twierdzenia i przykłady pozostają SOURCE-READY; elaboracja, `lake build` i kernel-check NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
