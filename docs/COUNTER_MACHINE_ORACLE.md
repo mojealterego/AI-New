@@ -68,3 +68,15 @@ The Lean source now states two additional contracts:
 A new finite exhaustive oracle test checks these status invariants independently. It covers 162 two-label, one-counter machines, 1,944 configurations (both labels, counter values 0–2 and output values 0 or 7), and 11,664 bounded executions with fuel 0–5. It also checks the transition-count contract: a halted result uses no more than its budget; a fuel-exhausted result has consumed exactly its budget.
 
 **Execution status (27 December 2026):** the 13-method oracle/test module was reconstructed in an isolated temporary harness from the current remote main files. Result: **13/13 PASS** with normal Python and **13/13 PASS** under `python -O`; both modules passed `py_compile`. The standalone identity/double/addition sweep with `--max-input 32` also passed **1,155/1,155** program cases. This validates the Python model/test logic in the isolated harness, but is not a full checkout test run. The complete 54-method repository suite remains pending. The Lean theorems remain source-only and have not been elaborated or kernel-checked.
+
+## Bounded/unbounded evaluation bridge
+
+The Lean semantics now contains a two-way bridge between `runFuel` and Mathlib's pinned `StateTransition.eval`:
+
+- `runFuel_halted_mem_eval`: a bounded result tagged `halted final` implies that `final` belongs to the unbounded evaluator's `Part` result.
+- `eval_mem_runFuel_halted`: every state in the unbounded evaluator's result is reached by some finite fuel budget that returns `halted` with that state.
+- `runUntilHalt_mem_iff_runFuel_halted`: an output belongs to the unbounded output function exactly when there are a finite fuel budget and a halted configuration with that output.
+
+The proof uses the pinned Mathlib contracts `StateTransition.mem_eval` and `StateTransition.evalInduction`, plus `Part.mem_map_iff`. It does not infer nontermination from any finite fuel exhaustion.
+
+A separate test method compares the bounded interpreter with an explicitly materialized finite transition trace over the same small-machine space: **162 machines, 1,944 initial configurations and 11,664 bounded runs** (fuel 0–5). The independent trace harness was executed and matched all **11,664/11,664** cases. The new unittest method itself has not yet been executed as part of the Python test module.
