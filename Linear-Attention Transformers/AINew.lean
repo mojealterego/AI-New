@@ -21,3 +21,4 @@ import AINew.Tests.CounterMachine
 import AINew.Tests.StructuredProgram
 import AINew.Tests.CounterRelocation
 import AINew.Tests.CounterComposition
+import AINew.Tests.CounterCompositionLoop
