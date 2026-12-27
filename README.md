@@ -1,80 +1,35 @@
-# AI-New
+# AI-New — workspace wielu projektów
 
-AI-New is a research and engineering project for a formally specified, auditable computation substrate based on linear-attention transformers.
+To repozytorium jest kontenerem na **wiele niezależnych projektów**. Każdy projekt ma własny katalog na poziomie głównym oraz własny kod, konfigurację narzędzi, testy, dokumentację i roadmapę.
 
-The initial technical basis is Shaotong Sun, Linear-Attention Transformers Are Turing Complete: A Machine-Checked Proof in Lean 4, arXiv:2612.39772v1 (22 December 2026). The paper proves that three exact-rational, one-layer linear-attention constructions can simulate counter machines one generated token per step:
+## Projekty
 
-- Route A: vanilla additive linear attention.
-- Route B: the delta rule, with the decay gate fixed to 1.
-- Route C: normalized linear attention.
+| Katalog | Projekt | Zakres |
+|---|---|---|
+| [Linear-Attention Transformers/](Linear-Attention%20Transformers/README.md) | Linear-Attention Transformers (AI-New) | Formalizacja transformerów z liniową uwagą, Lean 4.33.0, Mathlib, maszyny licznikowe i most Minsky'ego. |
 
-The proof also formalizes Minsky's universality theorem and derives undecidability of halting for the constructed models.
+Szczegółowy rejestr znajduje się w [PROJECTS.md](PROJECTS.md).
 
-## Critical distinction
+## Zasady organizacji repozytorium
 
-The theorem is about expressive capacity under idealized assumptions, not a claim that ordinary trained LLMs are universal computers in deployment. The construction assumes exact rational arithmetic, unbounded generation, greedy decoding, hand-designed weights and machine-specific vocabulary. With fixed precision and fixed-size state, the model has finitely many reachable states and therefore cannot be Turing complete.
+1. Każdy nowy, niezależny projekt otrzymuje osobny katalog główny: `Nazwa-Projektu/`.
+2. Kod, konfiguracje, zależności, testy, dokumentacja, artefakty i roadmapa pozostają wewnątrz katalogu danego projektu.
+3. Nie współdzielić `lakefile.toml`, `lean-toolchain`, `package.json`, środowisk ani skryptów pomiędzy projektami bez jawnego kontraktu.
+4. Każdy projekt ma własny README z instrukcją budowania i testowania.
+5. Pliki na poziomie głównym są przeznaczone wyłącznie do indeksu repozytorium, rejestru projektów i zasad organizacyjnych.
 
-AI-New keeps the formal result separate from practical execution. Any finite-precision runtime, approximate arithmetic, learned model, hardware backend or performance claim must be evaluated independently and must not inherit the theorem's guarantees by implication.
+## Uruchamianie Linear-Attention Transformers
 
-## Initial repository structure
+Z katalogu głównego repozytorium:
 
-- AINew/Model/ — exact-rational attention updates, rational gates, one-layer transformer and greedy decoder.
-- AINew/Machine/ — counter-machine semantics, operation tokens, bounded execution and structural partial-recursive programs.
-- AINew/Tests/CounterMachine.lean — Lean regression programs for identity, double, addition and exact fuel boundaries (included in the default target; awaiting Lean build).
-- AINew/Machine/StructuredProgram.lean and AINew/Tests/StructuredProgram.lean — partial-recursive AST, Part-valued denotation and Mathlib Nat.Partrec certificate (SOURCE-READY; awaiting Lean build).
-- AINew/Simulation/RouteA.lean — vanilla attention compiler and one-step counter-machine correspondence.
-- AINew/Simulation/Interface.lean — route-independent SimRel/Simulates contract and unbounded run equivalence.
-- AINew/Simulation/RouteAInvariant.lean — Route-A prompt invariant, complete simulation contract, run_eq and run_dom theorems.
-- AINew/Simulation/RouteB.lean and RouteBInvariant.lean — two delta-rule heads, their memory invariant and complete simulation contract.
-- AINew/Tests/ — compile-time Lean examples and Route-A/Route-B/decoder regression checks.
-- docs/PAPER_ANALYSIS.md — source-derived requirements and limitations.
-- docs/ARCHITECTURE.md — module boundaries and invariants.
-- docs/ROADMAP.md — sequential delivery gates and acceptance criteria.
-- docs/UPSTREAM_PROVENANCE.md — paper and reference implementation provenance.
-- docs/VERIFICATION_STATUS.md — current verification evidence and known blockers.
-docs/LEAN_4_33_PARSER_AUDIT.md — grammar evidence and limits of the Lean 4.33.0 lexical audit.
-docs/ROUTE_SIMULATION.md — scope, reproducibility commands and interpretation of the independent finite-state simulator.
-docs/COUNTER_MACHINE_ORACLE.md — independent counter-machine transition, token and fuel oracle.
-docs/STRUCTURED_PROGRAMS.md — AST constructors, partial denotation, μ-search semantics and current compiler gaps.
+```sh
+cd "Linear-Attention Transformers"
+python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
+sh scripts/verify.sh
+```
 
-The current implementation is an independently authored foundation. It does not vendor code from the reference repository.
+Druga komenda wykonuje testy i audyt źródeł, a następnie wymaga Lean/Lake 4.33.0 oraz pobrania cache Mathlib. Szczegóły i aktualne ograniczenia są w [README projektu](Linear-Attention%20Transformers/README.md) oraz jego `docs/VERIFICATION_STATUS.md`.
 
-## Toolchain
+## Zasada dalszych prac
 
-- Lean 4: leanprover/lean4:v4.33.0
-- Mathlib source revision: db584cd6d46c92f209a44c0f1c829460d327499d
-- Dependency policy: pin exact revisions; no floating versions.
-
-After installing elan with the pinned Lean toolchain, build locally with:
-
-    lake exe cache get
-    lake build
-
-The repository contains `scripts/audit_lean.py` for static proof-source hygiene (including executable interpolation expressions in prefix and built-in parser contexts), parsed TOML validation of the single approved Mathlib dependency (no extra Lake `require` entries) and import-closure checks. Run it with `python3 scripts/audit_lean.py` (Python 3.11+). The `scripts/verify.sh` entry point discovers and runs the current 63 unit and mocked integration test methods, executes the static audit, enforces Lean 4.33.0, retrieves the pinned Mathlib cache and then executes `lake build`. Invoke it with `sh scripts/verify.sh`. Set `VERIFY_LOG_FILE=artifacts/verify.log` to preserve the environment metadata and complete output in a log. The Git branch, HEAD and initial working-tree state are captured before that log is created.
-
-## Verification status
-
-The repository also includes `scripts/structured_program_oracle.py`, a bounded independent oracle for zero, successor, projections, pairing, composition, primitive recursion and mu-search. Its 8 tests pass normally and under `python -O`; `SEARCH_LIMIT` is explicitly not treated as divergence. See `docs/STRUCTURED_PROGRAMS.md`. This oracle is not a Lean kernel check and does not compile programs to counter machines.
-
-The repository also includes `scripts/counter_machine_oracle.py`, an independent executable model of the counter-machine and token contracts, including `HALTED` versus `FUEL_EXHAUSTED`. Run `python3 scripts/counter_machine_oracle.py --max-input 16` and `python3 -m unittest scripts.tests.test_counter_machine_oracle -v`. It covers identity and double for inputs 0–16, addition for every pair in 0–16, and the token/step relation on a finite exhaustive machine space. It is not a Lean kernel check.
-
-The repository also includes `scripts/math_property_oracle.py`, an exact-Fraction evaluator for the linear-attention core. Its dimension sweep covers key and value dimensions 1–8, 64 deterministic generated cases and 768 exact algebraic identities. Reproduce it with `python3 scripts/math_property_oracle.py`; run its unit tests with `python3 -m unittest scripts.tests.test_math_property_oracle -v`. This is independent executable evidence, not Lean elaboration or a kernel check.
-
-The repository also includes `scripts/route_simulation.py`, an independent finite-state oracle for Route A/Route B scoring, counter transitions, prompt tokens and delta-memory invariants. Run it with `python3 scripts/route_simulation.py`. It validates malformed instruction encodings, tokens and counter configurations before simulation. Its finite scope and limits are documented in `docs/ROUTE_SIMULATION.md`; it complements (but does not replace) the formal Lean proofs. The current execution host has no Lean/Lake installation and cannot resolve github.com from its shell, so a clean build has not been run. Static inspection is not a passing proof/build. See docs/VERIFICATION_STATUS.md for the P0 environment probe and exact status.
-
-## Source
-
-- Paper: https://arxiv.org/abs/2612.39772
-- Referenced Lean project: https://github.com/sauceeeeage/linearTransformer_turingCompleteness
-- Reference commit cited with the paper: 59270549521095d01fa71e21f858f9300bc19fa6
-
-The arXiv paper is marked CC BY 4.0; AI-New attributes the paper and records the license in docs/UPSTREAM_PROVENANCE.md. The separate GitHub repository containing the Lean source has no detected LICENSE file. AI-New therefore does not vendor or copy that repository's source.
-
-## Working rules
-
-1. Preserve the paper's definitions and distinguish proved results from engineering extensions.
-2. Keep the three attention routes separate until their invariants and costs are independently established.
-3. No sorry, project-added axioms, unsafe shortcuts or unbounded recursion in proof-critical code.
-4. Every theorem claim must be checked by Lean's kernel.
-5. Every roadmap gate requires executable evidence; incomplete work remains explicitly incomplete.
-6. Do not claim deployed-model Turing completeness under finite precision.
+Dalsze zmiany dotyczące transformerów z liniową uwagą należy wykonywać wyłącznie w katalogu `Linear-Attention Transformers/`. Kolejne projekty dodawać jako osobne katalogi obok niego.
