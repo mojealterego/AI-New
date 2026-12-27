@@ -255,3 +255,13 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Testy obejmują 4 225 par round-trip i 4 225 kodów unpair/pair, składanie funkcji, rekursję pierwotną dla 81 par parametrów oraz μ z wynikiem i jawnie odróżnionym `SEARCH_LIMIT`.
 - Zestaw repozytorium wzrósł z 55 do **63 metod**. Pełny zestaw 63 metod nie został uruchomiony.
 - Moduł Lean i przykłady są SOURCE-READY. Lean 4.33.0/Lake, elaboracja i kernel-check pozostają NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — relokacja fragmentów maszyny licznikowej (27 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterRelocation.lean` oraz `AINew/Tests/CounterRelocation.lean`; oba moduły są podłączone do `AINew.lean` w projekcie `Linear-Attention Transformers/`.
+- `liftInstruction` i `liftMachine` przenoszą wszystkie etykiety/liczniki źródłowej maszyny do przestrzeni `Option.some`; etykieta `none` jest terminalna. `liftConfiguration` inicjalizuje zarezerwowany licznik `none` wartością zero.
+- `step_lift` określa dokładną zgodność pojedynczego przejścia, a `runFuel_lift` przenosi status, konfigurację i liczbę przejść dla dowolnego skończonego budżetu.
+- Dodano `scripts/counter_relocation_oracle.py` i 3 metody w `scripts/tests/test_counter_relocation_oracle.py`.
+- Lokalny harness, wykorzystujący dokładne nowe źródło oracle/testu i kompatybilny model kontraktu CounterMachine, przeszedł **3/3 PASS** normalnie i **3/3 PASS** pod `python -O`; testy obejmują 1 944 przypadki kroku i 11 664 przebiegi runFuel. `py_compile` PASS. To nie jest pełny checkout ani wykonanie całego suite.
+- Liczba metod pełnego zestawu wzrosła z 63 do **66**. Nie uruchomiono pełnego zestawu 66 metod.
+- Lean 4.33.0/Lake nie są dostępne; `step_lift`, `runFuel_lift` i przykłady pozostają SOURCE-READY. Elaboracja, `lake build` i kernel-check pozostają NOT RUN. Gate 8 IN PROGRESS; P0 BLOCKED.
