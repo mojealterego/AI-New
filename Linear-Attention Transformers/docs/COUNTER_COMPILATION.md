@@ -62,8 +62,8 @@ component begins with the output history produced by the inner component.
 `RegisterBigStep.to_steps` extracts an exact component trace and a terminal
 configuration. `composeCompiled_registerBigStep` then combines the inner
 trace, the exact `2*n+1` linker handoff and the shifted outer trace.
-`composeCompiled_preserves_values` states the resulting forward semantic
-preservation:
+`composeCompiled_preserves_values` proves the forward result-preservation
+lemma used by the AST induction:
 
 \[
 m \in \llbracket inner \rrbracket(input)
@@ -118,16 +118,17 @@ target. It checks:
 
 ## Exact proof boundary
 
-This compiler pass is a verified **forward-preserving subset**, not yet a
-complete Minsky compiler.
+This source-level compiler pass has an exact bidirectional `Part`-membership
+contract for its accepted subset, but is not yet a complete Minsky compiler.
+The declarations remain uncompiled in the pinned Lean environment.
 
 Still open:
 - verified compilation of both projections;
 - a register-copy and pairing macro for `Nat.pair`;
 - general primitive-recursion loop construction;
 - unbounded minimization/μ-search compilation;
-- a theorem covering all `Program` constructors and preserving both
-  definedness and undefinedness.
+- verified lowering of every `Program` constructor and preservation of both
+  definedness and undefinedness across the full partial-recursive AST.
 
 Lean 4.33.0 elaboration, `lake build` and kernel replay have not run in the
 current environment. The declarations are SOURCE-READY, not PROOF-PASS.
