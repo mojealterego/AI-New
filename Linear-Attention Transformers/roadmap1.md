@@ -1157,3 +1157,25 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Lean 4.33.0 elaboration, build, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS.
 - Otwarta pozostaje równoważność semantyk częściowych i zachowanie/odbicie divergence w obie strony.
 - Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler foundation: BigStep i divergence dla CounterMachine (27 grudnia 2026)
+
+### Nowy moduł
+- `AINew/Machine/CounterBigStep.lean` wprowadza indukcyjną semantykę zakończenia `BigStep` oraz predykat `Diverges` oparty na wyczerpaniu każdego skończonego budżetu.
+- `BigStep.to_runFuel` oraz `runFuel_halted_to_BigStep`: obie strony równoważności big-step i bounded execution.
+- `BigStep.iff_exists_runFuel`: równoważność w postaci jednego kontraktu.
+- `runUntilHalt_mem_iff_BigStep`: dokładna zgodność z członkostwem wyniku w `Part`.
+- `BigStep.deterministic`: unikalny output.
+- `Diverges.active_frontier`: każdy skończony frontier pozostaje na instrukcji niehaltującej.
+- `no_BigStep_iff_Diverges`: brak finite big-step iff wyczerpanie wszystkich budżetów.
+- `runUntilHalt_no_output_iff_Diverges`: brak dowolnego wyniku `Part` iff divergence.
+
+### Regresje i integracja
+- `AINew/Tests/CounterBigStep.lean`: natychmiastowy halt, Emit→halt, deterministyczność, self-increment loop i aktywny frontier.
+- Moduł i testy są importowane przez domyślny `AINew.lean`.
+- Python: 76 metod; nie dodano nowych testów unittest. Regresje są w Lean i nie były jeszcze uruchomione przez kompilator.
+
+### Granice
+- Wynik dotyczy pojedynczej `CounterMachine`. Kompilacja `StructuredProgram` do CounterMachine oraz lifting big-step/Part/divergence na AST pozostają otwarte.
+- Lean 4.33.0 elaboration, build, kernel-check i pełny Python suite: NOT RUN. SOURCE-READY, nie PROOF-PASS.
+- Gate 8 IN PROGRESS; P0 BLOCKED.
