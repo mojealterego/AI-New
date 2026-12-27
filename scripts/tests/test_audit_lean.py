@@ -22,9 +22,14 @@ def create_project(root: Path) -> None:
     (root / "lakefile.toml").write_text(
         'name = "AINew"\n'
         'defaultTargets = ["AINew"]\n'
+        '\n'
         '[[require]]\n'
         'name = "mathlib"\n'
-        'rev = "db584cd6d46c92f209a44c0f1c829460d327499d"\n',
+        'git = "https://github.com/leanprover-community/mathlib4.git"\n'
+        'rev = "db584cd6d46c92f209a44c0f1c829460d327499d"\n'
+        '\n'
+        '[[lean_lib]]\n'
+        'name = "AINew"\n',
         encoding="utf-8",
     )
     (root / "AINew.lean").write_text(
@@ -142,6 +147,75 @@ class LeanAuditTests(unittest.TestCase):
     def test_unterminated_comment_is_reported(self) -> None:
         _, errors = audit_lean.mask_non_code("def value := 1\n/- never closed")
         self.assertEqual(errors, ["unterminated block comment"])
+
+
+    def test_comment_only_dependency_pin_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            lakefile = (root / "lakefile.toml").read_text(encoding="utf-8")
+            lakefile = lakefile.replace(
+                'rev = "db584cd6d46c92f209a44c0f1c829460d327499d"\n',
+                '# rev = "db584cd6d46c92f209a44c0f1c829460d327499d"\n',
+            )
+            (root / "lakefile.toml").write_text(lakefile, encoding="utf-8")
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "Mathlib revision does not match the project's exact pin"
+                    for item in report["errors"]),
+                report["errors"],
+            )
+
+    def test_wrong_mathlib_revision_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            lakefile = (root / "lakefile.toml").read_text(encoding="utf-8")
+            lakefile = lakefile.replace("db584cd6d46c92f209a44c0f1c829460d327499d", "0" * 40)
+            (root / "lakefile.toml").write_text(lakefile, encoding="utf-8")
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "Mathlib revision does not match the project's exact pin"
+                    for item in report["errors"]),
+                report["errors"],
+            )
+
+    def test_wrong_toolchain_release_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            (root / "lean-toolchain").write_text("leanprover/lean4:v4.32.0\n", encoding="utf-8")
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "toolchain does not match the project's pinned Lean release"
+                    for item in report["errors"]),
+                report["errors"],
+            )
+
+    def test_invalid_lakefile_toml_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            (root / "lakefile.toml").write_text('name = "AINew"\nname = "duplicate"\n', encoding="utf-8")
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "invalid TOML" for item in report["errors"]),
+                report["errors"],
+            )
+
+    def test_default_target_comment_does_not_count(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            lakefile = (root / "lakefile.toml").read_text(encoding="utf-8")
+            lakefile = lakefile.replace('defaultTargets = ["AINew"]', '# defaultTargets = ["AINew"]\ndefaultTargets = ["Other"]')
+            (root / "lakefile.toml").write_text(lakefile, encoding="utf-8")
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "default target AINew is not declared in parsed TOML"
+                    for item in report["errors"]),
+                report["errors"],
+            )
 
 
 if __name__ == "__main__":
