@@ -68,13 +68,13 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
         # argument in these command/macro positions (for example dbg_trace
         # and throwError). Restrict this fallback to the current source line
         # to avoid classifying unrelated ordinary string literals.
-        line_start = source.rfind("\\n", 0, index) + 1
+        line_start = source.rfind("\n", 0, index) + 1
         line_prefix = source[line_start:index]
         interpolation_context = re.search(
-            r"\\b(?:dbg_trace|throwError(?:At)?|"
+            r"\b(?:dbg_trace|throwError(?:At)?|"
             r"logNamed(?:Error|Warning)(?:At)?|"
             r"report(?:Dbg)?Issue!?|reportEMatchIssue!|"
-            r"trace_goal(?:\\[[^\\]]*\\])?)\\b[^;\\n]*$",
+            r"trace_goal(?:\[[^\]]*\])?)\b[^;\n]*$",
             line_prefix,
         )
         if interpolation_context:
