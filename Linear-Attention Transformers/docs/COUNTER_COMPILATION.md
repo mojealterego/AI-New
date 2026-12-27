@@ -91,9 +91,19 @@ n \in \llbracket compose(outer,inner) \rrbracket_{machine}(input).
 Unsupported constructors fail closed. No placeholder machine is returned.
 
 `compileSupported_preserves_defined_results` proves the forward direction
-for every accepted AST term: a defined source result remains a defined value
-in the compiled register semantics. It handles nested composition by using
-`Part.mem_bind_iff` and `composeCompiled_preserves_values`.
+for every accepted AST term. `compileSupported_total` proves that every
+accepted source term is total: the accepted leaves are Zero and Successor,
+and Composition of total source terms remains total under `Part.bind`.
+`compileSupported_reflects_defined_results` proves the reverse direction by
+using `Part.mem_unique` to identify the compiled result with the unique source
+result. `compileSupported_correct_iff` combines both directions into exact
+Part-membership equivalence for every accepted AST term. The Composition
+case uses `Part.mem_bind_iff` and `composeCompiled_preserves_values`.
+
+The supported subset is total, so the exact Part equivalence also
+establishes that no accepted source computation or compiled machine diverges.
+This does not extend to unsupported partial constructors such as μ-search or
+primitive recursion until their lowerings and preservation theorems exist.
 
 ## Regression coverage
 
@@ -112,7 +122,6 @@ This compiler pass is a verified **forward-preserving subset**, not yet a
 complete Minsky compiler.
 
 Still open:
-- reverse semantic preservation/completeness for the supported subset;
 - verified compilation of both projections;
 - a register-copy and pairing macro for `Nat.pair`;
 - general primitive-recursion loop construction;
