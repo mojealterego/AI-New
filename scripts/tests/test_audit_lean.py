@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -242,10 +243,10 @@ class LeanAuditTests(unittest.TestCase):
         source = 'def message := s!"literal sorry {by sorry}"\n'
         masked, errors = audit_lean.mask_non_code(source)
         self.assertEqual(errors, [])
-        self.assertEqual(len(__import__("re").findall(r"\bsorry\b", masked)), 1)
+        self.assertEqual(len(re.findall(r"\bsorry\b", masked)), 1)
 
     def test_nested_interpolation_and_inner_strings_are_scanned_correctly(self) -> None:
-        source = 'def message := s!"outer {s!"inner {sorry}"} and {("sorry)"}"\n'
+        source = 'def message := s!"outer {s!"inner {sorry}"} then {("sorry")}"\n'
         masked, errors = audit_lean.mask_non_code(source)
         self.assertEqual(errors, [])
         self.assertEqual(len(__import__("re").findall(r"\bsorry\b", masked)), 1)
