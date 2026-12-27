@@ -39,6 +39,78 @@ def denoteCompiled (compiled : CompiledProgram) (input : Nat) : Part Nat := by
     (initialConfiguration compiled.machine compiled.inputCounter input)
     compiled.resultCounter
 
+/-- Add a constant to the observable output without changing the machine's control or registers. -/
+def shiftOutput {Counter Label : Type}
+    (configuration : Configuration Counter Label) (offset : Nat) :
+    Configuration Counter Label :=
+  { configuration with output := configuration.output + offset }
+
+/-- Single-step execution commutes with adding a fixed output offset. -/
+theorem step_shiftOutput
+    {Counter Label : Type} [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (configuration : Configuration Counter Label)
+    (offset : Nat) :
+    step machine (shiftOutput configuration offset) =
+      Option.map (fun next => shiftOutput next offset)
+        (step machine configuration) := by
+  cases hInstruction : machine.instruction configuration.label with
+  | increment counter next =>
+      simp [step, shiftOutput, hInstruction]
+  | zeroOrDecrement counter zeroBranch positiveBranch =>
+      by_cases hZero : configuration.counters counter = 0 <;>
+        simp [step, shiftOutput, hInstruction, hZero]
+  | emit next =>
+      have hOutput :
+          configuration.output + offset + 1 =
+            configuration.output + 1 + offset := by
+        omega
+      simp [step, shiftOutput, hInstruction, hOutput]
+  | halt =>
+      simp [step, shiftOutput, hInstruction]
+
+/-- Register-valued termination is invariant under a constant output offset. -/
+theorem RegisterBigStep.output_shift
+    {Counter Label : Type} [DecidableEq Counter]
+    {machine : CounterMachine Counter Label}
+    {resultCounter : Counter}
+    {initial : Configuration Counter Label}
+    {value offset : Nat}
+    (hTerm : RegisterBigStep machine resultCounter initial value) :
+    RegisterBigStep machine resultCounter
+      (shiftOutput initial offset) value := by
+  induction hTerm with
+  | halt hHalt =>
+      exact RegisterBigStep.halt hHalt
+  | @step configuration next value hStep hRest ih =>
+      apply RegisterBigStep.step
+      · have hShift :
+            step machine (shiftOutput configuration offset) =
+              some (shiftOutput next offset) := by
+          rw [step_shiftOutput, hStep]
+          rfl
+        exact hShift
+      · exact ih
+
+/-- Turn a register-valued big-step derivation into an exact finite transition trace. -/
+theorem RegisterBigStep.to_steps
+    {Counter Label : Type} [DecidableEq Counter]
+    {machine : CounterMachine Counter Label}
+    {resultCounter : Counter}
+    {initial : Configuration Counter Label}
+    {value : Nat}
+    (hTerm : RegisterBigStep machine resultCounter initial value) :
+    ∃ fuel final,
+      Steps machine fuel initial final ∧
+      final.counters resultCounter = value ∧
+      machine.instruction final.label = .halt := by
+  induction hTerm with
+  | halt hHalt =>
+      exact ⟨0, initial, Steps.refl _, rfl, hHalt⟩
+  | @step configuration next value hStep hRest ih =>
+      obtain ⟨fuel, final, hSteps, hValue, hHalt⟩ := ih
+      exact ⟨fuel + 1, final, Steps.tail hStep hSteps, hValue, hHalt⟩
+
 /-- The Zero primitive returns zero and leaves the input register untouched. -/
 def zeroMachine : CounterMachine (Fin 2) (Fin 1) where
   start := 0
