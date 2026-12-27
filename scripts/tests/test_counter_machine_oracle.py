@@ -256,5 +256,52 @@ class CounterMachineSemanticOracleTests(unittest.TestCase):
                 self.assertEqual(short.transitions, exact_fuel - 1)
 
 
+    def test_terminal_status_matches_the_final_instruction_exhaustively(self) -> None:
+        instructions = (
+            oracle.Increment(0, 0),
+            oracle.Increment(0, 1),
+            *(
+                oracle.ZeroOrDecrement(0, zero, positive)
+                for zero in range(2)
+                for positive in range(2)
+            ),
+            oracle.Emit(0),
+            oracle.Emit(1),
+            oracle.Halt(),
+        )
+        machine_count = 0
+        configuration_count = 0
+        run_count = 0
+        for start in range(2):
+            for first in instructions:
+                for second in instructions:
+                    machine = oracle.Machine(1, start, (first, second))
+                    machine_count += 1
+                    for label in range(2):
+                        for counter in range(3):
+                            for output in (0, 7):
+                                state = oracle.Configuration(label, (counter,), output)
+                                configuration_count += 1
+                                for fuel in range(6):
+                                    result = oracle.run_fuel(machine, fuel, state)
+                                    current_instruction = machine.instructions[
+                                        result.configuration.label
+                                    ]
+                                    points_at_halt = isinstance(
+                                        current_instruction, oracle.Halt
+                                    )
+                                    if result.status is oracle.RunStatus.HALTED:
+                                        self.assertTrue(points_at_halt)
+                                        self.assertLessEqual(result.transitions, fuel)
+                                    else:
+                                        self.assertFalse(points_at_halt)
+                                        self.assertEqual(result.transitions, fuel)
+                                    run_count += 1
+
+        self.assertEqual(machine_count, 162)
+        self.assertEqual(configuration_count, 1_944)
+        self.assertEqual(run_count, 11_664)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
