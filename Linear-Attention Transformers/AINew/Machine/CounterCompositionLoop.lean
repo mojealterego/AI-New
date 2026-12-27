@@ -222,6 +222,41 @@ theorem runFuel_transfer_loop
   exact transfer_loop_steps first second firstResult secondInput haltLabel
     n stores output hHalt hSource
 
+/--
+The handoff consumes exactly 2*n+1 transitions. After that budget, the
+bounded evaluator agrees with the zero-fuel observation at the second start:
+it is halted exactly when the second fragment starts with halt.
+-/
+theorem runFuel_transfer_loop_status
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (n : Nat)
+    (stores : TransferStores FirstCounter SecondCounter)
+    (output : Nat)
+    (hHalt : first.instruction haltLabel = .halt)
+    (hSource : stores.first firstResult = n) :
+    runFuel (composeMachine first second firstResult secondInput) (2 * n + 1)
+      (linkedConfiguration (.first haltLabel) stores.first stores.second output) =
+      match second.instruction second.start with
+      | .halt =>
+          .halted (linkedConfiguration (.second second.start)
+            (transferStores firstResult secondInput n stores).first
+            (transferStores firstResult secondInput n stores).second output)
+      | _ =>
+          .fuelExhausted (linkedConfiguration (.second second.start)
+            (transferStores firstResult secondInput n stores).first
+            (transferStores firstResult secondInput n stores).second output) := by
+  rw [runFuel_transfer_loop first second firstResult secondInput haltLabel
+    n stores output hHalt hSource]
+  cases hSecond : second.instruction second.start <;>
+    simp [runFuel, composeMachine, hSecond]
+
 /-- Non-source registers in the first fragment are preserved by every transfer cycle. -/
 theorem transferStores_first_other
     {FirstCounter : Type w} {SecondCounter : Type x}
