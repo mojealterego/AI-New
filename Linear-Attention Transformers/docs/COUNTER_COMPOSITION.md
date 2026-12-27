@@ -74,7 +74,7 @@ Four tests cover:
 1. Disjoint component label/counter namespaces and initialization.
 2. Transfer for source values 0–12 and pre-existing target values 0–4.
 3. Full composition of a register-identity machine followed by a
-   register-double machine, for inputs 0–16.
+   register-double machine, for inputs 0–256 (257 cases).
 4. Invalid register selectors and fuel values.
 
 For the identity-then-double machine, the exact full-run budget is
@@ -84,8 +84,9 @@ one transition shorter remains fuel-exhausted.
 
 Execution evidence: the isolated local harness for this linker passed
 **4/4 tests** normally and **4/4 tests** under `python -O`; `py_compile`
-passed. This was not a full checkout test run and does not validate Lean
-elaboration.
+passed. The full composition regression covers **257/257** inputs (0–256),
+including exact fuel and one-step-short fuel. This was not a full checkout
+test run and does not validate Lean elaboration.
 
 ## Remaining work
 
