@@ -10,6 +10,7 @@ Repozytorium `AI-New` obsługuje wiele niezależnych projektów. Rejestr jest je
 - **README:** [Linear-Attention Transformers/README.md](Linear-Attention%20Transformers/README.md)
 - **Kod formalny:** `Linear-Attention Transformers/AINew/`
 - **Podstawy kompilatora:** `Linear-Attention Transformers/AINew/Machine/CounterRelocation.lean` (izolowanie przestrzeni etykiet/liczników i zachowanie runFuel).
+- **Kompozycja fragmentów:** `Linear-Attention Transformers/AINew/Machine/CounterComposition.lean` (rozłączne etykiety/rejestry i transfer wyniku do kolejnego fragmentu).
 - **Konfiguracja projektu:** `Linear-Attention Transformers/lakefile.toml`, `Linear-Attention Transformers/lean-toolchain`, `Linear-Attention Transformers/AINew.lean`
 - **Dokumentacja i roadmapa:** `Linear-Attention Transformers/docs/`, `Linear-Attention Transformers/roadmap1.md`
 - **Testy i narzędzia:** `Linear-Attention Transformers/scripts/`
