@@ -44,6 +44,28 @@ def linkedConfiguration
   counters := Sum.elim firstCounters secondCounters
   output := output
 
+/-- Place a first-fragment configuration in the linked machine. -/
+def embedFirstConfiguration
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    (secondCounters : SecondCounter → Nat)
+    (configuration : Configuration FirstCounter FirstLabel) :
+    Configuration (Sum FirstCounter SecondCounter)
+      (CompositionLabel FirstLabel SecondLabel) :=
+  linkedConfiguration (.first configuration.label)
+    configuration.counters secondCounters configuration.output
+
+/-- Place a second-fragment configuration in the linked machine. -/
+def embedSecondConfiguration
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    (firstCounters : FirstCounter → Nat)
+    (configuration : Configuration SecondCounter SecondLabel) :
+    Configuration (Sum FirstCounter SecondCounter)
+      (CompositionLabel FirstLabel SecondLabel) :=
+  linkedConfiguration (.second configuration.label)
+    firstCounters configuration.counters configuration.output
+
 /-- Link two fragments and transfer firstResult into secondInput at the boundary. -/
 def composeMachine
     {FirstCounter : Type w} {SecondCounter : Type x}
@@ -79,6 +101,82 @@ def composeMachine
             .halt
     | .transfer returnLabel =>
         .increment (.inr secondInput) (.first returnLabel)
+
+/--
+Ordinary first-fragment instructions commute with the linker embedding.
+The halt case is intentionally excluded because it is replaced by the
+result-register transfer routine.
+-/
+theorem step_first_fragment
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondLabel SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (configuration : Configuration FirstCounter FirstLabel)
+    (secondCounters : SecondCounter → Nat)
+    (hNotHalt : first.instruction configuration.label ≠ .halt) :
+    step (composeMachine first second firstResult secondInput)
+      (embedFirstConfiguration secondCounters configuration) =
+      Option.map (embedFirstConfiguration secondCounters)
+        (step first configuration) := by
+  cases hInstruction : first.instruction configuration.label with
+  | increment counter next =>
+      ext current <;> cases current <;>
+        simp [step, composeMachine, embedFirstConfiguration, linkedConfiguration,
+          hInstruction]
+  | zeroOrDecrement counter zeroBranch positiveBranch =>
+      by_cases hZero : configuration.counters counter = 0
+      · ext current <;> cases current <;>
+          simp [step, composeMachine, embedFirstConfiguration, linkedConfiguration,
+            hInstruction, hZero]
+      · ext current <;> cases current <;>
+          simp [step, composeMachine, embedFirstConfiguration, linkedConfiguration,
+            hInstruction, hZero]
+  | emit next =>
+      ext current <;> cases current <;>
+        simp [step, composeMachine, embedFirstConfiguration, linkedConfiguration,
+          hInstruction]
+  | halt =>
+      exact False.elim (hNotHalt hInstruction)
+
+/-- Every ordinary second-fragment transition is preserved by the linker. -/
+theorem step_second_fragment
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (configuration : Configuration SecondCounter SecondLabel)
+    (firstCounters : FirstCounter → Nat) :
+    step (composeMachine first second firstResult secondInput)
+      (embedSecondConfiguration firstCounters configuration) =
+      Option.map (embedSecondConfiguration firstCounters)
+        (step second configuration) := by
+  cases hInstruction : second.instruction configuration.label with
+  | increment counter next =>
+      ext current <;> cases current <;>
+        simp [step, composeMachine, embedSecondConfiguration, linkedConfiguration,
+          hInstruction]
+  | zeroOrDecrement counter zeroBranch positiveBranch =>
+      by_cases hZero : configuration.counters counter = 0
+      · ext current <;> cases current <;>
+          simp [step, composeMachine, embedSecondConfiguration, linkedConfiguration,
+            hInstruction, hZero]
+      · ext current <;> cases current <;>
+          simp [step, composeMachine, embedSecondConfiguration, linkedConfiguration,
+            hInstruction, hZero]
+  | emit next =>
+      ext current <;> cases current <;>
+        simp [step, composeMachine, embedSecondConfiguration, linkedConfiguration,
+          hInstruction]
+  | halt =>
+      simp [step, composeMachine, embedSecondConfiguration, linkedConfiguration,
+        hInstruction]
 
 /-- The first block's halt becomes a transfer test; zero jumps to the second block. -/
 theorem step_first_halt_zero
