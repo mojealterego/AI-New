@@ -330,5 +330,25 @@ class LeanAuditTests(unittest.TestCase):
         self.assertNotRegex(ordinary, r"\bsorry\b")
 
 
+    def test_unexpected_extra_dependency_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_project(root)
+            lakefile = (root / "lakefile.toml").read_text(encoding="utf-8")
+            lakefile += (
+                '\n[[require]]\n'
+                'name = "unreviewedDependency"\n'
+                'git = "https://example.invalid/unreviewed.git"\n'
+                'rev = "0123456789abcdef0123456789abcdef01234567"\n'
+            )
+            (root / "lakefile.toml").write_text(lakefile, encoding="utf-8")
+            report = audit_lean.audit(root)
+            self.assertTrue(
+                any(item["issue"] == "unexpected extra Lake dependency declarations"
+                    for item in report["errors"]),
+                report["errors"],
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
