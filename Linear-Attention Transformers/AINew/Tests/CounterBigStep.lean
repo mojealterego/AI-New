@@ -82,7 +82,8 @@ theorem bigStepLoop_runFuel (fuel start : Nat) :
       simp [runFuel, bigStepLoopMachine, bigStepLoopConfiguration]
   | succ fuel ih =>
       rw [runFuel, bigStepLoop_step]
-      simpa [Nat.add_assoc] using ih (start + 1)
+      have hIndex : (start + 1) + fuel = start + (fuel + 1) := by omega
+      simpa [hIndex] using ih (start + 1)
 
 /-- The increment loop satisfies the operational divergence predicate. -/
 theorem bigStepLoop_diverges :
