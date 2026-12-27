@@ -160,6 +160,78 @@ def runInput [DecidableEq Counter]
   | halt => exact False.elim (hNotHalt hInstruction)
 
 
+
+/-- A halted bounded result always points at an actual halt instruction. -/
+theorem runFuel_halted_final_is_halt [DecidableEq Counter]
+    (machine : CounterMachine Counter Label) :
+    ∀ fuel configuration final,
+      runFuel machine fuel configuration = .halted final →
+      machine.instruction final.label = .halt := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro configuration final h
+      cases hInstruction : machine.instruction configuration.label with
+      | halt =>
+          have hFinal : final = configuration := by
+            simpa [runFuel, hInstruction] using h
+          simpa [hFinal] using hInstruction
+      | increment counter next =>
+          simp [runFuel, hInstruction] at h
+      | zeroOrDecrement counter zeroBranch positiveBranch =>
+          simp [runFuel, hInstruction] at h
+      | emit next =>
+          simp [runFuel, hInstruction] at h
+  | succ fuel ih =>
+      intro configuration final h
+      cases hStep : step machine configuration with
+      | none =>
+          have hFinal : final = configuration := by
+            simpa [runFuel, hStep] using h
+          have hHalt : machine.instruction configuration.label = .halt :=
+            (step_eq_none_iff_halt machine configuration).mp hStep
+          simpa [hFinal] using hHalt
+      | some next =>
+          have hRun : runFuel machine fuel next = .halted final := by
+            simpa [runFuel, hStep] using h
+          exact ih next final hRun
+
+/-- A fuel-exhausted result always points at a non-halt instruction. -/
+theorem runFuel_exhausted_current_is_nonhalt [DecidableEq Counter]
+    (machine : CounterMachine Counter Label) :
+    ∀ fuel configuration current,
+      runFuel machine fuel configuration = .fuelExhausted current →
+      machine.instruction current.label ≠ .halt := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro configuration current h
+      cases hInstruction : machine.instruction configuration.label with
+      | halt =>
+          simp [runFuel, hInstruction] at h
+      | increment counter next =>
+          have hCurrent : current = configuration := by
+            simpa [runFuel, hInstruction] using h
+          simpa [hCurrent] using hInstruction
+      | zeroOrDecrement counter zeroBranch positiveBranch =>
+          have hCurrent : current = configuration := by
+            simpa [runFuel, hInstruction] using h
+          simpa [hCurrent] using hInstruction
+      | emit next =>
+          have hCurrent : current = configuration := by
+            simpa [runFuel, hInstruction] using h
+          simpa [hCurrent] using hInstruction
+  | succ fuel ih =>
+      intro configuration current h
+      cases hStep : step machine configuration with
+      | none =>
+          simp [runFuel, hStep] at h
+      | some next =>
+          have hRun : runFuel machine fuel next = .fuelExhausted current := by
+            simpa [runFuel, hStep] using h
+          exact ih next current hRun
+
+
 /-- Adding one unit of fuel preserves a run that has already halted. -/
 theorem runFuel_halted_mono [DecidableEq Counter]
     (machine : CounterMachine Counter Label) :
