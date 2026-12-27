@@ -168,3 +168,46 @@ example :
     sequential_second_trace
     rfl
 
+
+def sequential_pending_second_machine : CounterMachine Nat Nat where
+  start := 0
+  instruction := fun _ => .increment 1 0
+
+def sequential_pending_second_initial : Configuration Nat Nat where
+  label := 0
+  counters := sequential_transfer_stores.second
+  output := sequential_first_final.output
+
+def sequential_pending_second_trace :
+    Steps sequential_pending_second_machine 0
+      sequential_pending_second_initial sequential_pending_second_initial :=
+  Steps.refl _
+
+/--
+When the second component ends its supplied trace at an active instruction,
+the exact composed budget reports FUEL_EXHAUSTED at that component state.
+-/
+example :
+    runFuel
+      (composeMachine sequential_emit_first_machine
+        sequential_pending_second_machine 0 0)
+      (1 + ((2 * 2 + 1) + 0))
+      (embedFirstConfiguration (fun _ => 0) sequential_first_initial) =
+    .fuelExhausted
+      (embedSecondConfiguration sequential_transfer_stores.first
+        sequential_pending_second_initial) := by
+  exact runFuel_compose_exhausted
+    sequential_emit_first_machine sequential_pending_second_machine
+    0 0 2 1 0
+    sequential_first_initial sequential_first_final
+    sequential_first_trace
+    rfl
+    rfl
+    (fun _ => 0)
+    sequential_pending_second_initial sequential_pending_second_initial
+    rfl
+    rfl
+    rfl
+    sequential_pending_second_trace
+    by decide
+
