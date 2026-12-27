@@ -439,7 +439,6 @@ theorem transfer_loop_target_add
       stores.second secondInput + n :=
   transferStores_second_add firstResult secondInput n stores
 
-e
 
 /-- Concatenate two exact transition traces that share an endpoint. -/
 theorem Steps.append
