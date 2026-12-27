@@ -395,30 +395,32 @@ theorem composeCompiled_preserves_values
   apply (runUntilHaltRegister_mem_iff_RegisterBigStep
     (composeMachine inner.machine outer.machine
       inner.resultCounter outer.inputCounter)
-    (initialCompositionConfiguration inner.machine outer.machine
-      inner.inputCounter input)
+    (initialConfiguration
+      (composeMachine inner.machine outer.machine
+        inner.resultCounter outer.inputCounter)
+      (.inl inner.inputCounter) input)
     (.inr outer.resultCounter) output).2
-  · have hInitial :
-        initialConfiguration
-          (composeMachine inner.machine outer.machine
-            inner.resultCounter outer.inputCounter)
-          (.inl inner.inputCounter) input =
-        initialCompositionConfiguration inner.machine outer.machine
-          inner.inputCounter input := by
-      apply Configuration.ext
-      · rfl
-      · funext counter
-        cases counter with
-        | inl counter =>
-            simp [initialCompositionConfiguration, initialConfiguration,
-              composeMachine, linkedConfiguration]
-        | inr counter =>
-            simp [initialCompositionConfiguration, initialConfiguration,
-              composeMachine, linkedConfiguration]
-      · rfl
-    rw [hInitial]
-    exact composeCompiled_registerBigStep
-      outer inner input intermediate output hInnerBig hOuterBig
+  have hInitial :
+      initialConfiguration
+        (composeMachine inner.machine outer.machine
+          inner.resultCounter outer.inputCounter)
+        (.inl inner.inputCounter) input =
+      initialCompositionConfiguration inner.machine outer.machine
+        inner.inputCounter input := by
+    apply Configuration.ext
+    · rfl
+    · funext counter
+      cases counter with
+      | inl counter =>
+          simp [initialCompositionConfiguration, initialConfiguration,
+            composeMachine, linkedConfiguration]
+      | inr counter =>
+          simp [initialCompositionConfiguration, initialConfiguration,
+            composeMachine, linkedConfiguration]
+    · rfl
+  rw [hInitial]
+  exact composeCompiled_registerBigStep
+    outer inner input intermediate output hInnerBig hOuterBig
 
 /--
 First executable compiler pass. It supports Zero, Successor and recursively
