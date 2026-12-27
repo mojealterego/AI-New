@@ -4,6 +4,9 @@ set -eu
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
+printf '%s\n' "== Static audit unit tests"
+python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
+
 printf '%s\n' "== Static Lean source audit"
 if ! command -v python3 >/dev/null 2>&1; then
   printf '%s\n' "ERROR: python3 is required for the static source audit." >&2
