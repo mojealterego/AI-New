@@ -944,3 +944,19 @@ W `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośr
 - Pozostałe trzy grupy importów są zewnętrznymi modułami Mathlib (`Mathlib`, `Mathlib.Computability.StateTransition`, `Mathlib.Data.Part`); ich rozwiązywanie wymaga Lake i nie jest potwierdzone tym sprawdzeniem drzewa źródeł.
 - `AINew/Tests/CounterMachine.lean` jest importowany przez `AINew.lean` i zawiera 39 przykładów `example`. SHA blobu: `053191f00ddc5066ef99fc9f5c77fa73bef042da`.
 - Kontrola grafu to inspekcja źródeł GitHub, nie Lean elaboration ani kernel proof.
+
+## Checkpoint wykonawczy — Gate 2: monotoniczność paliwa (27 grudnia 2026)
+
+### Zaimplementowane artefakty
+- `AINew/Machine/Counter.lean`: źródłowe twierdzenie `runFuel_halted_mono`. Udowadnia, że po osiągnięciu `halted final` zwiększenie budżetu o jeden nie zmienia konfiguracji końcowej.
+- `scripts/tests/test_counter_machine_oracle.py`: nowa regresja dla identity/double (0–12) oraz addition (0–8 × 0–8); porównuje dokładny budżet z budżetami +1/+2/+9 i wykazuje, że budżet o krok krótszy pozostaje `FUEL_EXHAUSTED`.
+- `docs/COUNTER_MACHINE_ORACLE.md`: opis własności i granic dowodu.
+
+### Status weryfikacji
+- Zmiany zapisane na istniejącej gałęzi `main`; nie zmieniono toolchainu ani zależności.
+- Nowy test nie został uruchomiony; całe 53-metodowe suite oczekuje na wykonanie.
+- Twierdzenie Lean pozostaje SOURCE-READY. Brak Lean 4.33.0/Lake oznacza, że elaboracja, clean build i kernel-check są NOT RUN.
+- Gate 2 pozostaje IN PROGRESS; P0 pozostaje BLOCKED. Żaden status BUILD-PASS ani PROOF-PASS nie został nadany.
+
+### Następny zakres
+Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji końcowej względem budżetu dowolnego większego niż budżet zatrzymania, a następnie przejść do pełnej walidacji semantyki programu strukturalnego. Nie rozpoczynać Minsky bridge przed potwierdzeniem Gate 2.
