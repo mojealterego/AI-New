@@ -4,18 +4,59 @@ set -eu
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
+# Optional durable log. All output is replayed to the caller when this script exits.
+LOG_FILE=\${VERIFY_LOG_FILE:-}
+if [ -n "$LOG_FILE" ]; then
+  case "$LOG_FILE" in
+    /*) ;;
+    *) LOG_FILE="$ROOT_DIR/$LOG_FILE" ;;
+  esac
+  mkdir -p "$(dirname "$LOG_FILE")"
+  exec 3>&1
+  exec >"$LOG_FILE" 2>&1
+  trap 'status=$?; trap - 0; exec 1>&3 2>&1; cat "$LOG_FILE" >&3; exit "$status"' 0
+fi
+
+printf '%s\n' "== Verification environment"
+printf 'UTC timestamp: '
+date -u '+%Y-%m-%dT%H:%M:%SZ'
+printf 'Repository root: %s\n' "$ROOT_DIR"
+printf 'Lean toolchain pin: '
+if [ -f lean-toolchain ]; then
+  cat lean-toolchain
+else
+  printf '%s\n' "MISSING"
+fi
+if command -v uname >/dev/null 2>&1; then
+  printf 'Platform: '
+  uname -srmo
+fi
+if command -v git >/dev/null 2>&1 && git rev-parse --show-toplevel >/dev/null 2>&1; then
+  printf 'Git branch: %s\n' "$(git branch --show-current)"
+  printf 'Git HEAD: %s\n' "$(git rev-parse HEAD)"
+  if [ -n "$(git status --porcelain)" ]; then
+    printf '%s\n' "Git working tree: DIRTY"
+    git status --short
+  else
+    printf '%s\n' "Git working tree: CLEAN"
+  fi
+else
+  printf '%s\n' "Git metadata: unavailable"
+fi
+
 if ! command -v python3 >/dev/null 2>&1; then
   printf '%s\n' "ERROR: python3 is required for the static source audit." >&2
   exit 127
 fi
 
 PYTHON_VERSION=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
-PYTHON_MAJOR=${PYTHON_VERSION%%.*}
-PYTHON_MINOR=${PYTHON_VERSION#*.}
+PYTHON_MAJOR=\${PYTHON_VERSION%%.*}
+PYTHON_MINOR=\${PYTHON_VERSION#*.}
 if [ "$PYTHON_MAJOR" -lt 3 ] || { [ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" -lt 11 ]; }; then
   printf '%s\n' "ERROR: Python 3.11 or newer is required (tomllib is part of the standard library)." >&2
   exit 2
 fi
+printf 'Python: %s\n' "$(python3 --version 2>&1)"
 
 printf '%s\n' "== Static audit unit tests"
 python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
