@@ -294,5 +294,24 @@ class LeanAuditTests(unittest.TestCase):
             self.assertEqual(report["modules_reachable_from_default_target"], 3)
 
 
+    def test_plain_string_interpolation_contexts_are_scanned(self) -> None:
+        for source in (
+            'def result := dbg_trace "value {sorry}"\n',
+            'def result := throwError "invalid value {sorry}"\n',
+            'def result := throwErrorAt ref "invalid value {sorry}"\n',
+            'def result := logNamedError example "failed {sorry}"\n',
+        ):
+            with self.subTest(source=source):
+                masked, errors = audit_lean.mask_non_code(source)
+                self.assertEqual(errors, [])
+                self.assertRegex(masked, r"\bsorry\b")
+
+        ordinary, errors = audit_lean.mask_non_code(
+            'def message : String := "literal {sorry}"\n'
+        )
+        self.assertEqual(errors, [])
+        self.assertNotRegex(ordinary, r"\bsorry\b")
+
+
 if __name__ == "__main__":
     unittest.main()
