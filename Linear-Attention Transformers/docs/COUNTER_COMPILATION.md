@@ -116,6 +116,10 @@ target. It checks:
 - semantic preservation for Zero→Successor and nested Successor composition;
 - explicit rejection of both projections, Pair, primitive recursion and mu.
 
+## Reusable register-copy macro
+
+`AINew/Machine/CounterCopy.lean` supplies a 3-register additive copy primitive. It maps `(source, destination, scratch, output)` to `(source, destination + source, 0, output)`, preserving the source and Emit history. Its exact budget is `5*n+2`; the one-short theorem reaches the final zero-test after `5*n+1` transitions. The macro is now available as a building block, but Cantor pairing/unpairing and arithmetic composition are still unimplemented.
+
 ## Exact proof boundary
 
 This source-level compiler pass has an exact bidirectional `Part`-membership
@@ -124,7 +128,7 @@ The declarations remain uncompiled in the pinned Lean environment.
 
 Still open:
 - verified compilation of both projections;
-- a register-copy and pairing macro for `Nat.pair`;
+- a verified pairing/unpairing macro for `Nat.pair` (the additive source-preserving register-copy primitive now exists in `CounterCopy.lean`);
 - general primitive-recursion loop construction;
 - unbounded minimization/μ-search compilation;
 - verified lowering of every `Program` constructor and preservation of both
