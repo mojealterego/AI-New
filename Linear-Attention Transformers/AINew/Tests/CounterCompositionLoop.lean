@@ -463,3 +463,52 @@ example :
   SequentialLinkedRun.fuel_decomposition_using_firstHaltValue
     sequential_active_decomposition
 
+
+/-! ## Reverse decomposition of prefixes ending before SECOND entry -/
+
+def sequential_active_partial_transfer_prefix :
+    SequentialLinkedPrefix sequential_emit_first_machine
+      sequential_active_second_machine 0 0
+      2 sequential_first_initial (fun _ => 0)
+      (linkedConfiguration (.transfer 1)
+        (decrementStore sequential_first_final.counters 0)
+        (fun _ => 0)
+        1) := by
+  refine SequentialLinkedPrefix.firstStep ?_ ?_ ?_
+  · simp [sequential_emit_first_machine, sequential_first_initial]
+  · simp [step, sequential_emit_first_machine,
+      sequential_first_initial, sequential_first_final]
+  · apply SequentialLinkedPrefix.stopTransfer
+    · simp [sequential_emit_first_machine, sequential_first_final]
+    · simp [sequential_first_final]
+
+/-- A prefix ending midway through transfer is recovered from its exact linked trace. -/
+example :
+    SequentialLinkedPrefix sequential_emit_first_machine
+      sequential_active_second_machine 0 0
+      2 sequential_first_initial (fun _ => 0)
+      (linkedConfiguration (.transfer 1)
+        (decrementStore sequential_first_final.counters 0)
+        (fun _ => 0)
+        1) :=
+  steps_compose_prefix_decompose
+    sequential_emit_first_machine sequential_active_second_machine
+    0 0 2 sequential_first_initial (fun _ => 0)
+    (linkedConfiguration (.transfer 1)
+      (decrementStore sequential_first_final.counters 0)
+      (fun _ => 0)
+      1)
+    (SequentialLinkedPrefix.sound sequential_active_partial_transfer_prefix)
+
+/-- A zero-step trace ending in FIRST is represented without fabricating a transition. -/
+example :
+    SequentialLinkedPrefix sequential_emit_first_machine
+      sequential_active_second_machine 0 0
+      0 sequential_first_initial (fun _ => 0)
+      (embedFirstConfiguration (fun _ => 0) sequential_first_initial) :=
+  steps_compose_prefix_decompose
+    sequential_emit_first_machine sequential_active_second_machine
+    0 0 0 sequential_first_initial (fun _ => 0)
+    (embedFirstConfiguration (fun _ => 0) sequential_first_initial)
+    (Steps.refl _)
+
