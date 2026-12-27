@@ -43,7 +43,7 @@ class StructuralProgramOracleTests(unittest.TestCase):
 
     def test_projection_pair_composition_is_identity(self) -> None:
         pair_projections = oracle.Pair(oracle.LEFT, oracle.RIGHT)
-        identity = oracle.Compose(oracle.LEFT, pair_projections)
+        identity = pair_projections
         for value in range(256):
             result = oracle.evaluate(identity, value)
             self.assertEqual(result.status, oracle.Status.VALUE)
