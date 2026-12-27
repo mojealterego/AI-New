@@ -26,7 +26,7 @@ AI-New keeps the formal result separate from practical execution. Any finite-pre
 - AINew/Machine/StructuredProgram.lean and AINew/Tests/StructuredProgram.lean — partial-recursive AST, Part-valued denotation and Mathlib Nat.Partrec certificate (SOURCE-READY; awaiting Lean build).
 - AINew/Machine/CounterRelocation.lean and AINew/Tests/CounterRelocation.lean — disjoint namespace embedding with one-step and bounded-run preservation theorems (SOURCE-READY; awaiting Lean build).
 - AINew/Machine/CounterComposition.lean and AINew/Tests/CounterComposition.lean — sequential linking of two fragments and register-transfer step contracts (SOURCE-READY; full run-composition proof pending).
-- AINew/Machine/CounterCompositionLoop.lean and AINew/Tests/CounterCompositionLoop.lean — indexed exact transition traces, the `2*n+1` handoff theorem, exact/one-short `runFuel` status and register-preservation contracts (SOURCE-READY; awaiting Lean build). The linker initializes the second block's store to zero and loads the external input only into the selected first-block register.
+- AINew/Machine/CounterCompositionLoop.lean and AINew/Tests/CounterCompositionLoop.lean — indexed exact transition traces, the `2*n+1` handoff theorem, exact/one-short `runFuel` status and register-preservation contracts (SOURCE-READY; awaiting Lean build). The module also contains the finite sequential-composition theorem for first trace + handoff + second trace, exact HALTED/FUEL_EXHAUSTED status and a `runUntilHalt` output-membership result. The linker initializes the second block's store to zero and loads the external input only into the selected first-block register.
 - AINew/Simulation/RouteA.lean — vanilla attention compiler and one-step counter-machine correspondence.
 - AINew/Simulation/Interface.lean — route-independent SimRel/Simulates contract and unbounded run equivalence.
 - AINew/Simulation/RouteAInvariant.lean — Route-A prompt invariant, complete simulation contract, run_eq and run_dom theorems.
@@ -44,6 +44,7 @@ docs/STRUCTURED_PROGRAMS.md — AST constructors, partial denotation, μ-search 
 docs/COUNTER_RELOCATION.md — disjoint counter/label namespace embedding, exact simulation contracts and test evidence.
 docs/COUNTER_COMPOSITION.md — two-fragment linker, transfer protocol, output contract and outstanding proof obligations.
 docs/COUNTER_COMPOSITION_LOOP.md — exact transfer-loop trace, `2*n+1` and one-short fuel semantics, register invariants and test evidence.
+docs/COUNTER_SEQUENTIAL_COMPOSITION.md — finite trace concatenation, exact combined run budget, output accumulation and current partiality/divergence proof gaps.
 
 The current implementation is an independently authored foundation. It does not vendor code from the reference repository.
 
