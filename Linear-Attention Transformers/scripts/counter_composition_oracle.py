@@ -367,3 +367,171 @@ def classify_first_halt_boundary(
         raise ValueError("linked successor does not match the first-halt boundary")
     return kind
 
+@dataclass(frozen=True, slots=True)
+class TransferCycle:
+    """One complete decrement/increment cycle from a first-fragment halt."""
+
+    halt_configuration: LinkedConfiguration
+    transfer_configuration: LinkedConfiguration
+    returned_configuration: LinkedConfiguration
+    source_value_before: int
+
+
+@dataclass(frozen=True, slots=True)
+class LinkedTraceDecomposition:
+    """Phase-aware decomposition of a bounded linked execution."""
+
+    initial: LinkedConfiguration
+    final: LinkedConfiguration
+    status: base.RunStatus
+    transitions: int
+    first_trace: tuple[base.Configuration, ...]
+    transfer_cycles: tuple[TransferCycle, ...]
+    second_trace: tuple[base.Configuration, ...]
+    pending_transfer: LinkedConfiguration | None
+    entered_second: bool
+
+    @property
+    def first_transitions(self) -> int:
+        return max(0, len(self.first_trace) - 1)
+
+    @property
+    def transfer_transitions(self) -> int:
+        return 2 * len(self.transfer_cycles) + (1 if self.pending_transfer is not None else 0)
+
+    @property
+    def second_transitions(self) -> int:
+        return max(0, len(self.second_trace) - 1)
+
+    @property
+    def boundary_transitions(self) -> int:
+        return 1 if self.entered_second else 0
+
+    @property
+    def accounted_transitions(self) -> int:
+        return (
+            self.first_transitions
+            + self.transfer_transitions
+            + self.boundary_transitions
+            + self.second_transitions
+        )
+
+
+def decompose_linked_execution(
+    machine: LinkedMachine,
+    fuel: int,
+    configuration: LinkedConfiguration,
+) -> LinkedTraceDecomposition:
+    """Run and decompose a FIRST-phase linked execution into component traces and handoff cycles.
+
+    The decomposition also represents partial executions: the first component
+    may be unfinished, or the final decrement may have entered TRANSFER without
+    executing its matching increment. No incomplete cycle is misreported as
+    a completed transfer.
+    """
+    if type(fuel) is not int or fuel < 0:
+        raise ValueError("fuel must be a natural number")
+    validate_linked_configuration(machine, configuration)
+    if configuration.phase is not Phase.FIRST:
+        raise ValueError("decomposition must start in the FIRST phase")
+
+    initial = configuration
+    current = configuration
+    remaining = fuel
+    transitions = 0
+    first_trace = [
+        base.Configuration(current.label, current.first_counters, current.output)
+    ]
+    second_trace: list[base.Configuration] = []
+    transfer_cycles: list[TransferCycle] = []
+    pending_transfer: LinkedConfiguration | None = None
+    entered_second = False
+
+    while True:
+        if remaining == 0:
+            if current.phase is Phase.SECOND and isinstance(
+                machine.second.instructions[current.label], base.Halt
+            ):
+                status = base.RunStatus.HALTED
+            else:
+                status = base.RunStatus.FUEL_EXHAUSTED
+            break
+
+        next_state = linked_step(machine, current)
+        if next_state is None:
+            status = base.RunStatus.HALTED
+            break
+
+        if current.phase is Phase.FIRST:
+            instruction = machine.first.instructions[current.label]
+            if isinstance(instruction, base.Halt):
+                if next_state.phase is Phase.TRANSFER:
+                    pending_transfer = current
+                elif next_state.phase is Phase.SECOND:
+                    entered_second = True
+                    second_trace.append(
+                        base.Configuration(
+                            next_state.label,
+                            next_state.second_counters,
+                            next_state.output,
+                        )
+                    )
+                else:
+                    raise AssertionError("first halt transition entered an invalid phase")
+            else:
+                if next_state.phase is not Phase.FIRST:
+                    raise AssertionError("ordinary first-component step left its namespace")
+                first_trace.append(
+                    base.Configuration(
+                        next_state.label,
+                        next_state.first_counters,
+                        next_state.output,
+                    )
+                )
+        elif current.phase is Phase.TRANSFER:
+            if pending_transfer is None:
+                raise AssertionError("transfer phase has no matching first-halt entry")
+            if next_state.phase is not Phase.FIRST:
+                raise AssertionError("transfer controller did not return to the first namespace")
+            transfer_cycles.append(
+                TransferCycle(
+                    halt_configuration=pending_transfer,
+                    transfer_configuration=current,
+                    returned_configuration=next_state,
+                    source_value_before=pending_transfer.first_counters[machine.first_result],
+                )
+            )
+            pending_transfer = None
+        else:
+            if next_state.phase is not Phase.SECOND:
+                raise AssertionError("second-component step left its namespace")
+            second_trace.append(
+                base.Configuration(
+                    next_state.label,
+                    next_state.second_counters,
+                    next_state.output,
+                )
+            )
+
+        current = next_state
+        transitions += 1
+        remaining -= 1
+
+    result = LinkedTraceDecomposition(
+        initial=initial,
+        final=current,
+        status=status,
+        transitions=transitions,
+        first_trace=tuple(first_trace),
+        transfer_cycles=tuple(transfer_cycles),
+        second_trace=tuple(second_trace),
+        pending_transfer=pending_transfer,
+        entered_second=entered_second,
+    )
+    if result.accounted_transitions != transitions:
+        raise AssertionError(
+            "phase decomposition did not account for every transition: "
+            f"{result.accounted_transitions} != {transitions}"
+        )
+    return result
+
