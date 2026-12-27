@@ -70,6 +70,8 @@ class LeanAuditTests(unittest.TestCase):
             ("theorem bad : True := by\n  admit\n", "admit tactic/token"),
             ("axiom bad : True\n", "axiom declaration"),
             ("unsafe axiom bad : True\n", "axiom declaration"),
+            ("public axiom bad : True\n", "axiom declaration"),
+            ("@[simp] public axiom bad : True\n", "axiom declaration"),
             ("noncomputable unsafe axiom bad : True\n", "axiom declaration"),
             ("meta axiom bad : True\n", "axiom declaration"),
             ("@[simp,\n  instance] unsafe axiom bad : True\n", "axiom declaration"),
