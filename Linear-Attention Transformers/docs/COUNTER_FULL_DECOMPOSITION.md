@@ -34,7 +34,7 @@ the only ways to progress from the first component towards the second:
    instruction, not only at `halt`.
 
 The certificate records the final first-counter store separately from the
-second component's final configuration.
+second component's final configuration. It is an inductive `Type` certificate, not a `Prop`: its constructors are inspected to compute exact component and transfer counts. The proof fields stored inside each constructor remain propositions and do not add runtime state.
 
 ### Soundness
 
@@ -69,6 +69,29 @@ This is a full finite-trace decomposition for the stated first-to-second
 boundary condition, including an active second-component endpoint. It is
 stronger than the earlier reverse theorem restricted to terminal second
 starts.
+
+
+### Computed invariants and exact fuel formula
+
+The certificate has total, structurally recursive projections:
+- `firstStepCount`: ordinary steps in the first component;
+- `transferRoundCount`: completed two-transition decrement/increment rounds;
+- `secondStepCount`: steps in the second component after the zero-exit boundary;
+- `firstHaltValue`: value in the designated first result register at the first halt boundary.
+
+The formal invariants are:
+- `SequentialLinkedRun.final_result_zero`: the designated first result register is zero after a complete transfer/decomposition;
+- `SequentialLinkedRun.transferRoundCount_eq_firstHaltValue`: the number of completed transfer rounds equals the value at the first halt boundary;
+- `SequentialLinkedRun.fuel_decomposition`: exact total fuel is `firstStepCount + (2*transferRoundCount + 1 + secondStepCount)`;
+- `SequentialLinkedRun.fuel_decomposition_using_firstHaltValue`: substitutes the original result value directly into the total-length formula.
+
+Thus for an original result value \\(n\\):
+
+\\[
+T = T_{first} + (2n+1) + T_{second}.
+\\]
+
+The active-second regression decomposes six transitions as `1 + (2*2 + 1 + 0)`: one `Emit` in FIRST, two transfer rounds, the zero-exit boundary and zero steps in the active SECOND suffix.
 
 ## Concrete Lean regression
 
