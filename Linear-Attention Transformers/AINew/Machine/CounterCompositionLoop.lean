@@ -2009,11 +2009,13 @@ theorem steps_from_second_decompose
     ∃ finalSecond,
       final = embedSecondConfiguration firstCounters finalSecond ∧
         Steps second fuel initial finalSecond := by
-  induction fuel generalizing final with
+  induction fuel generalizing initial final with
   | zero =>
+      intro initial final trace
       have hEqual := Steps.zero_endpoints_eq trace
       exact ⟨initial, hEqual.symm, Steps.refl _⟩
   | succ fuel ih =>
+      intro initial final trace
       cases trace with
       | tail hStep hRest =>
           obtain ⟨nextOriginal, hOriginal, hEmbedded⟩ :=
