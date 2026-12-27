@@ -996,3 +996,22 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Niezależny harness śladowy: **11 664/11 664 PASS**. Nowa metoda unittest nie została jeszcze uruchomiona w module.
 - Liczba metod repozytorium: 55. Pełny zestaw oczekuje na wykonanie.
 - Lean 4.33.0 elaboration, clean build i kernel-check: NOT RUN. Twierdzenia SOURCE-READY, nie PROOF-PASS.
+
+## Checkpoint wykonawczy — Gate 8: structural partial-recursive programs (27 grudnia 2026)
+
+### Implementacja formalna
+- Dodano `AINew/Machine/StructuredProgram.lean` z AST: zero, successor, projekcje lewa/prawa, pair, compose, primitive recursion i mu.
+- Denotacja jest częściową funkcją `Nat → Part Nat`; wejścia i argumenty wieloargumentowe kodowane są przez przypięte `Nat.pair`/`Nat.unpair`.
+- `partrec_denote` dowodzi, że każda konstrukcja AST należy do `Nat.Partrec`, wykorzystując konstrukcyjne reguły Mathlib (w tym `prec` i `rfind`).
+- Testy Lean `AINew/Tests/StructuredProgram.lean` zostały podłączone do głównego targetu.
+
+### Niezależny oracle
+- Dodano `scripts/structured_program_oracle.py` i 8 metod testowych.
+- Wynik: **8/8 PASS** w normalnym Pythonie i **8/8 PASS** pod `python -O`; `py_compile` PASS.
+- Zakres: kodowanie par, projekcje, kompozycja, identity, rekursja pierwotna i μ-search z rozróżnieniem `SEARCH_LIMIT` od divergence.
+- Bieżące pełne suite: 63 metody; nie uruchomiono go w całości.
+
+### Status i braki
+- Dokumentacja: `docs/STRUCTURED_PROGRAMS.md`.
+- Wszystkie artefakty są na `main`; Lean nadal SOURCE-READY, bez elaboracji/kernel-check.
+- Nie zaimplementowano jeszcze kompilacji AST do `CounterMachine` ani twierdzenia zachowania semantyki. Gate 8 pozostaje IN PROGRESS; P0 BLOCKED.
