@@ -14,7 +14,7 @@ Labels are kept disjoint through `CompositionLabel` constructors:
 - `second label` for the second block;
 - `transfer returnLabel` for the linker controller.
 
-No numeric label remapping or shared counter numbering is assumed.
+No numeric label remapping or shared counter numbering is assumed. `initialCompositionConfiguration` loads the external input into only the selected first-block register and initializes every second-block register to zero.
 
 ## Transfer protocol
 
@@ -29,8 +29,8 @@ original first halt label. This repeats until the first result register is
 zero. Existing content in the second input register is preserved and the
 first result is added to it.
 
-For a value (n), the handoff takes exactly (2n+1) transitions:
-(n) decrement/transfer pairs, followed by one final zero branch.
+For a value \(n\), the handoff takes exactly \(2n+1\) transitions:
+\(n\) decrement/transfer pairs, followed by one final zero branch.
 The transfer does not change the global output count.
 
 The output field is shared and additive across both fragments. Therefore the
