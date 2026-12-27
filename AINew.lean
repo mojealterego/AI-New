@@ -13,3 +13,4 @@ import AINew.Simulation.RouteAInvariant
 import AINew.Simulation.RouteB
 import AINew.Simulation.RouteBInvariant
 import AINew.Tests.RouteB
+import AINew.Tests.CounterMachine
