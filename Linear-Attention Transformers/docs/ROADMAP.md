@@ -4,7 +4,7 @@ Statusy: DONE wyłącznie po wykonaniu i sprawdzeniu; IN PROGRESS dla aktywnej i
 
 ## Gate 0 — Source and reproducibility baseline
 
-Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 14 testów semantyki maszyn, 8 testów programów strukturalnych, 3 testy relokacji maszyn, 6 testów kompozycji maszyn i 5 testów integracyjnych `verify.sh` (łącznie 72 metody) są przygotowane, ale nie zastępują builda.
+Status: BLOCKED — clean build nie może zostać uruchomiony w bieżącym środowisku (brak Lean/Lake i niedostępny DNS do GitHub); audyt statyczny, 23 testy audytora, 8 testów niezależnej symulacji, 5 testów oracle matematycznego, 14 testów semantyki maszyn, 8 testów programów strukturalnych, 3 testy relokacji maszyn, 8 testów kompozycji maszyn i 5 testów integracyjnych `verify.sh` (łącznie 74 metody) są przygotowane, ale nie zastępują builda.
 
 Zakres:
 - [x] przeanalizować dostarczony PDF arXiv:2612.39772v1;
@@ -66,7 +66,7 @@ Zakres:
 - [x] uogólnić własność na dowolny przyrost paliwa przez indukcję: `runFuel_halted_mono_add` (SOURCE-READY, kernel-check oczekuje).
 - [x] dodać niezależną regresję monotoniczności paliwa dla identity/double (0–12) i addition (81 par 0–8), w tym budżet dokładny, +1/+2/+9 i budżet o krok za krótki (test dodany; wykonanie oczekuje).
 - [x] uruchomić 13-metodowy oracle maszyn w odizolowanym harnessie na podstawie bieżących plików main: 13/13 PASS normalnie, 13/13 PASS pod `python -O`, `py_compile` PASS (nie jest to pełny checkout repozytorium);
-- [ ] uruchomić wszystkie 72 metody testowe w pełnym zestawie repozytorium;
+- [ ] uruchomić wszystkie 74 metody testowe w pełnym zestawie repozytorium;
 - [x] dodać twierdzenia, że wynik `halted` wskazuje instrukcję halt, a `fuelExhausted` instrukcję niehaltingową (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać i uruchomić wyczerpujący test tych statusów: 162 maszyny, 1 944 konfiguracje, 11 664 przebiegi dla paliwa 0–5 (11 664/11 664 PASS w izolowanym harnessie);
 
@@ -192,7 +192,12 @@ Zakres:
 - [x] udowodnić kierunkowe twierdzenie dla skończonych śladów: `compose_steps_of_sequential_steps` skleja pierwszy ślad, transfer `2*n+1` i drugi ślad; `runFuel_compose_of_sequential_steps` wyznacza dokładny budżet sumaryczny (SOURCE-READY, kernel-check oczekuje);
 - [x] dowieść statusu końcowego skomponowanego `runFuel`: `runFuel_compose_halted` oraz `runFuel_compose_exhausted` rozróżniają terminalny `halt` od aktywnej instrukcji drugiego fragmentu (SOURCE-READY, kernel-check oczekuje);
 - [x] powiązać wynik skończonego złożenia z semantyką częściową: `runUntilHalt_compose_mem` daje przynależność wyjścia do `Part` dla dwóch zakończonych śladów (SOURCE-READY, kernel-check oczekuje);
-- [ ] udowodnić odwrotną dekompozycję wszystkich śladów linkera oraz pełną równoważność semantyk częściowych w obie strony, w tym zachowanie i odbicie divergence;
+- [x] odwrócić symulację śladów pozostających w przestrzeni pierwszego fragmentu przez `FirstNamespaceTrace` i `firstNamespaceTrace_iff_steps` (SOURCE-READY, kernel-check oczekuje);
+- [x] odwrócić symulację całych śladów drugiego fragmentu przez `steps_second_fragment_iff` oraz pojedynczy krok przez `step_second_fragment_inv` (SOURCE-READY, kernel-check oczekuje);
+- [x] dodać odwrotne klasyfikatory przejścia kontrolera transferu i granicy `halt`: `step_transfer_inv`, `step_first_halt_inv`;
+- [x] dowieść jednoznaczności stanu i długości dwóch śladów kończących się w stanie terminalnym (`Steps.final_unique`, `Steps.length_unique_of_halted_final`);
+- [x] odwrócić transfer do terminalnego wejścia drugiego komponentu: `transfer_loop_terminal_trace_unique` dowodzi jedynego stanu końcowego i długości `2*n+1` (SOURCE-READY, ograniczenie: `second.start` musi być `halt`);
+- [ ] udowodnić odwrotną dekompozycję dowolnego śladu linkera, także gdy `second.start` jest aktywny, oraz pełną równoważność semantyk częściowych w obie strony, w tym zachowanie i odbicie divergence;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [ ] semantyka big-step zachowująca divergence;
 - [ ] kompilacja programów strukturalnych do płaskich maszyn `CounterMachine`;
