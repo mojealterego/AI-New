@@ -123,7 +123,16 @@ theorem step_first_halt_positive
           if counter = firstResult then firstCounters counter - 1
           else firstCounters counter)
         secondCounters output) := by
-  simp [step, composeMachine, linkedConfiguration, hHalt, hPositive]
+  apply Option.some.inj
+  apply Configuration.ext
+  · rfl
+  · funext current
+    cases current with
+    | inl counter =>
+        simp [step, composeMachine, linkedConfiguration, hHalt, hPositive]
+    | inr counter =>
+        simp [step, composeMachine, linkedConfiguration, hHalt, hPositive]
+  · rfl
 
 /-- The transfer controller increments the second input and returns to the first halt site. -/
 theorem step_transfer
@@ -145,7 +154,16 @@ theorem step_transfer
           if counter = secondInput then secondCounters counter + 1
           else secondCounters counter)
         output) := by
-  simp [step, composeMachine, linkedConfiguration]
+  apply Option.some.inj
+  apply Configuration.ext
+  · rfl
+  · funext current
+    cases current with
+    | inl counter =>
+        simp [step, composeMachine, linkedConfiguration]
+    | inr counter =>
+        simp [step, composeMachine, linkedConfiguration]
+  · rfl
 
 /-- The first block's counter namespace is unchanged by linking. -/
 @[simp] theorem linked_first_counter
