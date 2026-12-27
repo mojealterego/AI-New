@@ -949,6 +949,7 @@ W `AINew/Tests/RouteB.lean` dodano przykłady ścisłego zwycięzcy dla bezpośr
 
 ### Zaimplementowane artefakty
 - `AINew/Machine/Counter.lean`: źródłowe twierdzenie `runFuel_halted_mono`. Udowadnia, że po osiągnięciu `halted final` zwiększenie budżetu o jeden nie zmienia konfiguracji końcowej.
+- Ten krok rozszerzono o `runFuel_halted_mono_add`, dowodzące stabilności dla dowolnego dodatkowego budżetu `extra`, indukcyjnie wykorzystując lemat jednoetapowy.
 - `scripts/tests/test_counter_machine_oracle.py`: nowa regresja dla identity/double (0–12) oraz addition (0–8 × 0–8); porównuje dokładny budżet z budżetami +1/+2/+9 i wykazuje, że budżet o krok krótszy pozostaje `FUEL_EXHAUSTED`.
 - `docs/COUNTER_MACHINE_ORACLE.md`: opis własności i granic dowodu.
 
