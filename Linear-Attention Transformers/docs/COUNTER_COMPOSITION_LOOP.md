@@ -85,6 +85,6 @@ checking are **NOT RUN**. The declarations are SOURCE-READY only, not
 BUILD-PASS or PROOF-PASS. The next required verification is the pinned Lean
 build and kernel replay, followed by the full 76-method Python suite.
 
-## Full FIRST-to-SECOND decomposition
+## Phase-complete prefix decomposition
 
-`steps_compose_decompose` covers any finite exact linked trace whose initial state is embedded in the first component and whose endpoint is embedded in the second component. It does not require the second endpoint to be a halt state. See `docs/COUNTER_FULL_DECOMPOSITION.md` for the grammar, concrete active-second regression and explicit remaining boundary for prefixes that stop in FIRST or TRANSFER.
+`SequentialLinkedPrefix` now handles any finite linked prefix beginning in FIRST. Its endpoints may be in FIRST (`stopFirst`), midway through TRANSFER after the source decrement (`stopTransfer`), after any number of full transfer rounds (`transferRound`), or in SECOND after a zero-exit (`enterSecond`). `SequentialLinkedPrefix.sound` maps the certificate to a `Steps` trace; `steps_from_second_decompose` inverts arbitrary SECOND suffixes; `steps_compose_prefix_decompose` recovers the full certificate from every finite linked prefix, independent of endpoint phase. Lean regressions cover a zero-step FIRST endpoint, a partial TRANSFER endpoint and an active SECOND endpoint. See `docs/COUNTER_FULL_DECOMPOSITION.md` for the exact grammar and proof boundary.
