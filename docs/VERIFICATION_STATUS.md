@@ -150,7 +150,7 @@ Zaimplementować Route C jako osobny moduł: stały key/query, BOS flag, licznik
 
 ### Execution boundary
 
-No paid cloud sandbox or paid compute job was started. Fresh environment probe: Debian 13, Python 3.13.5, no `lean`, `lake`, `elan`, Docker, Podman or Nix. DNS lookup for `github.com` failed; HTTPS also failed when attempted against a fixed GitHub IP. The active host therefore cannot fetch the pinned toolchain or Mathlib. Consequently, Mathlib resolution, Lean elaboration, `lake build` and kernel replay remain NOT RUN. The next valid action is to execute `sh scripts/verify.sh` in an environment that already has network access and can install/use the pinned Lean toolchain; no source-level check is a substitute.
+No paid cloud sandbox or paid compute job was started. Fresh environment probe: Debian 13, Python 3.13.5, no `lean`, `lake`, `elan`, Docker, Podman or Nix. A filesystem-level executable search under `/root`, `/home`, `/usr/local`, `/opt` and `/usr/lib` also found no Lean/Lake/Elan binaries. DNS lookup for `github.com` failed; HTTPS also failed when attempted against a fixed GitHub IP. The active host therefore cannot fetch the pinned toolchain or Mathlib. Consequently, Mathlib resolution, Lean elaboration, `lake build` and kernel replay remain NOT RUN. The next valid action is to execute `sh scripts/verify.sh` in an environment that already has network access and can install/use the pinned Lean toolchain; no source-level check is a substitute.
 
 ### Current source status
 
