@@ -56,7 +56,11 @@ reconstruct the output history.
   `runFuel` and `StateTransition.eval`.
 
 These forward results are now complemented by complete finite-trace decomposition for the FIRST-to-SECOND boundary:
-`SequentialLinkedRun` records ordinary first-component steps, each full transfer round, the zero-exit boundary and any finite second-component suffix. `SequentialLinkedRun.sound` constructs a linked `Steps` trace from that certificate. Conversely, `steps_compose_decompose` recovers the certificate from every finite linked trace whose start is in FIRST and endpoint is in SECOND. The theorem includes active second endpoints. `steps_second_preserves_first` proves that the second suffix cannot alter the preserved first register store. Traces that end before entering SECOND and two-way divergence equivalence remain open.
+`SequentialLinkedRun` records ordinary first-component steps, each full transfer round, the zero-exit boundary and any finite second-component suffix. `SequentialLinkedRun.sound` constructs a linked `Steps` trace from that certificate. Conversely, `steps_compose_decompose` recovers the certificate from every finite linked trace whose start is in FIRST and endpoint is in SECOND. The theorem includes active second endpoints. `steps_second_preserves_first` proves that the second suffix cannot alter the preserved first register store. Reverse decomposition of every finite prefix is now provided by `SequentialLinkedPrefix` and `steps_compose_prefix_decompose`, including prefixes ending in FIRST or TRANSFER. Two-way equivalence of unbounded divergence remains open.
+
+## Phase-complete prefix decomposition
+
+`SequentialLinkedPrefix` is a data certificate with endpoints in any of the three linker phases. `stopFirst` represents a zero-step FIRST endpoint; `firstStep` appends an ordinary first-component step; `stopTransfer` records the decrement into TRANSFER before the matching increment; `transferRound` records both transfer steps; and `enterSecond` records the zero-exit plus any finite SECOND suffix. `SequentialLinkedPrefix.sound` provides forward trace construction, while `steps_from_second_decompose` and `steps_compose_prefix_decompose` recover the certificate from any finite linked prefix starting in FIRST. Thus prefixes ending in FIRST, TRANSFER or SECOND are covered, including an active SECOND endpoint. Only two-way unbounded partiality and divergence equivalence remain open.
 
 ## Exact transition accounting
 
