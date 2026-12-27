@@ -512,3 +512,18 @@ example :
     (embedFirstConfiguration (fun _ => 0) sequential_first_initial)
     (Steps.refl _)
 
+
+/-- The same prefix grammar recovers the full trace ending at an active SECOND instruction. -/
+example :
+    SequentialLinkedPrefix sequential_emit_first_machine
+      sequential_active_second_machine 0 0
+      6 sequential_first_initial (fun _ => 0)
+      (embedSecondConfiguration sequential_active_first_store
+        sequential_active_second_final) :=
+  steps_compose_prefix_decompose
+    sequential_emit_first_machine sequential_active_second_machine
+    0 0 6 sequential_first_initial (fun _ => 0)
+    (embedSecondConfiguration sequential_active_first_store
+      sequential_active_second_final)
+    (SequentialLinkedRun.sound sequential_active_decomposition)
+
