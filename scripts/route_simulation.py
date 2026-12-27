@@ -69,10 +69,8 @@ class Machine:
             else:
                 raise ValueError(f"invalid instruction encoding: {instruction}")
 
-        # Counter IDs are zero-based; holes are allowed and create unused slots.
-        counter_count = max(counter_references, default=-1) + 1
-        if any(counter >= counter_count for counter in counter_references):
-            raise ValueError("counter reference is outside the inferred counter store")
+        # Counter IDs are zero-based; gaps are permitted because unused slots
+        # can still be present in a caller-provided configuration.
 
 
 def validate_configuration(machine: Machine, config: Configuration) -> None:
@@ -84,6 +82,13 @@ def validate_configuration(machine: Machine, config: Configuration) -> None:
         raise ValueError("configuration label is outside the machine")
     if not isinstance(counters, tuple) or any(not _is_natural(value) for value in counters):
         raise ValueError("counter store must be a tuple of non-negative integers")
+    required_counters = [
+        instruction[1]
+        for instruction in machine.instructions
+        if instruction[0] in {"inc", "test"}
+    ]
+    if required_counters and len(counters) <= max(required_counters):
+        raise ValueError("counter store does not contain every machine counter")
     if not _is_natural(output):
         raise ValueError("output count must be a non-negative integer")
 
@@ -166,6 +171,8 @@ def apply_operation(operation: Operation, counters: tuple[int, ...]) -> tuple[in
     if not isinstance(counters, tuple) or any(not _is_natural(value) for value in counters):
         raise ValueError("counter store must be a tuple of non-negative integers")
     kind = operation[0]
+    if not isinstance(kind, str):
+        raise ValueError(f"unknown operation encoding: {operation}")
     if kind in {"noop", "emit"}:
         if len(operation) != 1:
             raise ValueError(f"invalid operation encoding: {operation}")
@@ -207,6 +214,7 @@ def apply_token(machine: Machine, input_counter: int,
 
 
 def machine_step(machine: Machine, config: Configuration) -> Configuration | None:
+    validate_configuration(machine, config)
     label, counters, output = config
     instruction = machine.instructions[label]
     if instruction[0] == "halt":
@@ -231,6 +239,7 @@ def machine_step(machine: Machine, config: Configuration) -> Configuration | Non
 
 def route_a_score(machine: Machine, label: int,
                   counters: tuple[int, ...], candidate: Token) -> int:
+    validate_configuration(machine, (label, counters, 0))
     score = int(positive_branch_token(machine, label) == candidate)
     for current_label, instruction in enumerate(machine.instructions):
         tested_counter = instruction[1] if instruction[0] == "test" else None
@@ -259,6 +268,12 @@ def decision_value(increments: int, decrements: int) -> Fraction:
 def route_b_score(machine: Machine, label: int,
                   increments: tuple[int, ...], decrements: tuple[int, ...],
                   candidate: Token) -> Fraction:
+    if not _is_natural(label) or label >= len(machine.instructions):
+        raise ValueError("score label is outside the machine")
+    if not isinstance(increments, tuple) or any(not _is_natural(value) for value in increments):
+        raise ValueError("increment store must be a tuple of non-negative integers")
+    if not isinstance(decrements, tuple) or any(not _is_natural(value) for value in decrements):
+        raise ValueError("decrement store must be a tuple of non-negative integers")
     if len(increments) != len(decrements):
         raise ValueError("increment and decrement stores must have equal length")
     zero = zero_branch_token(machine, label)
