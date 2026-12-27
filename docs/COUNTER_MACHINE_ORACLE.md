@@ -39,12 +39,13 @@ The finite tests are executable evidence for the Python reference model and its 
 
 ## Fuel monotonicity checkpoint
 
-The Lean counter semantics now includes the source-level theorem
-`runFuel_halted_mono`: if a bounded execution has returned
-`RunResult.halted final`, adding one transition of fuel returns the same
-halted configuration. The proof follows the evaluator recursion and separates
-the zero-fuel case from the transition case. It does not identify fuel
-exhaustion with divergence.
+The Lean counter semantics now includes two source-level theorems:
+`runFuel_halted_mono` proves stability after adding one transition, and
+`runFuel_halted_mono_add` lifts that result by induction to **any additional
+natural-number fuel budget**. If a bounded execution has returned
+`RunResult.halted final`, every larger budget returns the same final
+configuration. The proof separates the zero-fuel case from the recursive
+transition case. It does not identify fuel exhaustion with divergence.
 
 The Python regression module now contains a twelfth test method. It checks
 identity and double for inputs 0–12 and addition for all 81 pairs in 0–8:
