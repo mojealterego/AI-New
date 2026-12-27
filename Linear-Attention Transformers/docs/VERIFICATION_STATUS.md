@@ -340,3 +340,14 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - `SequentialLinkedRun.fuel_decomposition` dowodzi dokładnego rozkładu paliwa: `firstStepCount + (2*transferRoundCount + 1 + secondStepCount)`; `fuel_decomposition_using_firstHaltValue` podstawia bezpośrednio wartość `n`.
 - Dodano trzy przykłady dla aktywnego złożenia: jedna instrukcja FIRST, dwie rundy transferu, zero instrukcji SECOND; dokładny budżet to `1 + (2*2 + 1 + 0) = 6`.
 - To są kolejne deklaracje źródłowe. Lean 4.33.0 elaboracja, `lake build`, kernel-check oraz testy Python nadal NOT RUN; nie oznaczam żadnej z nich jako PROOF-PASS.
+
+## Aktualizacja — dekompozycja każdego skończonego prefiksu FIRST/TRANSFER/SECOND (27 grudnia 2026)
+
+- Dodano `SequentialLinkedPrefix` jako obliczalny certyfikat w `Type`. Konstruktor `stopFirst` reprezentuje zerowy prefiks w FIRST; `firstStep` zwykły krok pierwszego programu; `stopTransfer` pojedynczy krok dekrementacji do fazy TRANSFER; `transferRound` pełną parę dekrementacja/inkrementacja; `enterSecond` zero-exit i dowolny skończony suffix drugiego programu.
+- `SequentialLinkedPrefix.sound` dowodzi, że każdy certyfikat generuje dokładny ślad linkera.
+- `steps_from_second_decompose` odwraca dowolny suffix rozpoczynający się w SECOND i odzyskuje źródłowy ślad drugiej maszyny oraz jego końcową konfigurację.
+- `steps_compose_prefix_decompose` dowodzi odwrotnej dekompozycji dla każdego skończonego śladu zaczynającego się w FIRST, niezależnie od fazy końcowej. Dowód rozróżnia stop w FIRST, pojedynczy krok do TRANSFER, kompletne rundy transferu i przejście do SECOND.
+- Dodano przykłady Lean: zerowy prefiks w FIRST, prefiks kończący się w TRANSFER po dekrementacji i pełny prefiks kończący się w aktywnym SECOND.
+- Wcześniejszy `steps_compose_decompose` pozostaje wyspecjalizowanym twierdzeniem dla pełnego crossing FIRST→SECOND; nowy `steps_compose_prefix_decompose` obejmuje wszystkie fazy endpointu.
+- Liczba metod Python pozostaje **76** (10 w oracle kompozycji); nowych metod unittest nie dodano i pełny zestaw nadal NOT RUN.
+- **Zakres nadal otwarty:** dwukierunkowa równoważność semantyki nieograniczonej oraz zachowanie/odbicie divergence. Lean 4.33.0 elaboracja, `lake build`, kernel-check pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS, P0 BLOCKED.
