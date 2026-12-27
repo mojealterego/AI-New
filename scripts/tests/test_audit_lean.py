@@ -71,6 +71,8 @@ class LeanAuditTests(unittest.TestCase):
             ("axiom bad : True\n", "axiom declaration"),
             ("unsafe axiom bad : True\n", "axiom declaration"),
             ("noncomputable unsafe axiom bad : True\n", "axiom declaration"),
+            ("meta axiom bad : True\n", "axiom declaration"),
+            ("@[simp,\n  instance] unsafe axiom bad : True\n", "axiom declaration"),
             ("partial axiom bad : True\n", "axiom declaration"),
             ("nonrec axiom bad : True\n", "axiom declaration"),
             ("@[simp] unsafe axiom bad : True\n", "axiom declaration"),
@@ -96,7 +98,7 @@ class LeanAuditTests(unittest.TestCase):
             root = Path(directory)
             create_project(root)
             (root / "AINew.lean").write_text(
-                "import AINew.Missing\n", encoding="utf-8"
+                "meta import AINew.Missing\n", encoding="utf-8"
             )
             report = audit_lean.audit(root)
             self.assertTrue(
