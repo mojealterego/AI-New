@@ -9,6 +9,14 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 127
 fi
 
+PYTHON_VERSION=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+PYTHON_MAJOR=${PYTHON_VERSION%%.*}
+PYTHON_MINOR=${PYTHON_VERSION#*.}
+if [ "$PYTHON_MAJOR" -lt 3 ] || { [ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" -lt 11 ]; }; then
+  printf '%s\n' "ERROR: Python 3.11 or newer is required (tomllib is part of the standard library)." >&2
+  exit 2
+fi
+
 printf '%s\n' "== Static audit unit tests"
 python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
 
