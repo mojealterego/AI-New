@@ -1,0 +1,107 @@
+# Sequential composition of counter-machine traces
+
+## Composition contract
+
+The linker combines two deterministic counter machines using disjoint
+counter namespaces (`Sum FirstCounter SecondCounter`) and disjoint labels
+(`CompositionLabel.first`, `second`, and `transfer`).
+
+A sequential execution is described by three finite traces:
+
+1. The first machine runs from `firstInitial` to `firstFinal`.
+   The final first-machine instruction must be `halt`, and the designated
+   result register must contain \(n\).
+2. The linker transfers exactly \(n\) into the selected second input
+   register in \(2n+1\) transitions.
+3. The second machine runs from its exact post-transfer initial configuration
+   to `secondFinal`.
+
+The complete linked trace has length
+
+\[
+T = T_1 + (2n+1) + T_2.
+\]
+
+The second component's initial configuration is constrained to:
+- label = `second.start`;
+- counter store = the second store after the exact transfer;
+- output = the first component's final output.
+
+The output counter is shared. Thus `Emit` instructions in the first component
+are preserved into the second component; the linker does not clear or
+reconstruct the output history.
+
+## Formal results
+
+`AINew/Machine/CounterCompositionLoop.lean` now contains:
+
+- `Steps.append`: concatenates two exact traces with a shared endpoint.
+- `steps_first_fragment`: transports any finite first-component trace into
+  the linked machine. The first-component halt instruction is excluded from
+  the trace because the linker replaces it with the transfer controller.
+- `steps_second_fragment`: transports any finite second-component trace,
+  including its terminal halt, into the linked machine.
+- `compose_steps_of_sequential_steps`: proves the full linked trace by
+  concatenating first trace, transfer trace, and second trace.
+- `runFuel_compose_of_sequential_steps`: proves that the exact combined
+  budget agrees with the zero-fuel observation at the final linked state.
+- `runFuel_compose_halted`: if the second trace ends at halt, the exact
+  combined budget returns `RunResult.halted`.
+- `runFuel_compose_exhausted`: if the second trace ends at a non-halt
+  instruction, the exact combined budget returns `RunResult.fuelExhausted`
+  at that final linked state.
+- `runUntilHalt_compose_mem`: if both component traces are finite and the
+  second trace ends at halt, the final output belongs to the linked machine's
+  unbounded `Part` output. This uses the existing equivalence between
+  `runFuel` and `StateTransition.eval`.
+
+These are forward simulation theorems under explicit finite-trace premises.
+They do not yet establish the converse decomposition of every linked run,
+nor prove that a component diverges iff the linked machine diverges.
+
+## Lean regression example
+
+`AINew/Tests/CounterCompositionLoop.lean` includes a concrete end-to-end
+example:
+
+- first component executes `Emit` once and halts with value 2 in its result
+  register;
+- linker transfers the value in exactly five transitions;
+- second component increments its own register and halts;
+- the complete exact budget is \(1+5+1=7\);
+- final output remains 1, demonstrating that the first component's `Emit`
+  effect is preserved through linking.
+
+A second example ends the second trace at an active instruction and checks
+that the exact budget returns `fuelExhausted`. A third uses
+`runUntilHalt_compose_mem` to establish membership in the unbounded partial
+output.
+
+## Python regression
+
+The existing test
+`scripts/tests/test_counter_composition_oracle.py::test_composed_register_identity_then_double`
+now splits each of the 257 input runs at the first fragment's exact boundary
+\(2n+1\). It checks that:
+- the prefix is at the first fragment's halt label with result register \(n\);
+- the suffix, started from that exact intermediate state with the remaining
+  budget, yields exactly the same final configuration as the unsplit run.
+
+The test count remains six methods in this module and 72 methods in the full
+repository test inventory. The changed remote unittest source has not yet
+been run as a complete checkout in this session.
+
+## Verification boundary
+
+The Lean modules are source additions connected to the default
+`AINew.lean` target. Lean 4.33.0 elaboration, `lake build` and kernel replay
+remain **NOT RUN** because the pinned toolchain is unavailable in the current
+execution environment. Do not treat source-level presence as PROOF-PASS.
+
+Still open:
+- reverse simulation: every finite linked trace decomposes into the
+  corresponding component traces and the canonical transfer loop;
+- equivalence of unbounded partial results in both directions;
+- divergence preservation and reflection;
+- a compiler from each `StructuredProgram` constructor to these linked
+  machine fragments.
