@@ -10,7 +10,7 @@ transfer controller are disjoint by CompositionLabel constructors.
 
 The transfer consumes one unit from the first result counter and increments
 the second input counter. The first halt label is retained as the return
-address, so a single transfer instruction can implement the complete loop.
+address, so a single transfer instruction implements the transfer loop.
 
 The output field is global and additive across both fragments. Structural
 program compilers must use result counters rather than Emit when composing
@@ -32,6 +32,8 @@ inductive CompositionLabel (FirstLabel : Type u) (SecondLabel : Type v) where
 
 /-- A linked machine configuration with disjoint counter stores. -/
 def linkedConfiguration
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
     (label : CompositionLabel FirstLabel SecondLabel)
     (firstCounters : FirstCounter → Nat)
     (secondCounters : SecondCounter → Nat)
@@ -41,14 +43,11 @@ def linkedConfiguration
   label := label
   counters := Sum.elim firstCounters secondCounters
   output := output
-where
-  FirstCounter : Type w
-  SecondCounter : Type x
-  FirstLabel : Type u
-  SecondLabel : Type v
 
 /-- Link two fragments and transfer firstResult into secondInput at the boundary. -/
 def composeMachine
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter] [DecidableEq SecondCounter]
     (first : CounterMachine FirstCounter FirstLabel)
     (second : CounterMachine SecondCounter SecondLabel)
@@ -81,8 +80,10 @@ def composeMachine
     | .transfer returnLabel =>
         .increment (.inr secondInput) (.first returnLabel)
 
-/-- The first block's halt becomes the first transfer test. -/
+/-- The first block's halt becomes a transfer test; zero jumps to the second block. -/
 theorem step_first_halt_zero
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter] [DecidableEq SecondCounter]
     (first : CounterMachine FirstCounter FirstLabel)
     (second : CounterMachine SecondCounter SecondLabel)
@@ -102,6 +103,8 @@ theorem step_first_halt_zero
 
 /-- A positive first result is decremented before entering the transfer controller. -/
 theorem step_first_halt_positive
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter] [DecidableEq SecondCounter]
     (first : CounterMachine FirstCounter FirstLabel)
     (second : CounterMachine SecondCounter SecondLabel)
@@ -124,6 +127,8 @@ theorem step_first_halt_positive
 
 /-- The transfer controller increments the second input and returns to the first halt site. -/
 theorem step_transfer
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
     [DecidableEq FirstCounter] [DecidableEq SecondCounter]
     (first : CounterMachine FirstCounter FirstLabel)
     (second : CounterMachine SecondCounter SecondLabel)
@@ -142,26 +147,28 @@ theorem step_transfer
         output) := by
   simp [step, composeMachine, linkedConfiguration]
 
-/-- The linked machine preserves the original two counter namespaces. -/
+/-- The first block's counter namespace is unchanged by linking. -/
 @[simp] theorem linked_first_counter
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    (label : CompositionLabel FirstLabel SecondLabel)
     (firstCounters : FirstCounter → Nat)
     (secondCounters : SecondCounter → Nat)
+    (output : Nat)
     (counter : FirstCounter) :
     (linkedConfiguration label firstCounters secondCounters output).counters (.inl counter) =
       firstCounters counter := rfl
-where
-  label : CompositionLabel FirstLabel SecondLabel := .first default
-  output : Nat := 0
 
-/-- The linked machine preserves the second counter namespace. -/
+/-- The second block's counter namespace is unchanged by linking. -/
 @[simp] theorem linked_second_counter
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    (label : CompositionLabel FirstLabel SecondLabel)
     (firstCounters : FirstCounter → Nat)
     (secondCounters : SecondCounter → Nat)
+    (output : Nat)
     (counter : SecondCounter) :
     (linkedConfiguration label firstCounters secondCounters output).counters (.inr counter) =
       secondCounters counter := rfl
-where
-  label : CompositionLabel FirstLabel SecondLabel := .second default
-  output : Nat := 0
 
 end AINew.Machine.CounterComposition
