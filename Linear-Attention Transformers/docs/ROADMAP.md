@@ -197,7 +197,12 @@ Zakres:
 - [x] dodać odwrotne klasyfikatory przejścia kontrolera transferu i granicy `halt`: `step_transfer_inv`, `step_first_halt_inv`;
 - [x] dowieść jednoznaczności stanu i długości dwóch śladów kończących się w stanie terminalnym (`Steps.final_unique`, `Steps.length_unique_of_halted_final`);
 - [x] odwrócić transfer do terminalnego wejścia drugiego komponentu: `transfer_loop_terminal_trace_unique` dowodzi jedynego stanu końcowego i długości `2*n+1` (SOURCE-READY, ograniczenie: `second.start` musi być `halt`);
-- [ ] udowodnić odwrotną dekompozycję dowolnego śladu linkera, także gdy `second.start` jest aktywny, oraz pełną równoważność semantyk częściowych w obie strony, w tym zachowanie i odbicie divergence;
+- [x] zdefiniować gramatykę `SequentialLinkedRun` z trzema konstruktorami: zwykły krok pierwszego fragmentu, pełna runda transferu oraz wejście do drugiego fragmentu z dowolnym skończonym suffixem (SOURCE-READY, kernel-check oczekuje);
+- [x] dowieść `SequentialLinkedRun.sound`: każdy certyfikat dekompozycji daje dokładny ślad linkera;
+- [x] dowieść `steps_compose_decompose`: każdy skończony ślad rozpoczynający się w pierwszym namespace i kończący w drugim rozkłada się na zwykłe kroki pierwszego programu, wszystkie kompletne rundy transferu, zero-exit i ślad drugiego programu; endpoint drugiego programu może być aktywny (SOURCE-READY, kernel-check oczekuje);
+- [x] dowieść zachowania pierwszej przestrzeni liczników podczas dowolnego suffixu drugiego programu przez `steps_second_preserves_first`;
+- [x] dodać oracle `decompose_linked_execution` z reprezentacją pełnych cykli transferu oraz częściowych przebiegów FIRST/TRANSFER/SECOND; dodać 2 regresje dekompozycji dla pełnych, aktywnych i częściowych stanów (dodane, wykonanie oczekuje);
+- [ ] dodać jednolitą gramatykę i odwrotną dekompozycję także dla śladów kończących się przed wejściem do drugiego namespace (w FIRST lub w połowie TRANSFER), a następnie udowodnić pełną równoważność semantyk częściowych w obie strony, w tym zachowanie i odbicie divergence;
 - [ ] elaboracja Lean 4.33.0 i kernel-check AST oraz przykładów;
 - [ ] semantyka big-step zachowująca divergence;
 - [ ] kompilacja programów strukturalnych do płaskich maszyn `CounterMachine`;
