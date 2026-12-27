@@ -18,7 +18,7 @@ FORBIDDEN = (
     (re.compile(r"\bsorry\b"), "sorry tactic/token"),
     (re.compile(r"\bsorryAx\b"), "direct sorryAx reference"),
     (re.compile(r"\badmit\b"), "admit tactic/token"),
-    (re.compile(r"(?m)^\s*(?:(?:private|protected|noncomputable)\s+)*axiom\b"), "axiom declaration"),
+    (re.compile(r"(?m)^\s*(?:(?:private|protected|noncomputable|unsafe)\s+)*axiom\b"), "axiom declaration"),
     (re.compile(r"\bunsafe\s+(?:def|theorem|instance|abbrev|opaque)\b"), "unsafe declaration"),
     (re.compile(r"\bpartial\s+(?:def|fixpoint)\b"), "partial definition"),
     (re.compile(r"\bopaque\s+[A-Za-z_][A-Za-z0-9_'.]*"), "opaque declaration"),
@@ -26,35 +26,51 @@ FORBIDDEN = (
 
 
 def mask_non_code(source: str) -> tuple[str, list[str]]:
-    """Mask nested comments and strings while preserving offsets and line numbers."""
+    """Mask Lean comments and literal text while retaining executable interpolation expressions.
+
+    This is a conservative lexical scan, not a replacement for Lean's parser.
+    """
     chars = list(source)
     errors: list[str] = []
     i = 0
-    depth = 0
-    in_string = False
+    block_depth = 0
+    # Stack entries are code, interpolated/plain string, raw string or an
+    # interpolation expression. Nested interpolations and strings are supported.
+    contexts: list[dict[str, object]] = [{"kind": "code"}]
 
     def blank(index: int) -> None:
         if chars[index] != "\n":
             chars[index] = " "
 
-    while i < len(source):
-        if depth:
-            if source.startswith("/-", i):
-                blank(i)
-                blank(i + 1)
-                depth += 1
-                i += 2
-            elif source.startswith("-/", i):
-                blank(i)
-                blank(i + 1)
-                depth -= 1
-                i += 2
-            else:
-                blank(i)
-                i += 1
-            continue
+    def identifier_char(char: str) -> bool:
+        return char.isalnum() or char == "_"
 
-        if in_string:
+    def string_kind(index: int) -> tuple[str, int] | None:
+        """Return (kind, raw-hash-count) for a string opener at index."""
+        if source[index] != '"':
+            return None
+
+        # Lean raw strings use r###" ... "###. A raw prefix must be a token.
+        j = index - 1
+        while j >= 0 and source[j] == "#":
+            j -= 1
+        if j >= 0 and source[j] == "r" and (j == 0 or not identifier_char(source[j - 1])):
+            return ("raw_string", index - j - 1)
+
+        # Interpolated literals contain executable Lean expressions in braces.
+        prefix = source[index - 2:index]
+        if prefix in {"s!", "m!", "f!"} and (
+            index == 2 or not identifier_char(source[index - 3])
+        ):
+            return ("interpolated_string", 0)
+
+        return ("string", 0)
+
+    while i < len(source):
+        context = contexts[-1]
+        kind = context["kind"]
+
+        if kind == "string":
             if source[i] == "\\":
                 blank(i)
                 if i + 1 < len(source):
@@ -62,8 +78,58 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
                 i += 2
             elif source[i] == '"':
                 blank(i)
-                in_string = False
+                contexts.pop()
                 i += 1
+            else:
+                blank(i)
+                i += 1
+            continue
+
+        if kind == "raw_string":
+            hash_count = int(context["hash_count"])
+            terminator = '"' + ("#" * hash_count)
+            if source.startswith(terminator, i):
+                for offset in range(len(terminator)):
+                    blank(i + offset)
+                i += len(terminator)
+                contexts.pop()
+            else:
+                blank(i)
+                i += 1
+            continue
+
+        if kind == "interpolated_string":
+            if source[i] == "\\":
+                # In particular, \{ is a literal brace, not an interpolation.
+                blank(i)
+                if i + 1 < len(source):
+                    blank(i + 1)
+                i += 2
+            elif source[i] == '"':
+                blank(i)
+                contexts.pop()
+                i += 1
+            elif source[i] == "{":
+                blank(i)
+                contexts.append({"kind": "interpolation", "brace_depth": 1})
+                i += 1
+            else:
+                blank(i)
+                i += 1
+            continue
+
+        # Both top-level code and interpolation expressions are Lean code.
+        if block_depth:
+            if source.startswith("/-", i):
+                blank(i)
+                blank(i + 1)
+                block_depth += 1
+                i += 2
+            elif source.startswith("-/", i):
+                blank(i)
+                blank(i + 1)
+                block_depth -= 1
+                i += 2
             else:
                 blank(i)
                 i += 1
@@ -76,19 +142,41 @@ def mask_non_code(source: str) -> tuple[str, list[str]]:
         elif source.startswith("/-", i):
             blank(i)
             blank(i + 1)
-            depth = 1
+            block_depth = 1
             i += 2
         elif source[i] == '"':
+            opened = string_kind(i)
             blank(i)
-            in_string = True
+            if opened is None:
+                contexts.append({"kind": "string"})
+            elif opened[0] == "raw_string":
+                contexts.append({"kind": "raw_string", "hash_count": opened[1]})
+            else:
+                contexts.append({"kind": opened[0]})
             i += 1
+        elif kind == "interpolation" and source[i] == "{":
+            context["brace_depth"] = int(context["brace_depth"]) + 1
+            i += 1
+        elif kind == "interpolation" and source[i] == "}":
+            context["brace_depth"] = int(context["brace_depth"]) - 1
+            i += 1
+            if int(context["brace_depth"]) == 0:
+                contexts.pop()
         else:
             i += 1
 
-    if depth:
+    if block_depth:
         errors.append("unterminated block comment")
-    if in_string:
-        errors.append("unterminated string literal")
+    for context in contexts[1:]:
+        kind = context["kind"]
+        if kind == "string":
+            errors.append("unterminated string literal")
+        elif kind == "raw_string":
+            errors.append("unterminated raw string literal")
+        elif kind == "interpolated_string":
+            errors.append("unterminated interpolated string literal")
+        elif kind == "interpolation":
+            errors.append("unterminated interpolation expression")
     return "".join(chars), errors
 
 
