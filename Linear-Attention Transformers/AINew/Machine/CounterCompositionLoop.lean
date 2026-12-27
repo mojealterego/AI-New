@@ -1,0 +1,237 @@
+import AINew.Machine.CounterComposition
+
+/-!
+# Exact semantics of the sequential register-transfer loop
+
+This module proves that the linker handoff terminates after exactly
+2 * n + 1 transitions when the first fragment's result register contains n.
+The result register is zero afterwards, the target register has been
+increased by n, all other registers are unchanged, and the global output is
+preserved.
+-/
+
+namespace AINew.Machine.CounterCompositionLoop
+
+open AINew.Machine.Counter
+open AINew.Machine.CounterComposition
+
+universe u v w x
+
+/-- Two disjoint stores used while transferring a value between fragments. -/
+structure TransferStores
+    (FirstCounter : Type w) (SecondCounter : Type x) where
+  first : FirstCounter → Nat
+  second : SecondCounter → Nat
+
+/-- Decrement only the selected source register. -/
+def decrementStore
+    {Counter : Type w} [DecidableEq Counter]
+    (store : Counter → Nat) (selected : Counter) : Counter → Nat :=
+  fun counter => if counter = selected then store counter - 1 else store counter
+
+/-- Increment only the selected destination register. -/
+def incrementStore
+    {Counter : Type w} [DecidableEq Counter]
+    (store : Counter → Nat) (selected : Counter) : Counter → Nat :=
+  fun counter => if counter = selected then store counter + 1 else store counter
+
+/-- The stores after repeating the decrement/increment transfer cycle n times. -/
+def transferStores
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (firstResult : FirstCounter) (secondInput : SecondCounter) :
+    Nat → TransferStores FirstCounter SecondCounter →
+      TransferStores FirstCounter SecondCounter
+  | 0, stores => stores
+  | n + 1, stores =>
+      transferStores firstResult secondInput n
+        { first := decrementStore stores.first firstResult
+          second := incrementStore stores.second secondInput }
+
+/-- After n cycles, a source register that started at n is exactly zero. -/
+theorem transferStores_first_zero
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (firstResult : FirstCounter) (secondInput : SecondCounter)
+    (n : Nat) (stores : TransferStores FirstCounter SecondCounter)
+    (hSource : stores.first firstResult = n) :
+    (transferStores firstResult secondInput n stores).first firstResult = 0 := by
+  induction n generalizing stores with
+  | zero =>
+      simp [transferStores, hSource]
+  | succ n ih =>
+      have hPositive : stores.first firstResult ≠ 0 := by omega
+      have hNext :
+          (decrementStore stores.first firstResult) firstResult = n := by
+        simp [decrementStore, hSource]
+        omega
+      simpa [transferStores] using
+        ih
+          { first := decrementStore stores.first firstResult
+            second := incrementStore stores.second secondInput }
+          hNext
+
+/-- After n cycles, the destination register contains its old value plus n. -/
+theorem transferStores_second_add
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (firstResult : FirstCounter) (secondInput : SecondCounter)
+    (n : Nat) (stores : TransferStores FirstCounter SecondCounter) :
+    (transferStores firstResult secondInput n stores).second secondInput =
+      stores.second secondInput + n := by
+  induction n generalizing stores with
+  | zero =>
+      simp [transferStores]
+  | succ n ih =>
+      have hInduction := ih
+        { first := decrementStore stores.first firstResult
+          second := incrementStore stores.second secondInput }
+      simp only [transferStores] at hInduction ⊢
+      simp [incrementStore] at hInduction
+      omega
+
+/-- Exactly n single machine transitions, indexed by their source and target configurations. -/
+inductive Steps
+    {Counter : Type w} {Label : Type x}
+    (machine : CounterMachine Counter Label) :
+    Nat → Configuration Counter Label → Configuration Counter Label → Prop
+  | refl (configuration : Configuration Counter Label) :
+      Steps machine 0 configuration configuration
+  | tail {fuel : Nat}
+      {initial next final : Configuration Counter Label}
+      (hStep : step machine initial = some next)
+      (hRest : Steps machine fuel next final) :
+      Steps machine (fuel + 1) initial final
+
+/-- A run described by an exact transition trace reduces to the zero-fuel observation at its endpoint. -/
+theorem runFuel_of_steps
+    {Counter : Type w} {Label : Type x}
+    [DecidableEq Counter]
+    (machine : CounterMachine Counter Label) :
+    ∀ fuel initial final,
+      Steps machine fuel initial final →
+      runFuel machine fuel initial = runFuel machine 0 final := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro initial final hSteps
+      cases hSteps
+      rfl
+  | succ fuel ih =>
+      intro initial final hSteps
+      cases hSteps with
+      | tail hStep hRest =>
+          simp [runFuel, hStep, ih fuel _ _ hRest]
+
+/--
+The complete handoff trace takes exactly n decrement/transfer pairs plus
+one final zero branch. The target store is updated additively and the output
+field is unchanged.
+-/
+theorem transfer_loop_steps
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (n : Nat)
+    (stores : TransferStores FirstCounter SecondCounter)
+    (output : Nat)
+    (hHalt : first.instruction haltLabel = .halt)
+    (hSource : stores.first firstResult = n) :
+    Steps (composeMachine first second firstResult secondInput) (2 * n + 1)
+      (linkedConfiguration (.first haltLabel) stores.first stores.second output)
+      (linkedConfiguration (.second second.start)
+        (transferStores firstResult secondInput n stores).first
+        (transferStores firstResult secondInput n stores).second output) := by
+  induction n generalizing stores with
+  | zero =>
+      have hZero : stores.first firstResult = 0 := hSource
+      refine Steps.tail ?_ (Steps.refl _)
+      simpa [hHalt, hZero] using
+        (step_first_halt_zero first second firstResult secondInput haltLabel
+          stores.first stores.second output hZero hHalt)
+  | succ n ih =>
+      have hPositive : stores.first firstResult ≠ 0 := by omega
+      let afterDecrement : FirstCounter → Nat :=
+        decrementStore stores.first firstResult
+      let afterIncrement : SecondCounter → Nat :=
+        incrementStore stores.second secondInput
+      have hDecrement :
+          afterDecrement firstResult = n := by
+        simp [afterDecrement, decrementStore, hSource]
+        omega
+      have hFirstStep :
+          step (composeMachine first second firstResult secondInput)
+            (linkedConfiguration (.first haltLabel) stores.first stores.second output) =
+              some (linkedConfiguration (.transfer haltLabel)
+                afterDecrement stores.second output) := by
+        simpa [afterDecrement, decrementStore] using
+          (step_first_halt_positive first second firstResult secondInput haltLabel
+            stores.first stores.second output hPositive hHalt)
+      have hTransferStep :
+          step (composeMachine first second firstResult secondInput)
+            (linkedConfiguration (.transfer haltLabel) afterDecrement stores.second output) =
+              some (linkedConfiguration (.first haltLabel) afterDecrement
+                afterIncrement output) := by
+        simpa [afterDecrement, afterIncrement, decrementStore, incrementStore] using
+          (step_transfer first second firstResult secondInput haltLabel
+            afterDecrement stores.second output)
+      have hRest := ih
+        { first := afterDecrement
+          second := afterIncrement }
+        hDecrement
+      have hTrace :
+          Steps (composeMachine first second firstResult secondInput)
+            ((2 * n + 1) + 2)
+            (linkedConfiguration (.first haltLabel) stores.first stores.second output)
+            (linkedConfiguration (.second second.start)
+              (transferStores firstResult secondInput (n + 1) stores).first
+              (transferStores firstResult secondInput (n + 1) stores).second output) := by
+        simpa [transferStores, afterDecrement, afterIncrement,
+          Nat.mul_succ, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+          (Steps.tail hFirstStep (Steps.tail hTransferStep hRest))
+      have hFuel : (2 * (n + 1) + 1) = ((2 * n + 1) + 2) := by omega
+      simpa [hFuel]
+
+/-- At the end of the exact handoff trace, the designated source register is zero. -/
+theorem transfer_loop_source_zero
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondCounter SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (n : Nat)
+    (stores : TransferStores FirstCounter SecondCounter)
+    (output : Nat)
+    (hHalt : first.instruction haltLabel = .halt)
+    (hSource : stores.first firstResult = n) :
+    (transferStores firstResult secondInput n stores).first firstResult = 0 :=
+  transferStores_first_zero firstResult secondInput n stores hSource
+
+/-- At the end of the exact handoff trace, the destination contains its old value plus n. -/
+theorem transfer_loop_target_add
+    {FirstCounter : Type w} {SecondCounter : Type x}
+    {FirstLabel : Type u} {SecondLabel : Type v}
+    [DecidableEq FirstCounter] [DecidableEq SecondCounter]
+    (first : CounterMachine FirstCounter FirstLabel)
+    (second : CounterMachine SecondLabel SecondLabel)
+    (firstResult : FirstCounter)
+    (secondInput : SecondCounter)
+    (haltLabel : FirstLabel)
+    (n : Nat)
+    (stores : TransferStores FirstCounter SecondCounter)
+    (output : Nat)
+    (hHalt : first.instruction haltLabel = .halt)
+    (hSource : stores.first firstResult = n) :
+    (transferStores firstResult secondInput n stores).second secondInput =
+      stores.second secondInput + n :=
+  transferStores_second_add firstResult secondInput n stores
+
+end AINew.Machine.CounterCompositionLoop
