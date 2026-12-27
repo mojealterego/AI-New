@@ -58,6 +58,12 @@ class CounterRouteIndependentSimulationTests(unittest.TestCase):
             sim.Machine(2, (("halt",),))
         with self.assertRaises(ValueError):
             sim.exhaustive_check(counter_count=0)
+        with self.assertRaises(ValueError):
+            sim.instruction_space(True, 2)
+        with self.assertRaises(ValueError):
+            sim.token_space(2, 1.5)
+        with self.assertRaises(ValueError):
+            sim.decision_value(True, 0)
         self.assertEqual(sim.decision_value(129, 128), Fraction(1, 2**130))
 
 
