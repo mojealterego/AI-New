@@ -292,4 +292,99 @@ theorem runFuel_halted_mono_add [DecidableEq Counter]
         runFuel_halted_mono machine (fuel + extra) configuration final hExtended
       simpa [Nat.add_succ] using hNext
 
+
+
+/--
+A bounded halted execution is a finite terminating execution of the
+unbounded StateTransition evaluator.
+-/
+theorem runFuel_halted_mem_eval [DecidableEq Counter]
+    (machine : CounterMachine Counter Label) :
+    ∀ fuel initial final,
+      runFuel machine fuel initial = .halted final →
+      final ∈ StateTransition.eval (step machine) initial := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro initial final hRun
+      cases hInstruction : machine.instruction initial.label with
+      | halt =>
+          have hEqual : initial = final := by
+            simpa [runFuel, hInstruction] using hRun
+          cases hEqual
+          apply StateTransition.mem_eval.mpr
+          exact ⟨ReflTransGen.refl, by simp [step, hInstruction]⟩
+      | increment counter next =>
+          simp [runFuel, hInstruction] at hRun
+      | zeroOrDecrement counter zeroBranch positiveBranch =>
+          simp [runFuel, hInstruction] at hRun
+      | emit next =>
+          simp [runFuel, hInstruction] at hRun
+  | succ fuel ih =>
+      intro initial final hRun
+      cases hStep : step machine initial with
+      | none =>
+          have hEqual : initial = final := by
+            simpa [runFuel, hStep] using hRun
+          cases hEqual
+          exact StateTransition.mem_eval.mpr ⟨ReflTransGen.refl, hStep⟩
+      | some next =>
+          have hRecursive : runFuel machine fuel next = .halted final := by
+            simpa [runFuel, hStep] using hRun
+          have hEval := ih next final hRecursive
+          rcases StateTransition.mem_eval.mp hEval with ⟨hReach, hTerminal⟩
+          have hEdge : next ∈ step machine initial := by
+            rw [hStep]
+            simp
+          exact StateTransition.mem_eval.mpr
+            ⟨ReflTransGen.head hEdge hReach, hTerminal⟩
+
+/--
+Every value of the unbounded evaluator is reached by some finite fuel budget.
+This is the converse of runFuel_halted_mem_eval.
+-/
+theorem eval_mem_runFuel_halted [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    {initial final : Configuration Counter Label}
+    (hEval : final ∈ StateTransition.eval (step machine) initial) :
+    ∃ fuel, runFuel machine fuel initial = .halted final := by
+  refine StateTransition.evalInduction hEval ?_
+  intro current hCurrent ih
+  cases hStep : step machine current with
+  | none =>
+      have hReach := (StateTransition.mem_eval.mp hCurrent).1
+      rcases ReflTransGen.cases_head hReach with hSame | ⟨next, hEdge, _hRest⟩
+      · subst final
+        exact ⟨0, by
+          simp [runFuel, (step_eq_none_iff_halt machine current).mp hStep]⟩
+      · have : False := by simpa [hStep] using hEdge
+        exact this.elim
+  | some next =>
+      obtain ⟨fuel, hRun⟩ := ih next hStep
+      exact ⟨fuel + 1, by simp [runFuel, hStep, hRun]⟩
+
+/--
+Membership in the unbounded output function is equivalent to a bounded
+execution reaching a halted configuration with that exact output.
+-/
+theorem runUntilHalt_mem_iff_runFuel_halted [DecidableEq Counter]
+    (machine : CounterMachine Counter Label)
+    (initial : Configuration Counter Label)
+    (output : Nat) :
+    output ∈ runUntilHalt machine initial ↔
+      ∃ fuel final,
+        runFuel machine fuel initial = .halted final ∧ final.output = output := by
+  change output ∈
+    (StateTransition.eval (step machine) initial).map Configuration.output ↔ _
+  constructor
+  · intro hOutput
+    rcases (Part.mem_map_iff Configuration.output).1 hOutput with
+      ⟨final, hEval, hValue⟩
+    obtain ⟨fuel, hRun⟩ :=
+      eval_mem_runFuel_halted machine hEval
+    exact ⟨fuel, final, hRun, hValue⟩
+  · rintro ⟨fuel, final, hRun, hValue⟩
+    apply (Part.mem_map_iff Configuration.output).2
+    exact ⟨final, runFuel_halted_mem_eval machine fuel initial final hRun, hValue⟩
+
 end AINew.Machine.Counter
