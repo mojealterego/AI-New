@@ -232,5 +232,6 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - 13 metod oracle: **13/13 PASS** w normalnym trybie Pythona oraz **13/13 PASS** z `python -O`.
 - `py_compile` obu modułów zakończył się kodem 0.
 - Test wyczerpujący potwierdził 162 maszyny, 1 944 konfiguracje oraz 11 664 przebiegi dla budżetów 0–5.
+- Osobny sweep programów identity/double/addition przy `--max-input 32` przeszedł **1 155/1 155** przypadków.
 - Ograniczenie dowodu wykonania: uruchomiony był izolowany harness oparty na zdalnym źródle, a nie pełny checkout całego repozytorium. Nie oznaczam pełnego zestawu 54 metod jako PASS.
 - Lean 4.33.0/Lake nie zostały uruchomione. Nowe twierdzenia pozostają SOURCE-READY, bez elaboracji i kernel-check.
