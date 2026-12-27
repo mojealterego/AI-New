@@ -330,3 +330,13 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Dodano `docs/COUNTER_FULL_DECOMPOSITION.md`; zaktualizowano Gate 8, README i indeks projektów.
 - **Zakres twierdzenia:** pełna dekompozycja obejmuje ślady FIRST-start → SECOND-endpoint, również gdy drugi endpoint jest aktywny. Nie obejmuje jeszcze dowolnych częściowych śladów kończących się w FIRST lub w środku TRANSFER; Pythonowy oracle rejestruje takie częściowe przebiegi, ale nie zastępuje formalnego twierdzenia Lean.
 - Lean 4.33.0/Lake nie są dostępne: elaboracja, `lake build` i kernel-check pozostają NOT RUN. Twierdzenia są SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — obliczalne inwarianty certyfikatu dekompozycji (27 grudnia 2026)
+
+- Zmieniono `SequentialLinkedRun` z `Prop` na `Type (max u (max v (max w x)))`. To konieczne: wcześniejsze próby definiowania funkcji `Nat` przez eliminację wielokonstruktorowego dowodu z `Prop` były niedozwolone w Lean. Certyfikat jest teraz wartością danych; jego pola dowodowe nadal pozostają typami propozycji.
+- Dodano obliczalne projekcje `firstStepCount`, `transferRoundCount`, `secondStepCount` i `firstHaltValue`.
+- `SequentialLinkedRun.final_result_zero` dowodzi, że pierwszy rejestr wyniku jest wyzerowany w końcowym store.
+- `SequentialLinkedRun.transferRoundCount_eq_firstHaltValue` dowodzi, że liczba kompletnych rund transferu jest równa wartości pierwszego rejestru wyniku na pierwszej granicy halt.
+- `SequentialLinkedRun.fuel_decomposition` dowodzi dokładnego rozkładu paliwa: `firstStepCount + (2*transferRoundCount + 1 + secondStepCount)`; `fuel_decomposition_using_firstHaltValue` podstawia bezpośrednio wartość `n`.
+- Dodano trzy przykłady dla aktywnego złożenia: jedna instrukcja FIRST, dwie rundy transferu, zero instrukcji SECOND; dokładny budżet to `1 + (2*2 + 1 + 0) = 6`.
+- To są kolejne deklaracje źródłowe. Lean 4.33.0 elaboracja, `lake build`, kernel-check oraz testy Python nadal NOT RUN; nie oznaczam żadnej z nich jako PROOF-PASS.
