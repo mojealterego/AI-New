@@ -215,17 +215,17 @@ theorem runFuel_exhausted_current_is_nonhalt [DecidableEq Counter]
           have hEqual : configuration = current := by
             simpa [runFuel, hInstruction] using h
           rw [← hEqual]
-          exact hInstruction
+          simp [hInstruction]
       | zeroOrDecrement counter zeroBranch positiveBranch =>
           have hEqual : configuration = current := by
             simpa [runFuel, hInstruction] using h
           rw [← hEqual]
-          exact hInstruction
+          simp [hInstruction]
       | emit next =>
           have hEqual : configuration = current := by
             simpa [runFuel, hInstruction] using h
           rw [← hEqual]
-          exact hInstruction
+          simp [hInstruction]
   | succ fuel ih =>
       intro configuration current h
       cases hStep : step machine configuration with
