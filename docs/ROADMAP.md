@@ -18,7 +18,7 @@ Zakres:
 - [x] dodać 5 testów integracyjnych `verify.sh` z atrapami Lean/Lake;
 - [x] przechwycić Git branch/HEAD/initial status przed utworzeniem pliku logu, aby raport nie oznaczał własnego logu jako zmiany wejściowej;
 - [x] uruchomić poprzedni zestaw 25 testów na Python 3.13 — 25/25 PASS;
-- [ ] ponownie uruchomić pełny zestaw 28 testów po rozszerzeniu parser-context checks (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace` i `println!`);
+- [ ] ponownie uruchomić pełny zestaw 28 testów po rozszerzeniu parser-context checks (w tym Lake `v!`, `throwNamedError`, `Macro.trace`, `trace`, `println!` i testy dodatkowych zależności Lake);
 - [ ] uruchomić czysty build na przypiętym toolchainie;
 - [ ] zapisać pełny raport reprodukowalności.
 
