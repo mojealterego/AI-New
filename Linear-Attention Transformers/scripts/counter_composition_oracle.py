@@ -232,3 +232,138 @@ def register_double_machine() -> base.Machine:
             base.Halt(),
         ),
     )
+
+class BoundaryKind(str, Enum):
+    ZERO_EXIT = "ZERO_EXIT"
+    TRANSFER = "TRANSFER"
+
+
+def reverse_first_step(
+    machine: LinkedMachine,
+    configuration: LinkedConfiguration,
+    next_configuration: LinkedConfiguration,
+) -> base.Configuration:
+    """Recover a source-machine step while the linker remains in FIRST phase."""
+    validate_linked_configuration(machine, configuration)
+    validate_linked_configuration(machine, next_configuration)
+    if configuration.phase is not Phase.FIRST:
+        raise ValueError("reverse_first_step requires a FIRST-phase source")
+    instruction = machine.first.instructions[configuration.label]
+    if isinstance(instruction, base.Halt):
+        raise ValueError("a first-fragment halt is a linker boundary, not a component step")
+    source = base.Configuration(
+        configuration.label,
+        configuration.first_counters,
+        configuration.output,
+    )
+    successor = base.step(machine.first, source)
+    if successor is None:
+        raise ValueError("non-halt first instruction unexpectedly has no successor")
+    expected = LinkedConfiguration(
+        Phase.FIRST,
+        successor.label,
+        None,
+        successor.counters,
+        configuration.second_counters,
+        successor.output,
+    )
+    if next_configuration != expected:
+        raise ValueError("linked successor does not encode the original first-machine step")
+    return successor
+
+
+def reverse_second_step(
+    machine: LinkedMachine,
+    configuration: LinkedConfiguration,
+    next_configuration: LinkedConfiguration,
+) -> base.Configuration:
+    """Recover a source-machine step while the linker remains in SECOND phase."""
+    validate_linked_configuration(machine, configuration)
+    validate_linked_configuration(machine, next_configuration)
+    if configuration.phase is not Phase.SECOND:
+        raise ValueError("reverse_second_step requires a SECOND-phase source")
+    source = base.Configuration(
+        configuration.label,
+        configuration.second_counters,
+        configuration.output,
+    )
+    successor = base.step(machine.second, source)
+    if successor is None:
+        raise ValueError("a second-fragment halt has no transition to reverse")
+    expected = LinkedConfiguration(
+        Phase.SECOND,
+        successor.label,
+        None,
+        configuration.first_counters,
+        successor.counters,
+        successor.output,
+    )
+    if next_configuration != expected:
+        raise ValueError("linked successor does not encode the original second-machine step")
+    return successor
+
+
+def reverse_transfer_step(
+    machine: LinkedMachine,
+    configuration: LinkedConfiguration,
+    next_configuration: LinkedConfiguration,
+) -> LinkedConfiguration:
+    """Recover the unique transfer-controller successor."""
+    validate_linked_configuration(machine, configuration)
+    validate_linked_configuration(machine, next_configuration)
+    if configuration.phase is not Phase.TRANSFER:
+        raise ValueError("reverse_transfer_step requires a TRANSFER-phase source")
+    second_counters = list(configuration.second_counters)
+    second_counters[machine.second_input] += 1
+    expected = LinkedConfiguration(
+        Phase.FIRST,
+        configuration.return_label,
+        None,
+        configuration.first_counters,
+        tuple(second_counters),
+        configuration.output,
+    )
+    if next_configuration != expected:
+        raise ValueError("linked successor does not match the transfer increment and return")
+    return expected
+
+
+def classify_first_halt_boundary(
+    machine: LinkedMachine,
+    configuration: LinkedConfiguration,
+    next_configuration: LinkedConfiguration,
+) -> BoundaryKind:
+    """Invert the first halt rewrite and distinguish the zero exit from a transfer cycle."""
+    validate_linked_configuration(machine, configuration)
+    validate_linked_configuration(machine, next_configuration)
+    if configuration.phase is not Phase.FIRST:
+        raise ValueError("halt-boundary classification requires a FIRST-phase source")
+    if not isinstance(machine.first.instructions[configuration.label], base.Halt):
+        raise ValueError("the first-fragment instruction is not halt")
+    source_value = configuration.first_counters[machine.first_result]
+    if source_value == 0:
+        expected = LinkedConfiguration(
+            Phase.SECOND,
+            machine.second.start,
+            None,
+            configuration.first_counters,
+            configuration.second_counters,
+            configuration.output,
+        )
+        kind = BoundaryKind.ZERO_EXIT
+    else:
+        first_counters = list(configuration.first_counters)
+        first_counters[machine.first_result] -= 1
+        expected = LinkedConfiguration(
+            Phase.TRANSFER,
+            0,
+            configuration.label,
+            tuple(first_counters),
+            configuration.second_counters,
+            configuration.output,
+        )
+        kind = BoundaryKind.TRANSFER
+    if next_configuration != expected:
+        raise ValueError("linked successor does not match the first-halt boundary")
+    return kind
+
