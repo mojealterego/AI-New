@@ -46,9 +46,9 @@ theorem compareCode_succ_succ (left right : Nat) :
 theorem compareCode_eq_zero_iff (left right : Nat) :
     compareCode left right = 0 ↔ left < right := by
   by_cases hLeft : left < right
-  · simp [compareCode, hLeft]
+  · simp [compareCode, hLeft] <;> omega
   · by_cases hRight : right < left
-    · simp [compareCode, hLeft, hRight]
+    · simp [compareCode, hLeft, hRight] <;> omega
     · have hEqual : left = right := by omega
       subst right
       simp [compareCode]
@@ -57,9 +57,9 @@ theorem compareCode_eq_zero_iff (left right : Nat) :
 theorem compareCode_eq_one_iff (left right : Nat) :
     compareCode left right = 1 ↔ left = right := by
   by_cases hLeft : left < right
-  · simp [compareCode, hLeft]
+  · simp [compareCode, hLeft] <;> omega
   · by_cases hRight : right < left
-    · simp [compareCode, hLeft, hRight]
+    · simp [compareCode, hLeft, hRight] <;> omega
     · have hEqual : left = right := by omega
       subst right
       simp [compareCode]
@@ -68,9 +68,9 @@ theorem compareCode_eq_one_iff (left right : Nat) :
 theorem compareCode_eq_two_iff (left right : Nat) :
     compareCode left right = 2 ↔ right < left := by
   by_cases hLeft : left < right
-  · simp [compareCode, hLeft]
+  · simp [compareCode, hLeft] <;> omega
   · by_cases hRight : right < left
-    · simp [compareCode, hLeft, hRight]
+    · simp [compareCode, hLeft, hRight] <;> omega
     · have hEqual : left = right := by omega
       subst right
       simp [compareCode]
