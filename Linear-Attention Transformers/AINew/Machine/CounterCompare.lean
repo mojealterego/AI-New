@@ -382,13 +382,13 @@ theorem compare_part_correct
   (runUntilHaltRegister_mem_iff_RegisterBigStep
     compareMachine
     (compareState 0 left right scratchLeft scratchRight 0 output)
-    4 (compareCode left right)).2 <|
-      runFuel_halted_to_RegisterBigStep compareMachine 4
+    4 (compareCode left right)).2 <| by
+      have hBig := runFuel_halted_to_RegisterBigStep compareMachine 4
         (compareFuel left right scratchLeft scratchRight)
         (compareState 0 left right scratchLeft scratchRight 0 output)
         (compareState 14 (left + scratchLeft) (right + scratchRight)
           0 0 (compareCode left right) output)
         (runFuel_compare_exact left right scratchLeft scratchRight output)
-        |>.by simpa [compareState]
+      simpa [compareState] using hBig
 
 end AINew.Machine.CounterCompare
