@@ -109,3 +109,12 @@ macros and their semantic theorems are complete.
 
 Lean 4.33.0 elaboration, `lake build` and kernel replay have not run in the
 current environment. The declarations are SOURCE-READY, not PROOF-PASS.
+
+## Decoding the machine result
+
+The output code is tied directly to the mathematical order relations:
+- `compareCode_eq_zero_iff`: result `0` iff `left < right`;
+- `compareCode_eq_one_iff`: result `1` iff `left = right`;
+- `compareCode_eq_two_iff`: result `2` iff `right < left`.
+
+These equivalences let later compiler branches consume the machine result without reimplementing or guessing the comparison semantics.
