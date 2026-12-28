@@ -414,3 +414,16 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Inwentarz Python wzrósł z 82 do **88 metod w 10 plikach testowych**. Pełny zestaw repozytorium pozostaje NOT RUN jako jeden checkout.
 - Makro jest fundamentem arytmetycznym dla Cantora, ale nie realizuje jeszcze `Nat.pair`/`Nat.unpair`; porównanie, square-root/decode oraz integracja projekcji i Pair pozostają otwarte.
 - Lean 4.33.0 elaboracja, `lake build` i kernel-check pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — źródłowo-preserving comparator naturalnych (28 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterCompare.lean` i `AINew/Tests/CounterCompare.lean`; oba moduły są zaimportowane przez domyślny `AINew.lean`.
+- `compareMachine` używa sześciu rejestrów: left, right, scratch-left, scratch-right, result-code i stałego zero-sentinel. Wynik: `0=LT`, `1=EQ`, `2=GT`.
+- Porównanie wykonuje równoległe dekrementacje, odkłada zużyte jednostki w scratch, rozpoznaje jedną z trzech relacji i odtwarza obie strony. Przy scratch=0 oba wejścia pozostają bez zmian; dla ogólnego scratch finalne wartości to `left+scratchLeft` i `right+scratchRight`, a scratch jest wyzerowany.
+- `compareCode_succ_succ` oraz `compareFuel_succ_succ` formalizują niezmienniczość porównania i kosztu po jednej wspólnej iteracji.
+- `compare_restore_right_steps`, `compare_restore_left_steps`, `compare_restore_steps` dowodzą odzyskania rejestrów. `compare_steps_aux` i `compare_steps` dowodzą kompletnego śladu z dokładnym, kawałkami zdefiniowanym `compareFuel` dla LT/EQ/GT.
+- `runFuel_compare_exact` dowodzi terminalnego stanu, a `compare_part_correct` wiąże kod relacji z semantyką rejestrowego `Part`.
+- Dodano niezależny `scripts/counter_compare_oracle.py` i 6 metod testowych. Niezależny model sprawdzony dla 10 000 dokładnych wykonań (operandy 0–24, scratch 0–3) i 768 one-short granic (operandy 0–15, trzy kombinacje scratch). Wyniki i stany końcowe zgodne z wzorem `compareFuel`.
+- Inwentarz Python wzrósł z 88 do **94 metod w 11 plikach testowych**. Pełny zestaw unittest nadal NOT RUN jako jeden checkout.
+- Comparator jest przygotowaniem dla warunku `a < b` w definicji `Nat.pair`; nie implementuje jeszcze gałęzi wielomianowych, `max/min` ani `Nat.unpair`.
+- Lean 4.33.0 elaboracja, `lake build` i kernel-check pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
