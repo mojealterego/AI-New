@@ -401,3 +401,16 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Inwentarz Python wzrósł z 76 do **82 metod w 9 plikach testowych**. Pełny zestaw repozytorium pozostaje NOT RUN jako jeden checkout.
 - Zakres następny: Cantor pair/unpair — kompilacja `leftProjection`, `rightProjection` i `pair`; wymagane są dalsze makra arytmetyczne i dowody zachowania.
 - Lean 4.33.0 elaboracja, `lake build` i kernel-check pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Aktualizacja — czterorejestrowe makro mnożenia (28 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterArithmetic.lean` i `AINew/Tests/CounterArithmetic.lean`; oba moduły są zaimportowane przez domyślny `AINew.lean`.
+- `multiplyMachine` wykorzystuje cztery rejestry: multiplicand, multiplier, accumulator, scratch oraz sześć aktywnych etykiet sterujących. Używa wyłącznie instrukcji zero/decrement, increment i halt.
+- Kontrakt: `(a,b,r,0,O) -> (a,0,r+a*b,0,O)`. Mnożna jest zachowana, mnożnik zużyty, iloczyn dodany do akumulatora, scratch wyzerowany, historia `Emit` niezmieniona.
+- `multiply_copy_forward_steps` kosztuje `3*a+1`, `multiply_copy_restore_steps` `2*a+1`, a pojedynczy dodawczy cykl `multiply_copy_steps` `5*a+2`.
+- `multiply_steps` dowodzi kompletnego śladu o długości `b*(5*a+3)+1`; `multiply_prefix_steps` dowodzi prefiksu o jedną instrukcję krótszego. `runFuel_multiply_exact` i `runFuel_multiply_one_short` określają dokładne stany graniczne.
+- `multiplyAccumulator_eq` łączy rekurencję powtarzanego dodawania z `accumulator+a*b`; `multiply_steps_result` daje `RegisterBigStep`, a `multiply_part_correct` członkostwo w semantyce `Part` odczytującej rejestr wyniku.
+- Dodano niezależny `scripts/counter_arithmetic_oracle.py` i 6 metod testowych: siatka operandów 0–12 z wieloma akumulatorami, exact/one-short budget, zachowanie ABI, przypadki zerowe, walidacja wejść i deterministyczność. Izolowany harness: 6/6 PASS normalnie, 6/6 PASS pod `python -O`; `py_compile` PASS.
+- Inwentarz Python wzrósł z 82 do **88 metod w 10 plikach testowych**. Pełny zestaw repozytorium pozostaje NOT RUN jako jeden checkout.
+- Makro jest fundamentem arytmetycznym dla Cantora, ale nie realizuje jeszcze `Nat.pair`/`Nat.unpair`; porównanie, square-root/decode oraz integracja projekcji i Pair pozostają otwarte.
+- Lean 4.33.0 elaboracja, `lake build` i kernel-check pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
