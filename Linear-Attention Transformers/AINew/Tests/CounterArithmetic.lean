@@ -46,7 +46,7 @@ example (multiplicand multiplier accumulator output : Nat) :
 
 /-- 7*9 is added to an initial accumulator of 11. -/
 example :
-    runFuel multiplyMachine 496 (multiplyState 0 7 9 11 0 19) =
+    runFuel multiplyMachine 343 (multiplyState 0 7 9 11 0 19) =
       .halted (multiplyState 7 7 0 74 0 19) := by
   simpa [multiplyAccumulator_eq] using
     runFuel_multiply_exact 7 9 11 19
@@ -65,6 +65,6 @@ example :
 
 /-- The multiplier zero-test remains exactly one transition beyond the short budget. -/
 example :
-    runFuel multiplyMachine 495 (multiplyState 0 7 9 11 0 19) =
+    runFuel multiplyMachine 342 (multiplyState 0 7 9 11 0 19) =
       .fuelExhausted (multiplyState 0 7 0 74 0 19) := by
   simpa using runFuel_multiply_one_short 7 9 11 19
