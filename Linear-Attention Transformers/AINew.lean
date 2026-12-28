@@ -3,6 +3,7 @@ import AINew.Machine.Counter
 import AINew.Machine.CounterBigStep
 import AINew.Machine.CounterCompilation
 import AINew.Machine.CounterCopy
+import AINew.Machine.CounterArithmetic
 import AINew.Machine.CounterRelocation
 import AINew.Machine.CounterComposition
 import AINew.Machine.CounterCompositionLoop
@@ -28,3 +29,4 @@ import AINew.Tests.CounterCompositionLoop
 import AINew.Tests.CounterBigStep
 import AINew.Tests.CounterCompilation
 import AINew.Tests.CounterCopy
+import AINew.Tests.CounterArithmetic
