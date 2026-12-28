@@ -228,7 +228,10 @@ Zakres:
 - [ ] dowód pełnej poprawności kompilacji w obie strony dla wszystkich konstruktorów AST;
 - [x] dodać 3-rejestrowy makro kopiowania: source preserved, destination += source, scratch = 0, output invariant; exact cost `5*n+2`, one-short frontier and register-valued Part theorem (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać niezależny oracle Python oraz 6 testów kopiowania; 6/6 PASS normalnie i pod `python -O`, `py_compile` PASS (izolowany harness);
-- [ ] konstrukcje pairing/unpairing, rejestr-arithmetic i unary output loop;
+- [x] dodać 4-rejestrową maszynę mnożenia: multiplicand preserved, multiplier consumed, accumulator += multiplicand×multiplier, scratch=0, output invariant;
+- [x] udowodnić `multiply_steps` z dokładnym kosztem `b*(5*a+3)+1`, prefiks o jeden krok krótszy, wynik big-step i członkostwo w `Part`;
+- [x] dodać niezależny oracle mnożenia i 6 testów; 6/6 PASS normalnie i pod `python -O`, `py_compile` PASS (izolowany harness);
+- [ ] Cantor `Nat.pair`/`Nat.unpair`: compare/max/min, kwadrat, integer square root i dekodowanie; następnie podłączenie `leftProjection`, `rightProjection` i `pair` do `compileSupported`;
 - [ ] testy kompilacji identity, double oraz μ-search/funkcji częściowej po wdrożeniu brakujących makr;
 
 Kryterium zamknięcia: unconditional theorem Minsky'ego w Lean, bez sorry.
