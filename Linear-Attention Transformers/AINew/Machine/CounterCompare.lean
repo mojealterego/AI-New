@@ -42,6 +42,39 @@ theorem compareCode_succ_succ (left right : Nat) :
       subst right
       simp [compareCode]
 
+/-- Result code zero is equivalent to strict less-than. -/
+theorem compareCode_eq_zero_iff (left right : Nat) :
+    compareCode left right = 0 ↔ left < right := by
+  by_cases hLeft : left < right
+  · simp [compareCode, hLeft]
+  · by_cases hRight : right < left
+    · simp [compareCode, hLeft, hRight]
+    · have hEqual : left = right := by omega
+      subst right
+      simp [compareCode]
+
+/-- Result code one is equivalent to equality. -/
+theorem compareCode_eq_one_iff (left right : Nat) :
+    compareCode left right = 1 ↔ left = right := by
+  by_cases hLeft : left < right
+  · simp [compareCode, hLeft]
+  · by_cases hRight : right < left
+    · simp [compareCode, hLeft, hRight]
+    · have hEqual : left = right := by omega
+      subst right
+      simp [compareCode]
+
+/-- Result code two is equivalent to strict greater-than. -/
+theorem compareCode_eq_two_iff (left right : Nat) :
+    compareCode left right = 2 ↔ right < left := by
+  by_cases hLeft : left < right
+  · simp [compareCode, hLeft]
+  · by_cases hRight : right < left
+    · simp [compareCode, hLeft, hRight]
+    · have hEqual : left = right := by omega
+      subst right
+      simp [compareCode]
+
 /-- Every paired decrement/restore iteration has a four-step prefix. -/
 theorem compareFuel_succ_succ
     (left right scratchLeft scratchRight : Nat) :
