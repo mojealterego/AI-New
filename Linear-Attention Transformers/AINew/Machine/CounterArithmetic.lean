@@ -218,7 +218,9 @@ theorem multiply_steps
       have hFuel :
           (multiplier + 1) * (5 * multiplicand + 3) + 1 =
             (5 * multiplicand + 3) +
-              (multiplier * (5 * multiplicand + 3) + 1) := by omega
+              (multiplier * (5 * multiplicand + 3) + 1) := by
+        rw [Nat.add_mul, Nat.one_mul]
+        ac_rfl
       simpa [multiplyAccumulator, hFuel, Nat.add_assoc] using hCombined
 
 /-- Bounded evaluation halts after the exact multiplication budget. -/
@@ -256,7 +258,9 @@ theorem multiply_prefix_steps
       have hFuel :
           (multiplier + 1) * (5 * multiplicand + 3) =
             (5 * multiplicand + 3) +
-              multiplier * (5 * multiplicand + 3) := by omega
+              multiplier * (5 * multiplicand + 3) := by
+        rw [Nat.add_mul, Nat.one_mul]
+        ac_rfl
       simpa [multiplyAccumulator, hFuel, Nat.add_assoc] using hCombined
 
 /-- One less than the exact budget stops at the final zero test of the multiplier. -/
