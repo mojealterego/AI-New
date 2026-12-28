@@ -48,14 +48,14 @@ example :
 
 /-- Equality path records one and restores both nonempty scratch registers. -/
 example :
-    runFuel compareMachine 31 (compareState 0 3 3 4 2 0 13) =
+    runFuel compareMachine 41 (compareState 0 3 3 4 2 0 13) =
       .halted (compareState 14 7 5 0 0 1 13) := by
   simpa [compareFuel, compareCode] using
     runFuel_compare_exact 3 3 4 2 13
 
 /-- Greater-than path records two and restores the source registers. -/
 example :
-    runFuel compareMachine 31 (compareState 0 4 1 2 3 0 6) =
+    runFuel compareMachine 27 (compareState 0 4 1 2 3 0 6) =
       .halted (compareState 14 6 4 0 0 2 6) := by
   simpa [compareFuel, compareCode] using
     runFuel_compare_exact 4 1 2 3 6
