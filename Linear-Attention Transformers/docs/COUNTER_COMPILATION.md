@@ -118,7 +118,9 @@ target. It checks:
 
 ## Reusable register-copy macro
 
-`AINew/Machine/CounterCopy.lean` supplies a 3-register additive copy primitive. It maps `(source, destination, scratch, output)` to `(source, destination + source, 0, output)`, preserving the source and Emit history. Its exact budget is `5*n+2`; the one-short theorem reaches the final zero-test after `5*n+1` transitions. The macro is now available as a building block, but Cantor pairing/unpairing and arithmetic composition are still unimplemented.
+`AINew/Machine/CounterCopy.lean` supplies a 3-register additive copy primitive. It maps `(source, destination, scratch, output)` to `(source, destination + source, 0, output)`, preserving the source and Emit history. Its exact budget is `5*n+2`; the one-short theorem reaches the final zero-test after `5*n+1` transitions. `AINew/Machine/CounterArithmetic.lean` now also provides a four-register multiplication macro. It preserves the multiplicand, consumes the multiplier, adds their product to an accumulator, clears scratch and preserves Emit history; its exact cost is `b*(5*a+3)+1`. Cantor pairing/unpairing still requires comparison, square-root/decode logic and the full composition into `compileSupported`.
+
+Detailed arithmetic contract: `docs/COUNTER_ARITHMETIC_MULTIPLY.md`.
 
 ## Exact proof boundary
 
