@@ -32,9 +32,8 @@ theorem multiplyAccumulator_eq (multiplicand iterations accumulator : Nat) :
   | zero =>
       simp [multiplyAccumulator]
   | succ iterations ih =>
-      rw [multiplyAccumulator, ih]
-      rw [Nat.mul_succ]
-      omega
+      rw [multiplyAccumulator, ih, Nat.mul_succ]
+      ac_rfl
 
 /--
 Four-register multiplication machine:
