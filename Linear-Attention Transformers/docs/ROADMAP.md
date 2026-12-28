@@ -228,10 +228,14 @@ Zakres:
 - [ ] dowód pełnej poprawności kompilacji w obie strony dla wszystkich konstruktorów AST;
 - [x] dodać 3-rejestrowy makro kopiowania: source preserved, destination += source, scratch = 0, output invariant; exact cost `5*n+2`, one-short frontier and register-valued Part theorem (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać niezależny oracle Python oraz 6 testów kopiowania; 6/6 PASS normalnie i pod `python -O`, `py_compile` PASS (izolowany harness);
+- [x] dodać źródłowo-preserving comparator `compareMachine`: trójstanowy wynik LT/EQ/GT, zachowanie obu wejść, przywrócenie scratch i dokładne `compareFuel` dla wszystkich trzech relacji (SOURCE-READY, kernel-check oczekuje);
+- [x] udowodnić `compare_steps_aux`, `compare_steps`, `runFuel_compare_exact` i `compare_part_correct`, z kosztem zależnym od `min(a,b)` oraz początkowych scratchów;
+- [x] dodać niezależny oracle comparator i 6 metod testowych; model sprawdzony dla 10 000 dokładnych wykonań i 768 granic one-short; pełny checkout unittest NOT RUN;
 - [x] dodać 4-rejestrową maszynę mnożenia: multiplicand preserved, multiplier consumed, accumulator += multiplicand×multiplier, scratch=0, output invariant;
 - [x] udowodnić `multiply_steps` z dokładnym kosztem `b*(5*a+3)+1`, prefiks o jeden krok krótszy, wynik big-step i członkostwo w `Part`;
 - [x] dodać niezależny oracle mnożenia i 6 testów; 6/6 PASS normalnie i pod `python -O`, `py_compile` PASS (izolowany harness);
-- [ ] Cantor `Nat.pair`/`Nat.unpair`: compare/max/min, kwadrat, integer square root i dekodowanie; następnie podłączenie `leftProjection`, `rightProjection` i `pair` do `compileSupported`;
+- [x] dodać i formalizować rejestr-wynikowe porównanie naturalnych `compareMachine`, zachowujące oba operandy i odtwarzające scratch; LT/EQ/GT kodowane przez 0/1/2 (SOURCE-READY, kernel-check oczekuje);
+- [ ] zbudować max/min, odejmowanie, square i pełne Cantor `Nat.pair`; następnie integer square root/decode dla `Nat.unpair` i kompilację projekcji/Pair;
 - [ ] testy kompilacji identity, double oraz μ-search/funkcji częściowej po wdrożeniu brakujących makr;
 
 Kryterium zamknięcia: unconditional theorem Minsky'ego w Lean, bez sorry.
