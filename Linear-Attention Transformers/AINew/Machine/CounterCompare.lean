@@ -311,7 +311,10 @@ theorem compare_steps_aux :
                     4 + ((2 * (scratchRight + 1) + 1) + (2 * scratchLeft + 1)) := by
                 simp [compareFuel]
                 omega
-              simpa [hFuel, compareCode] using hTrace
+              have hRightValue :
+                  right + (scratchRight + 1) =
+                    (right + 1) + scratchRight := by omega
+              simpa [hFuel, compareCode, hRightValue, Nat.add_assoc] using hTrace
       | succ left =>
           cases right with
           | zero =>
@@ -330,7 +333,10 @@ theorem compare_steps_aux :
                       (2 * (scratchLeft + 1) + 1)) := by
                 simp [compareFuel]
                 omega
-              simpa [hFuel, compareCode] using hTrace
+              have hLeftValue :
+                  left + (scratchLeft + 1) =
+                    (left + 1) + scratchLeft := by omega
+              simpa [hFuel, compareCode, hLeftValue, Nat.add_assoc] using hTrace
           | succ right =>
               have hFirst := compare_left_positive left (right + 1)
                 scratchLeft scratchRight output
@@ -346,7 +352,14 @@ theorem compare_steps_aux :
                 (Steps.tail hSecond (Steps.tail hThird (Steps.tail hFourth hRest)))
               have hFuel := compareFuel_succ_succ left right scratchLeft scratchRight
               have hResult := compareCode_succ_succ left right
-              simpa [hTotal, hFuel, hResult, Nat.add_assoc] using hTrace
+              have hLeftValue :
+                  left + (scratchLeft + 1) =
+                    (left + 1) + scratchLeft := by omega
+              have hRightValue :
+                  right + (scratchRight + 1) =
+                    (right + 1) + scratchRight := by omega
+              simpa [hTotal, hFuel, hResult, hLeftValue, hRightValue,
+                Nat.add_assoc] using hTrace
 
 /-- Compare two registers, preserve both and return 0/1/2 in the result register. -/
 theorem compare_steps
