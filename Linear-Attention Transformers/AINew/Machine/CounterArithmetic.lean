@@ -237,6 +237,28 @@ theorem runFuel_multiply_exact
     (multiply_steps multiplicand multiplier accumulator output)]
   simp [runFuel, multiplyMachine]
 
+/-- Prefix ending at the multiplier's zero-test, before its final halt transition. -/
+theorem multiply_prefix_steps
+    (multiplicand multiplier accumulator output : Nat) :
+    Steps multiplyMachine
+      (multiplier * (5 * multiplicand + 3))
+      (multiplyState 0 multiplicand multiplier accumulator 0 output)
+      (multiplyState 0 multiplicand 0
+        (multiplyAccumulator multiplicand multiplier accumulator) 0 output) := by
+  induction multiplier generalizing accumulator with
+  | zero =>
+      exact Steps.refl _
+  | succ multiplier ih =>
+      have hOuter := multiply_outer_positive multiplicand multiplier accumulator output
+      have hCopy := multiply_copy_steps multiplicand multiplier accumulator output
+      have hRest := ih (accumulator + multiplicand)
+      have hCombined := Steps.tail hOuter (Steps.append hCopy hRest)
+      have hFuel :
+          (multiplier + 1) * (5 * multiplicand + 3) =
+            (5 * multiplicand + 3) +
+              multiplier * (5 * multiplicand + 3) := by omega
+      simpa [multiplyAccumulator, hFuel, Nat.add_assoc] using hCombined
+
 /-- One less than the exact budget stops at the final zero test of the multiplier. -/
 theorem runFuel_multiply_one_short
     (multiplicand multiplier accumulator output : Nat) :
@@ -245,37 +267,13 @@ theorem runFuel_multiply_one_short
       (multiplyState 0 multiplicand multiplier accumulator 0 output) =
     .fuelExhausted (multiplyState 0 multiplicand 0
       (multiplyAccumulator multiplicand multiplier accumulator) 0 output) := by
-  induction multiplier generalizing accumulator with
-  | zero =>
-      simp [runFuel, multiplyMachine, multiplyState]
-  | succ multiplier ih =>
-      have hOuter := multiply_outer_positive multiplicand multiplier accumulator output
-      have hCopy := multiply_copy_steps multiplicand multiplier accumulator output
-      have hRest := ih (accumulator + multiplicand)
-      have hSteps := Steps.append hCopy hRest
-      have hFuel :
-          (5 * multiplicand + 2) +
-              (multiplier * (5 * multiplicand + 3)) =
-            (multiplier + 1) * (5 * multiplicand + 3) := by omega
-      have hTrace :
-          Steps multiplyMachine
-            ((multiplier + 1) * (5 * multiplicand + 3))
-            (multiplyState 1 multiplicand (multiplier + 1) accumulator 0 output)
-            (multiplyState 0 multiplicand 0
-              (multiplyAccumulator multiplicand (multiplier + 1) accumulator) 0 output) := by
-        simpa [multiplyAccumulator, hFuel, Nat.add_assoc] using hSteps
-      have hOuterLift := Steps.tail hOuter hTrace
-      have hBudget :
-          (multiplier + 1) * (5 * multiplicand + 3) + 1 =
-            (multiplier + 1) * (5 * multiplicand + 3) + 1 := rfl
-      have hRun := runFuel_of_steps multiplyMachine
-        ((multiplier + 1) * (5 * multiplicand + 3) + 1)
-        (multiplyState 0 multiplicand (multiplier + 1) accumulator 0 output)
-        (multiplyState 0 multiplicand 0
-          (multiplyAccumulator multiplicand (multiplier + 1) accumulator) 0 output)
-        hOuterLift
-      rw [hRun]
-      simp [runFuel, multiplyMachine, multiplyState]
+  rw [runFuel_of_steps multiplyMachine
+    (multiplier * (5 * multiplicand + 3))
+    (multiplyState 0 multiplicand multiplier accumulator 0 output)
+    (multiplyState 0 multiplicand 0
+      (multiplyAccumulator multiplicand multiplier accumulator) 0 output)
+    (multiply_prefix_steps multiplicand multiplier accumulator output)]
+  simp [runFuel, multiplyMachine, multiplyState]
 
 /-- The product is added to the accumulator. -/
 theorem multiply_steps_result
