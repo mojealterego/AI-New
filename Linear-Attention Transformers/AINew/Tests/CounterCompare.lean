@@ -66,3 +66,19 @@ example :
       .halted (compareState 14 0 0 0 0 1 0) := by
   simpa [compareFuel, compareCode] using
     runFuel_compare_exact 0 0 0 0 0
+
+
+/-! ## Machine result-code decoding -/
+
+example (left right : Nat) :
+    compareCode left right = 0 ↔ left < right :=
+  compareCode_eq_zero_iff left right
+
+example (left right : Nat) :
+    compareCode left right = 1 ↔ left = right :=
+  compareCode_eq_one_iff left right
+
+example (left right : Nat) :
+    compareCode left right = 2 ↔ right < left :=
+  compareCode_eq_two_iff left right
+
