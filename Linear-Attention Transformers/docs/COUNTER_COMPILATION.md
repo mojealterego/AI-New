@@ -122,6 +122,10 @@ target. It checks:
 
 Detailed arithmetic contract: `docs/COUNTER_ARITHMETIC_MULTIPLY.md`.
 
+## Reusable comparison macro
+
+`AINew/Machine/CounterCompare.lean` supplies a six-register natural-number comparator with result codes 0 (LT), 1 (EQ) and 2 (GT). It preserves the input registers, uses a permanent zero sentinel for the controller jump, restores both scratch counters to zero, and provides an exact piecewise transition budget. Its result is connected to register-valued `Part` semantics by `compare_part_correct`. Detailed contract: `docs/COUNTER_COMPARE_MACRO.md`.
+
 ## Exact proof boundary
 
 This source-level compiler pass has an exact bidirectional `Part`-membership
