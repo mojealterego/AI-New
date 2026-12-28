@@ -1225,3 +1225,15 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Import modułu oraz Lean regressions dodane do default targetu. Inwentarz: 82 metody Python/9 plików; pełny suite nieuruchomiony jako komplet.
 - Następny zakres: Cantor pairing/unpairing. Copy macro samo nie realizuje jeszcze projekcji ani pair.
 - Lean 4.33.0, `lake build`, kernel-check: NOT RUN. SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler arithmetic: czterorejestrowe mnożenie (28 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterArithmetic.lean` i testy Lean; moduły podłączone do default targetu.
+- Rejestry: multiplicand (preserved), multiplier (consumed), accumulator (adds product), scratch (cleared). `Emit` history unchanged.
+- Jedna addytywna runda kosztuje `5*a+2`, razem z dekrementacją mnożnika `5*a+3`; po `b` rundach i końcowym zerowym teście całkowity koszt wynosi `b*(5*a+3)+1`.
+- `multiply_steps`, `multiply_prefix_steps`, `runFuel_multiply_exact` i `runFuel_multiply_one_short` dowodzą dokładnej długości oraz granicy paliwa.
+- `multiplyAccumulator_eq` dowodzi `r+a*b`; `multiply_steps_result` i `multiply_part_correct` łączą wynik z rejestrowym BigStep i Part.
+- Niezależny oracle i 6 testów: 6/6 PASS normalnie oraz pod `python -O`; `py_compile` PASS.
+- Python inventory: 88 metod w 10 plikach; pełny suite nieuruchomiony jako jeden checkout.
+- Cantor `pair/unpair` wciąż otwarte: compare/max/min, square-root/decode, następnie projekcje i Pair w `compileSupported`.
+- Lean 4.33.0 elaboracja/build/kernel-check NOT RUN; SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
