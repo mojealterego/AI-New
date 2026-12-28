@@ -427,3 +427,9 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Inwentarz Python wzrósł z 88 do **94 metod w 11 plikach testowych**. Pełny zestaw unittest nadal NOT RUN jako jeden checkout.
 - Comparator jest przygotowaniem dla warunku `a < b` w definicji `Nat.pair`; nie implementuje jeszcze gałęzi wielomianowych, `max/min` ani `Nat.unpair`.
 - Lean 4.33.0 elaboracja, `lake build` i kernel-check pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
+
+### Uzupełnienie — formalne dekodowanie kodów comparatora
+
+- Dodano `compareCode_eq_zero_iff`, `compareCode_eq_one_iff` i `compareCode_eq_two_iff`, które wiążą rejestr wyniku odpowiednio z `left < right`, `left = right` i `right < left`.
+- Dodano trzy przykłady Lean dla tych równoważności. Inwentarz Python nie zmienił się: 94 metody w 11 plikach.
+- Nadal SOURCE-READY. Lean 4.33.0 elaboracja, `lake build` i kernel-check NOT RUN.
