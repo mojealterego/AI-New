@@ -1237,3 +1237,14 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Python inventory: 88 metod w 10 plikach; pełny suite nieuruchomiony jako jeden checkout.
 - Cantor `pair/unpair` wciąż otwarte: compare/max/min, square-root/decode, następnie projekcje i Pair w `compileSupported`.
 - Lean 4.33.0 elaboracja/build/kernel-check NOT RUN; SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler arithmetic: source-preserving comparison (28 grudnia 2026)
+
+- `CounterCompare.lean`: sześć rejestrów, 15 etykiet; wynik rejestru R4: 0=LT, 1=EQ, 2=GT; R5 to niezmienny zero sentinel.
+- Algorytm równolegle dekrementuje oba argumenty, odkłada wartości w scratch, koduje wynik i odtwarza operand-y oraz scratch.
+- `compareFuel`: LT=`8*a+8+2*sA+2*sB`; EQ=`8*a+5+...`; GT=`8*b+9+2*sA+2*sB`.
+- `compare_steps_aux`, `compare_steps`, `runFuel_compare_exact`, `compare_part_correct` formalizują dokładny przebieg, wynik i membership w Part.
+- Python oracle: 10 000 przypadków exact + 768 one-short PASS w niezależnej symulacji. Regresje unittest: 6 metod; inwentarz 94 metod/11 plików.
+- Import maszyny i testów do default targetu. Specyfikacja `docs/COUNTER_COMPARE_MACRO.md`.
+- Następny zakres: max/min i odejmowanie rejestrowe, potem oba wielomiany `Nat.pair`, następnie integer square root i `Nat.unpair`.
+- Lean 4.33.0 elaboracja/build/kernel-check NOT RUN. SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
