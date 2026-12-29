@@ -48,6 +48,7 @@ T(a,b)=4\min(a,b)+2|a-b|+2
 \]
 
 The Lean module proves:
+- `counterMin_eq_nat_min` and `counterMax_eq_nat_max`: the machine's result functions are definitionally connected to Mathlib's `Nat.min` and `Nat.max` contracts;
 - `counterMin_succ_succ` and `counterMax_succ_succ`;
 - `minMax_drain_right_steps` and `minMax_drain_left_steps`;
 - `minMax_steps`: exact trace for arbitrary initial accumulators;
