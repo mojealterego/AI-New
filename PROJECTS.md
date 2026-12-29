@@ -15,6 +15,8 @@ Repozytorium `AI-New` obsługuje wiele niezależnych projektów. Rejestr jest je
 - **Makra rejestrów:** `Linear-Attention Transformers/AINew/Machine/CounterCopy.lean` (źródło zachowane, cel += źródło, scratch=0, output zachowany, exact fuel `5*n+2`; niezależny oracle z 6 regresjami).
 - **Arytmetyka rejestrowa:** `Linear-Attention Transformers/AINew/Machine/CounterArithmetic.lean` (mnożenie przez powtarzane dodawanie; mnożna zachowana, mnożnik zużyty, wynik dodany do accumulator, scratch=0, exact fuel `b*(5*a+3)+1`; oracle z 6 regresjami).
 - **Porównanie rejestrowe:** `Linear-Attention Transformers/AINew/Machine/CounterCompare.lean` (porównanie LT/EQ/GT bez niszczenia wejść, przywracanie scratch, piecewise exact fuel i wynik rejestrowy `Part`; oracle z 6 regresjami).
+- **Odejmowanie nasycające:** `Linear-Attention Transformers/AINew/Machine/CounterSubtract.lean` (R0=`max(a-b,0)`, exact piecewise fuel, wynik `Part`; makro destrukcyjne; oracle 7 testów).
+- **Minimum i maksimum:** `Linear-Attention Transformers/AINew/Machine/CounterMinMax.lean` (oba wyniki w jednym przebiegu, wejścia zużywane, akumulatory wynikowe addytywne, exact fuel `2*(a+b)+2`; oracle 7 testów).
 - **Kompozycja fragmentów:** `Linear-Attention Transformers/AINew/Machine/CounterComposition.lean` (rozłączne etykiety/rejestry i transfer wyniku do kolejnego fragmentu).
 - **Dokładny transfer:** `Linear-Attention Transformers/AINew/Machine/CounterCompositionLoop.lean` (formalny ślad `2*n+1`, stan po `2*n` i zachowanie rejestrów).
 - **Kompozycja śladów:** `Linear-Attention Transformers/AINew/Machine/CounterCompositionLoop.lean` (`compose_steps_of_sequential_steps`, statusy `runFuel` i output w `runUntilHalt`).
