@@ -126,6 +126,12 @@ Detailed arithmetic contract: `docs/COUNTER_ARITHMETIC_MULTIPLY.md`.
 
 `AINew/Machine/CounterCompare.lean` supplies a six-register natural-number comparator with result codes 0 (LT), 1 (EQ) and 2 (GT). It preserves the input registers, uses a permanent zero sentinel for the controller jump, restores both scratch counters to zero, and provides an exact piecewise transition budget. Its result is connected to register-valued `Part` semantics by `compare_part_correct`. Detailed contract: `docs/COUNTER_COMPARE_MACRO.md`.
 
+## Reusable saturating subtraction and extrema macros
+
+`CounterSubtract.lean` computes `max(left-right,0)` in R0 and records the post-termination right residual in R1. Its exact cost is `2*right+1` when `right≤left`, otherwise `2*left+2`. It is destructive, so callers must copy operands first when they need preservation. Detailed contract: `docs/COUNTER_SUBTRACT_MACRO.md`.
+
+`CounterMinMax.lean` computes both extrema in one pass: `R2 += min(left,right)` and `R3 += max(left,right)`, while consuming R0/R1. Its exact cost is `2*(left+right)+2`. Detailed contract: `docs/COUNTER_MINMAX_MACRO.md`. Neither arithmetic macro has been wired into `compileSupported` yet.
+
 ## Exact proof boundary
 
 This source-level compiler pass has an exact bidirectional `Part`-membership
