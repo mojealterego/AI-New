@@ -237,8 +237,11 @@ Zakres:
 - [x] dodać i formalizować rejestr-wynikowe porównanie naturalnych `compareMachine`, zachowujące oba operandy i odtwarzające scratch; LT/EQ/GT kodowane przez 0/1/2 (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać nasycające odejmowanie `subtractMachine`: R0=`Nat.sub a b`, dokładny koszt piecewise, `runFuel_subtract_exact` i `subtract_part_correct` (SOURCE-READY, kernel-check oczekuje);
 - [x] dodać jednoprzebiegową maszynę `minMaxMachine`: R2 += min(a,b), R3 += max(a,b), wejścia zużywane, exact fuel `2*(a+b)+2`; `minMax_steps`, `runFuel_minMax_exact` i dwa twierdzenia Part (SOURCE-READY, kernel-check oczekuje);
+- [x] dowieść `counterMin_eq_nat_min` i `counterMax_eq_nat_max`, wiążąc wyniki maszyny bezpośrednio z `Nat.min` i `Nat.max` Mathlib;
 - [x] dodać niezależne oracle i po 7 testów dla subtract i min/max; oba moduły 7/7 PASS normalnie i pod `python -O`, `py_compile` PASS (izolowane harnessy);
-- [ ] zbudować square i pełne Cantor `Nat.pair`; następnie integer square root/decode dla `Nat.unpair` i kompilację projekcji/Pair;
+- [ ] zbudować maszynę `square` z zachowaniem wejścia i dowodem exact-fuel/Part;
+- [ ] obliczyć obie gałęzie Mathlib `Nat.pair` przez porównanie, mnożenie, dodawanie i udowodnić zgodność z definicją biblioteczną;
+- [ ] zbudować integer square root/decode dla `Nat.unpair`; podłączyć `leftProjection`, `rightProjection` i `pair` do `compileSupported` z dwukierunkowym dowodem semantycznym;
 - [ ] testy kompilacji identity, double oraz μ-search/funkcji częściowej po wdrożeniu brakujących makr;
 
 Kryterium zamknięcia: unconditional theorem Minsky'ego w Lean, bez sorry.
