@@ -1269,3 +1269,8 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Obie maszyny są destrukcyjne i nie są jeszcze podłączone do `compileSupported`; kopiowanie wejść należy wykonać wcześniej.
 - Następny etap: dedykowana maszyna Square, potem definicyjne gałęzie Mathlib `Nat.pair` i dowód zgodności; `Nat.unpair` po implementacji integer square root/decode.
 - Lean 4.33.0 elaboration/build/kernel-check NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
+
+### Uzupełnienie — kontrakt Mathlib `Nat.min` / `Nat.max`
+- `counterMin_eq_nat_min` i `counterMax_eq_nat_max` wiążą oba rejestry wynikowe bezpośrednio z funkcjami Mathlib.
+- Dodano dwie regresje Lean; Python inventory pozostaje na poziomie 108 metod/13 plików.
+- Kernel-check nadal NOT RUN.
