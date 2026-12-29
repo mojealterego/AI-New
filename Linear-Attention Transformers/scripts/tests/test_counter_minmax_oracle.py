@@ -32,13 +32,14 @@ class CounterMinMaxOracleTests(unittest.TestCase):
                 )
                 self.assertEqual(result.status, oracle.Status.FUEL_EXHAUSTED)
                 final = result.configuration
-                if left == 0:
-                    expected = oracle.Configuration(4, 0, right, 0, 0, 5)
-                elif right == 0:
-                    expected = oracle.Configuration(7, left - 1, 0, 0, 1, 5)
+                if left <= right:
+                    expected = oracle.Configuration(
+                        4, 0, 0, min(left, right), max(left, right), 5
+                    )
                 else:
-                    # The final paired iteration returns to label 0 before its zero-test.
-                    expected = oracle.Configuration(0, 0, 0, min(left, right), min(left, right), 5)
+                    expected = oracle.Configuration(
+                        7, 0, 0, min(left, right), max(left, right), 5
+                    )
                 self.assertEqual(final, expected)
 
     def test_minimum_and_maximum_match_builtin_arithmetic(self) -> None:
