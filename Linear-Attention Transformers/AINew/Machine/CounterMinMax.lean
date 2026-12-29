@@ -23,6 +23,22 @@ def counterMin (left right : Nat) : Nat :=
 def counterMax (left right : Nat) : Nat :=
   if left ≤ right then right else left
 
+/-- The compiler-facing minimum agrees exactly with Mathlib's Nat.min. -/
+theorem counterMin_eq_nat_min (left right : Nat) :
+    counterMin left right = Nat.min left right := by
+  by_cases h : left ≤ right
+  · simp [counterMin, h, Nat.min_eq_left h]
+  · have h' : right ≤ left := by omega
+    simp [counterMin, h, Nat.min_eq_right h']
+
+/-- The compiler-facing maximum agrees exactly with Mathlib's Nat.max. -/
+theorem counterMax_eq_nat_max (left right : Nat) :
+    counterMax left right = Nat.max left right := by
+  by_cases h : left ≤ right
+  · simp [counterMax, h, Nat.max_eq_right h]
+  · have h' : right ≤ left := by omega
+    simp [counterMax, h, Nat.max_eq_left h']
+
 /-- Incrementing both operands increments their minimum. -/
 theorem counterMin_succ_succ (left right : Nat) :
     counterMin (left + 1) (right + 1) = counterMin left right + 1 := by
