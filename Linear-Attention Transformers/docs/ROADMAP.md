@@ -235,7 +235,10 @@ Zakres:
 - [x] udowodnić `multiply_steps` z dokładnym kosztem `b*(5*a+3)+1`, prefiks o jeden krok krótszy, wynik big-step i członkostwo w `Part`;
 - [x] dodać niezależny oracle mnożenia i 6 testów; 6/6 PASS normalnie i pod `python -O`, `py_compile` PASS (izolowany harness);
 - [x] dodać i formalizować rejestr-wynikowe porównanie naturalnych `compareMachine`, zachowujące oba operandy i odtwarzające scratch; LT/EQ/GT kodowane przez 0/1/2 (SOURCE-READY, kernel-check oczekuje);
-- [ ] zbudować max/min, odejmowanie, square i pełne Cantor `Nat.pair`; następnie integer square root/decode dla `Nat.unpair` i kompilację projekcji/Pair;
+- [x] dodać nasycające odejmowanie `subtractMachine`: R0=`Nat.sub a b`, dokładny koszt piecewise, `runFuel_subtract_exact` i `subtract_part_correct` (SOURCE-READY, kernel-check oczekuje);
+- [x] dodać jednoprzebiegową maszynę `minMaxMachine`: R2 += min(a,b), R3 += max(a,b), wejścia zużywane, exact fuel `2*(a+b)+2`; `minMax_steps`, `runFuel_minMax_exact` i dwa twierdzenia Part (SOURCE-READY, kernel-check oczekuje);
+- [x] dodać niezależne oracle i po 7 testów dla subtract i min/max; oba moduły 7/7 PASS normalnie i pod `python -O`, `py_compile` PASS (izolowane harnessy);
+- [ ] zbudować square i pełne Cantor `Nat.pair`; następnie integer square root/decode dla `Nat.unpair` i kompilację projekcji/Pair;
 - [ ] testy kompilacji identity, double oraz μ-search/funkcji częściowej po wdrożeniu brakujących makr;
 
 Kryterium zamknięcia: unconditional theorem Minsky'ego w Lean, bez sorry.
