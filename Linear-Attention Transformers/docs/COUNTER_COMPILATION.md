@@ -130,7 +130,7 @@ Detailed arithmetic contract: `docs/COUNTER_ARITHMETIC_MULTIPLY.md`.
 
 `CounterSubtract.lean` computes `max(left-right,0)` in R0 and records the post-termination right residual in R1. Its exact cost is `2*right+1` when `right≤left`, otherwise `2*left+2`. It is destructive, so callers must copy operands first when they need preservation. Detailed contract: `docs/COUNTER_SUBTRACT_MACRO.md`.
 
-`CounterMinMax.lean` computes both extrema in one pass: `R2 += min(left,right)` and `R3 += max(left,right)`, while consuming R0/R1. Its exact cost is `2*(left+right)+2`. Detailed contract: `docs/COUNTER_MINMAX_MACRO.md`. Neither arithmetic macro has been wired into `compileSupported` yet.
+`CounterMinMax.lean` computes both extrema in one pass: `R2 += Nat.min(left,right)` and `R3 += Nat.max(left,right)`, while consuming R0/R1. `counterMin_eq_nat_min` and `counterMax_eq_nat_max` prove that the machine's result functions are exactly Mathlib's `Nat.min` and `Nat.max`. Its exact cost is `2*(left+right)+2`. Detailed contract: `docs/COUNTER_MINMAX_MACRO.md`. Neither arithmetic macro has been wired into `compileSupported` yet.
 
 ## Exact proof boundary
 
