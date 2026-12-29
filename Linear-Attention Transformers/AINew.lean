@@ -6,6 +6,7 @@ import AINew.Machine.CounterCopy
 import AINew.Machine.CounterArithmetic
 import AINew.Machine.CounterCompare
 import AINew.Machine.CounterSubtract
+import AINew.Machine.CounterMinMax
 import AINew.Machine.CounterRelocation
 import AINew.Machine.CounterComposition
 import AINew.Machine.CounterCompositionLoop
@@ -34,3 +35,4 @@ import AINew.Tests.CounterCopy
 import AINew.Tests.CounterArithmetic
 import AINew.Tests.CounterCompare
 import AINew.Tests.CounterSubtract
+import AINew.Tests.CounterMinMax
