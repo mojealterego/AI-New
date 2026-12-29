@@ -125,11 +125,13 @@ theorem subtract_steps :
           have hLeft :
               subtractResult (left + 1) (right + 1) =
                 subtractResult left right := by
-            simp [subtractResult]
+            dsimp [subtractResult]
+            omega
           have hRight :
               subtractRightResidual (left + 1) (right + 1) =
                 subtractRightResidual left right := by
-            simp [subtractRightResidual, Nat.add_assoc]
+            dsimp [subtractRightResidual]
+            omega
           simpa [hFuel, hLeft, hRight, Nat.add_assoc] using hTrace
 
 /-- The bounded evaluator halts at the exact subtraction budget. -/
