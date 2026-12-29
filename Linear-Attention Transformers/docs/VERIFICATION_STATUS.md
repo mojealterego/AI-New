@@ -454,3 +454,9 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - `CounterSubtract` i `CounterMinMax` nie są jeszcze podłączone do `compileSupported`; to samodzielne prymitywy rejestrowe. Oba zużywają wejścia — wymagane jest wcześniejsze kopiowanie, gdy źródła mają być zachowane.
 - Następny zakres: podniesienie do kwadratu przez mnożenie, przy zachowaniu/duplikacji wejścia; następnie dokładne gałęzie `Nat.pair` i dopiero potem `Nat.unpair`.
 - Lean 4.33.0 elaboracja, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
+
+### Uzupełnienie — połączenie min/max z Mathlib
+
+- Dodano `counterMin_eq_nat_min` oraz `counterMax_eq_nat_max`, dowodzące dokładnej zgodności funkcji wynikowych maszyny z `Nat.min` i `Nat.max` z Mathlib.
+- Dodano dwie regresje Lean dla tych równości. Inwentarz Python nie zmienił się: 108 metod w 13 plikach.
+- Nadal SOURCE-READY. Lean 4.33.0 elaboracja, `lake build` i kernel-check pozostają NOT RUN.
