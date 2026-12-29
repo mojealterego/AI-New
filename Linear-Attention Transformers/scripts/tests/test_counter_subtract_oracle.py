@@ -38,7 +38,6 @@ class CounterSubtractOracleTests(unittest.TestCase):
         for left in range(60):
             for right in range(60):
                 result = oracle.run_subtract(left, right)
-                self.assertEqual(result.configuration.left, left - right)
                 self.assertEqual(result.configuration.left, max(left - right, 0))
 
     def test_unmatched_right_residual_is_exact(self) -> None:
