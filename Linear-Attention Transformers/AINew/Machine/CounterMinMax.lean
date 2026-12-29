@@ -163,7 +163,7 @@ theorem minMax_drain_right_steps
         simp [step, minMaxMachine, minMaxState]) (Steps.refl _)
   | succ n ih =>
       have hFirst := minMax_right_residual_positive n minimum maximum output
-      have hSecond := minMax_increment_right_residual n minimum (maximum + 1) output
+      have hSecond := minMax_increment_right_residual n minimum maximum output
       have hRest := ih (maximum + 1)
       have hTrace := Steps.tail hFirst (Steps.tail hSecond hRest)
       have hFuel : 2 * (n + 1) + 1 = (2 * n + 1) + 2 := by omega
@@ -295,12 +295,13 @@ theorem minMax_part_correct_min
   apply (runUntilHaltRegister_mem_iff_RegisterBigStep
     minMaxMachine (minMaxState 0 left right 0 0 output)
     2 (counterMin left right)).2
-  exact runFuel_halted_to_RegisterBigStep minMaxMachine 2
+  have hRun := runFuel_minMax_exact left right 0 0 output
+  have hBig := runFuel_halted_to_RegisterBigStep minMaxMachine 2
     (2 * (left + right) + 2)
     (minMaxState 0 left right 0 0 output)
     (minMaxState 8 0 0 (counterMin left right) (counterMax left right) output)
-    (runFuel_minMax_exact left right 0 0 output)
-    |>.by simpa [minMaxState]
+    hRun
+  simpa [minMaxState] using hBig
 
 /-- Maximum is a defined register-valued result of the min/max machine. -/
 theorem minMax_part_correct_max
@@ -311,11 +312,12 @@ theorem minMax_part_correct_max
   apply (runUntilHaltRegister_mem_iff_RegisterBigStep
     minMaxMachine (minMaxState 0 left right 0 0 output)
     3 (counterMax left right)).2
-  exact runFuel_halted_to_RegisterBigStep minMaxMachine 3
+  have hRun := runFuel_minMax_exact left right 0 0 output
+  have hBig := runFuel_halted_to_RegisterBigStep minMaxMachine 3
     (2 * (left + right) + 2)
     (minMaxState 0 left right 0 0 output)
     (minMaxState 8 0 0 (counterMin left right) (counterMax left right) output)
-    (runFuel_minMax_exact left right 0 0 output)
-    |>.by simpa [minMaxState]
+    hRun
+  simpa [minMaxState] using hBig
 
 end AINew.Machine.CounterMinMax
