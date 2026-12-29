@@ -1248,3 +1248,24 @@ Rozszerzyć formalne własności przebiegu o deterministyczność konfiguracji k
 - Import maszyny i testów do default targetu. Specyfikacja `docs/COUNTER_COMPARE_MACRO.md`.
 - Następny zakres: max/min i odejmowanie rejestrowe, potem oba wielomiany `Nat.pair`, następnie integer square root i `Nat.unpair`.
 - Lean 4.33.0 elaboracja/build/kernel-check NOT RUN. SOURCE-READY, nie PROOF-PASS. Gate 8 IN PROGRESS; P0 BLOCKED.
+
+## Checkpoint wykonawczy — compiler arithmetic: subtraction i jednoprzebiegowe min/max (29 grudnia 2026)
+
+### Saturating subtraction
+- `CounterSubtract.lean`: dwa rejestry, trzy etykiety; wynik R0=`Nat.sub a b`, R1=`Nat.sub b (a+1)`, globalny output bez zmian.
+- Koszt: `2*b+1` gdy `b≤a`; `2*a+2` gdy `b>a`.
+- `subtract_steps`, `runFuel_subtract_exact`, `subtract_part_correct`.
+- Niezależny oracle: 7/7 PASS normalnie i pod `python -O`; pary 0–40, exact/one-short, residual, walidacja.
+
+### Simultaneous min/max
+- `CounterMinMax.lean`: R0/R1 zużywane, R2 += min(a,b), R3 += max(a,b), output invariant.
+- Algorytm parowanych dekrementacji liczy minimum i maksimum jednocześnie; pozostały operand trafia wyłącznie do maksimum.
+- Dokładny koszt `2*(a+b)+2`; `minMax_steps`, `runFuel_minMax_exact`, `minMax_part_correct_min/max`.
+- Niezależny oracle: 7/7 PASS normalnie i pod `python -O`; operand grids, akumulatory, one-short, zero boundaries.
+
+### Integracja i ograniczenia
+- Oba moduły i testy w default target `AINew.lean`.
+- Inwentarz: 108 metod Python w 13 plikach testowych. Pełny suite nieuruchomiony jako jeden checkout.
+- Obie maszyny są destrukcyjne i nie są jeszcze podłączone do `compileSupported`; kopiowanie wejść należy wykonać wcześniej.
+- Następny etap: dedykowana maszyna Square, potem definicyjne gałęzie Mathlib `Nat.pair` i dowód zgodności; `Nat.unpair` po implementacji integer square root/decode.
+- Lean 4.33.0 elaboration/build/kernel-check NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
