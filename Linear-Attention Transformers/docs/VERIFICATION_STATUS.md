@@ -433,3 +433,24 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Dodano `compareCode_eq_zero_iff`, `compareCode_eq_one_iff` i `compareCode_eq_two_iff`, które wiążą rejestr wyniku odpowiednio z `left < right`, `left = right` i `right < left`.
 - Dodano trzy przykłady Lean dla tych równoważności. Inwentarz Python nie zmienił się: 94 metody w 11 plikach.
 - Nadal SOURCE-READY. Lean 4.33.0 elaboracja, `lake build` i kernel-check NOT RUN.
+
+## Aktualizacja — odejmowanie nasycające oraz jednoprzebiegowe min/max (29 grudnia 2026)
+
+### `CounterSubtract`
+- Dodano `AINew/Machine/CounterSubtract.lean` i `AINew/Tests/CounterSubtract.lean`; oba moduły są zaimportowane przez domyślny `AINew.lean`.
+- `subtractMachine` używa dwóch rejestrów i trzech etykiet. Oblicza `R0 = Nat.sub left right`; R1 kończy z `Nat.sub right (left+1)`. Globalny output pozostaje niezmieniony. Makro jest destrukcyjne.
+- Dokładny koszt: `2*right+1`, gdy `right≤left`, w przeciwnym razie `2*left+2`. Dowody: `subtractFuel_succ_succ`, `subtract_steps`, `runFuel_subtract_exact`, `subtract_part_correct`.
+- Niezależny oracle i 7 metod unittest sprawdzone na parach 0–40, dokładnym one-short frontier, różnicy nasycającej, prawym residuum, walidacji i deterministyczności. Izolowany harness: 7/7 PASS normalnie, 7/7 PASS pod `python -O`; `py_compile` PASS.
+
+### `CounterMinMax`
+- Dodano `AINew/Machine/CounterMinMax.lean` i `AINew/Tests/CounterMinMax.lean`; oba moduły są zaimportowane przez domyślny `AINew.lean`.
+- `minMaxMachine` używa czterech rejestrów i dziewięciu etykiet. R0/R1 to zużywane wejścia, R2 akumuluje minimum, R3 maksimum. Makro dodaje wyniki do dowolnych początkowych akumulatorów i nie zmienia globalnego output.
+- Jedna maszyna oblicza oba ekstrema w jednym przebiegu; dokładny koszt to `2*(left+right)+2`. Dowody: `minMax_steps`, `runFuel_minMax_exact`, `minMax_part_correct_min`, `minMax_part_correct_max`.
+- Niezależny oracle i 7 metod unittest sprawdzone dla operandów 0–40, różnych akumulatorów, one-short frontier, siatki 61×61, przypadków zerowych, walidacji i deterministyczności. Izolowany harness: 7/7 PASS normalnie, 7/7 PASS pod `python -O`; `py_compile` PASS.
+
+### Stan i granice
+- Inwentarz Python wzrósł z 94 do **108 metod w 13 plikach testowych**. Pełny zestaw repozytorium pozostaje NOT RUN jako jeden checkout.
+- Oba moduły zostały dodane do importów default targetu. Dodano dokumenty `COUNTER_SUBTRACT_MACRO.md` i `COUNTER_MINMAX_MACRO.md`.
+- `CounterSubtract` i `CounterMinMax` nie są jeszcze podłączone do `compileSupported`; to samodzielne prymitywy rejestrowe. Oba zużywają wejścia — wymagane jest wcześniejsze kopiowanie, gdy źródła mają być zachowane.
+- Następny zakres: podniesienie do kwadratu przez mnożenie, przy zachowaniu/duplikacji wejścia; następnie dokładne gałęzie `Nat.pair` i dopiero potem `Nat.unpair`.
+- Lean 4.33.0 elaboracja, `lake build`, kernel-check i pełny zestaw Python pozostają NOT RUN. SOURCE-READY, nie PROOF-PASS; Gate 8 IN PROGRESS; P0 BLOCKED.
