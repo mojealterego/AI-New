@@ -76,3 +76,15 @@ example :
       .halted (minMaxState 8 0 0 0 5 13) := by
   simpa [counterMin, counterMax] using
     runFuel_minMax_exact 5 0 0 0 13
+
+
+/-! ## Exact connection to the Mathlib natural-number extrema -/
+
+example (left right : Nat) :
+    counterMin left right = Nat.min left right :=
+  counterMin_eq_nat_min left right
+
+example (left right : Nat) :
+    counterMax left right = Nat.max left right :=
+  counterMax_eq_nat_max left right
+
