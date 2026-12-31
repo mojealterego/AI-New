@@ -466,6 +466,6 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Zmienione pliki: `AINew/Machine/CounterSquare.lean`, `AINew/Machine/CantorPairing.lean`, `AINew/Tests/CounterSquareCantor.lean`, dwa pliki oracle/testów Python oraz importy `AINew.lean`.
 - Square: wejście pozostaje jawnie pierwszym składnikiem kontraktu, wynik to `input*input`, a budżet copy→multiply ma postać `5*input^2 + 8*input + 3`.
 - Cantor: obie gałęzie są jawne i związane z definicją `Nat.pair`; testy obejmują `<`, `>`, diagonalę oraz przypadki brzegowe.
-- Oracle izolowany: 5 testów lokalnych kontraktu wykonanych normalnie, 5/5 pod `python -O`, `py_compile` PASS. Pełny zestaw repozytorium NOT RUN.
+- Oracle izolowany: kontrakty Square/Cantor oraz konkretna `squareMachine` sprawdzone dla 0–12; exact 13/13 i one-short 13/13 PASS, a wcześniejszy zestaw kontraktów 5/5 normalnie i pod `python -O`; `py_compile` PASS. Pełny zestaw repozytorium NOT RUN.
 - Lean 4.33.0/Lake/kernel-check NOT RUN. SOURCE-READY, nie PROOF-PASS. Następne obowiązki: rzeczywista maszyna Square, lowering obu projekcji i Pair, a następnie integer square root/`Nat.unpair`.
 
