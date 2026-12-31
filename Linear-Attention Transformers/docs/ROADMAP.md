@@ -322,3 +322,10 @@ Kryterium zamknięcia: publikacja dopiero po przejściu wszystkich wymaganych te
 ## Zasada statusów
 
 Plik, opis, wygenerowany kod lub zielony status w CI nie wystarczają do PASS. Każdy punkt zamyka się dowodem: build, theorem, test, audyt lub mierzalny artefakt.
+
+### Aktualizacja — Square i Cantor Pairing (31 grudnia 2026)
+
+- Dodano `AINew/Machine/CounterSquare.lean` z jawnie zachowanym wejściem, wynikiem `n*n`, kontraktem akumulatora oraz budżetem kompozycji `copy → multiply`: `5*n*n + 8*n + 3`.
+- Dodano `AINew/Machine/CantorPairing.lean` z dwiema gałęziami Mathlib `Nat.pair`: dla `left < right` wynik `right*right+left`, w przeciwnym razie `left*left+left+right`; `cantorPair_eq_nat_pair` wiąże definicję jawną z `Nat.pair`.
+- Dodano regresje Lean `CounterSquareCantor.lean` oraz niezależny oracle Python z 8 testami kontraktów, granic i walidacji wejścia.
+- Ten checkpoint zamyka warstwę kontraktów arytmetycznych, ale nie oznacza jeszcze integracji konkretnej maszyny Square z `compileSupported` ani implementacji `Nat.unpair`/integer square root. Lean 4.33.0, Lake i kernel-check pozostają `NOT RUN`; status `SOURCE-READY`, nie `PROOF-PASS`.
