@@ -110,3 +110,6 @@ The arXiv paper is marked CC BY 4.0; AI-New attributes the paper and records the
 4. Every theorem claim must be checked by Lean's kernel.
 5. Every roadmap gate requires executable evidence; incomplete work remains explicitly incomplete.
 6. Do not claim deployed-model Turing completeness under finite precision.
+
+- `AINew/Machine/CounterSquare.lean` — source-preserving Square contract and copy→multiply budget.
+- `AINew/Machine/CantorPairing.lean` — explicit Mathlib `Nat.pair` branch contract.
