@@ -53,3 +53,5 @@ AI-New/
 ```
 
 Konfiguracje, zależności i narzędzia pozostają lokalne dla projektu. Nie przenosić ich na poziom główny, ponieważ mogłyby kolidować z innymi stosami technologicznymi.
+
+- AI-New Gate 8: added Square arithmetic contract and explicit Cantor pairing branches; Lean kernel verification remains NOT RUN.
