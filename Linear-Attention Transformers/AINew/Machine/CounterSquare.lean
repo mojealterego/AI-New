@@ -13,6 +13,7 @@ this file does not pretend that an unverified alias is a preserving machine.
 
 namespace AINew.Machine.CounterSquare
 
+open AINew.Machine.Counter
 open AINew.Machine.CounterArithmetic
 
 /-- Repeated addition used as the semantic accumulator for a square. -/
@@ -49,7 +50,6 @@ theorem square_result_via_multiply (input : Nat) :
       0 + input * input := by
   rfl
 
-end AINew.Machine.CounterSquare
 
 /-- Concrete five-register machine: R0 source, R1 copied multiplier,
 R2 result accumulator, R3 copy scratch, R4 multiplication scratch. -/
@@ -86,3 +86,6 @@ def squareState (label : Fin 13)
 /-- The concrete controller has the same copy-then-multiply budget as its contract. -/
 def squareMachineBudget (input : Nat) : Nat :=
   squareBudget input
+
+
+end AINew.Machine.CounterSquare
