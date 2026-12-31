@@ -61,4 +61,31 @@ theorem cantorPair_diagonal (n : Nat) :
     cantorPair n n = n * n + n + n := by
   simp [cantorPair, cantorPairRightBranch]
 
+
+/-- The square-root decoder written explicitly in terms of Mathlib's formula. -/
+def cantorUnpairBySqrt (code : Nat) : Nat × Nat :=
+  let diagonal := Nat.sqrt code
+  if code - diagonal * diagonal < diagonal then
+    (code - diagonal * diagonal, diagonal)
+  else
+    (diagonal, code - diagonal * diagonal - diagonal)
+
+/-- The explicit square-root decoder is definitionally Mathlib's Nat.unpair. -/
+theorem cantorUnpairBySqrt_eq_nat_unpair (code : Nat) :
+    cantorUnpairBySqrt code = Nat.unpair code := by
+  rfl
+
+/-- Pairing after square-root decoding is an exact identity. -/
+theorem cantorPair_unpair (code : Nat) :
+    cantorPair (cantorUnpairBySqrt code).1
+      (cantorUnpairBySqrt code).2 = code := by
+  rw [cantorUnpairBySqrt_eq_nat_unpair]
+  exact Nat.pair_unpair code
+
+/-- Square-root decoding after pairing is an exact identity. -/
+theorem unpair_pair (left right : Nat) :
+    cantorUnpairBySqrt (cantorPair left right) = (left, right) := by
+  rw [cantorPair_eq_nat_pair, cantorUnpairBySqrt_eq_nat_unpair]
+  exact Nat.unpair_pair left right
+
 end AINew.Machine.CantorPairing
