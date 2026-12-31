@@ -63,7 +63,7 @@ def squareMachine : CounterMachine (Fin 5) (Fin 13) where
     else if label = 4 then .zeroOrDecrement 3 3 5
     else if label = 5 then .increment 0 3
     else if label = 6 then .zeroOrDecrement 1 12 7
-    else if label = 7 then .zeroOrDecrement 1 12 8
+    else if label = 7 then .zeroOrDecrement 0 10 9
     else if label = 8 then .zeroOrDecrement 0 10 9
     else if label = 9 then .increment 2 10
     else if label = 10 then .zeroOrDecrement 4 6 11
