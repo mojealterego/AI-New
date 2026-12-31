@@ -469,3 +469,10 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Oracle izolowany: kontrakty Square/Cantor oraz konkretna `squareMachine` sprawdzone dla 0–12; exact 13/13 i one-short 13/13 PASS, a wcześniejszy zestaw kontraktów 5/5 normalnie i pod `python -O`; `py_compile` PASS. Pełny zestaw repozytorium NOT RUN.
 - Lean 4.33.0/Lake/kernel-check NOT RUN. SOURCE-READY, nie PROOF-PASS. Następne obowiązki: rzeczywista maszyna Square, lowering obu projekcji i Pair, a następnie integer square root/`Nat.unpair`.
 
+
+## Checkpoint — formalny Square trace i Nat.unpair (31 grudnia 2026)
+
+- Formalny kod Square zawiera pełny rozkład śladu kopiowania, przywracania źródła i mnożenia oraz wiąże go z `runFuel` i rejestrowym `Part`.
+- Dekoder `cantorUnpairBySqrt` jest definicyjnie równy `Nat.unpair`; dodano identyczności `pair ∘ unpair` i `unpair ∘ pair`.
+- Fresh verification: pliki zostały ponownie odczytane po zapisie; Lean executable/Lake nie są dostępne w środowisku, więc elaboracja i kernel-check pozostają `NOT RUN`.
+- `compileSupported` nadal fail-closed dla projekcji i Pair. To jest świadomie nieukończony etap integracyjny, a nie PASS.
