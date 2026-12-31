@@ -226,39 +226,51 @@ theorem square_product_cycle_steps
   have hFuel : (3 * source + 1) + (2 * source + 1) = 5 * source + 2 := by omega
   simpa [squareState, hFuel, Nat.add_assoc] using hTrace
 
+/-- Multiplication phase with a preserved source and an arbitrary seed. -/
+theorem square_multiply_steps_aux
+    (source multiplier accumulator output : Nat) :
+    Steps squareMachine (multiplier * (5 * source + 3) + 1)
+      (squareState 6 source multiplier accumulator 0 0 output)
+      (squareState 12 source 0 (accumulator + source * multiplier) 0 0 output) := by
+  induction multiplier generalizing accumulator with
+  | zero =>
+      have hFinal :
+          step squareMachine (squareState 6 source 0 accumulator 0 0 output) =
+            some (squareState 12 source 0 accumulator 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      exact Steps.tail hFinal (Steps.refl _)
+  | succ multiplier ih =>
+      have hOuter :
+          step squareMachine
+            (squareState 6 source (multiplier + 1) accumulator 0 0 output) =
+            some (squareState 7 source multiplier accumulator 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hCycle := square_product_cycle_steps
+        source multiplier accumulator output
+      have hRest := ih (accumulator + source)
+      have hTrace := Steps.append
+        (Steps.tail hOuter hCycle) hRest
+      have hFuel :
+          (multiplier + 1) * (5 * source + 3) + 1 =
+            (5 * source + 3) +
+              (multiplier * (5 * source + 3) + 1) := by
+        rw [Nat.add_mul, Nat.one_mul]
+        ac_rfl
+      simpa [squareState, squareAccumulator_eq, hFuel, Nat.add_assoc] using hTrace
+
 /-- Exact execution of the concrete source-preserving Square machine. -/
 theorem square_steps (input output : Nat) :
     Steps squareMachine (squareBudget input)
       (squareState 0 input 0 0 0 0 output)
       (squareState 12 input 0 (input * input) 0 0 output) := by
   have hCopy := square_copy_steps input output
-  induction input generalizing output with
-  | zero =>
-      have hFinal :
-          step squareMachine (squareState 6 0 0 0 0 0 output) =
-            some (squareState 12 0 0 0 0 0 output) := by
-        simp [step, squareMachine, squareState]
-      have hTrace := Steps.append hCopy (Steps.tail hFinal (Steps.refl _))
-      simpa [squareBudget, squareState] using hTrace
-  | succ input ih =>
-      have hOuter :
-          step squareMachine
-            (squareState 6 (input + 1) (input + 1) 0 0 0 output) =
-            some (squareState 7 (input + 1) input 0 0 0 output) := by
-        simp [step, squareMachine, squareState]
-      have hCycle := square_product_cycle_steps
-        (input + 1) input 0 output
-      have hRest := ih output
-      have hTrace := Steps.append hCopy
-        (Steps.tail hOuter (Steps.append hCycle hRest))
-      have hFuel :
-          squareBudget (input + 1) =
-            (5 * (input + 1) + 2) +
-              ((5 * (input + 1) + 3) +
-                squareBudget input) := by
-        simp [squareBudget]
-        omega
-      simpa [squareBudget, squareState, hFuel, Nat.mul_succ, Nat.add_assoc] using hTrace
+  have hMultiply := square_multiply_steps_aux input input 0 output
+  have hTrace := Steps.append hCopy hMultiply
+  have hFuel :
+      (5 * input + 2) + (input * (5 * input + 3) + 1) =
+        squareBudget input := by
+    rfl
+  simpa [hFuel, squareState, squareBudget, Nat.add_assoc] using hTrace
 
 /-- Bounded evaluation halts at the exact Square budget. -/
 theorem runFuel_square_exact (input output : Nat) :
