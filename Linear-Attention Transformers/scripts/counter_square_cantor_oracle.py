@@ -66,8 +66,8 @@ def square_machine_run(value: int, fuel: int) -> tuple[str, int, int, int, int, 
             if r1 == 0: label = 12
             else: r1 -= 1; label = 7
         elif label == 7:
-            if r1 == 0: label = 12
-            else: r1 -= 1; label = 8
+            if r0 == 0: label = 10
+            else: r0 -= 1; label = 9
         elif label == 8:
             if r0 == 0: label = 10
             else: r0 -= 1; label = 9
