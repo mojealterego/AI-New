@@ -70,3 +70,19 @@ example :
       (squareState 0 3 0 0 0 7) =
       .halted (squareState 12 3 0 9 0 7) := by
   simpa [squareBudget] using runFuel_square_exact 3 7
+
+example (code : Nat) :
+    cantorUnpairBySqrt code = Nat.unpair code :=
+  cantorUnpairBySqrt_eq_nat_unpair code
+
+example (code : Nat) :
+    cantorPair (cantorUnpairBySqrt code).1
+      (cantorUnpairBySqrt code).2 = code :=
+  cantorPair_unpair code
+
+example (left right : Nat) :
+    cantorUnpairBySqrt (cantorPair left right) = (left, right) :=
+  unpair_pair left right
+
+example : cantorUnpairBySqrt 27 = (2, 5) := by
+  norm_num [cantorUnpairBySqrt]
