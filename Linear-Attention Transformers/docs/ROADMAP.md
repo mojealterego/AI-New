@@ -329,3 +329,10 @@ Plik, opis, wygenerowany kod lub zielony status w CI nie wystarczają do PASS. K
 - Dodano `AINew/Machine/CantorPairing.lean` z dwiema gałęziami Mathlib `Nat.pair`: dla `left < right` wynik `right*right+left`, w przeciwnym razie `left*left+left+right`; `cantorPair_eq_nat_pair` wiąże definicję jawną z `Nat.pair`.
 - Dodano regresje Lean `CounterSquareCantor.lean` oraz niezależny oracle Python z 8 testami kontraktów, granic i walidacji wejścia.
 - Dodano również konkretną `squareMachine` z pięcioma rejestrami: źródło, kopia-mnożnik, akumulator wyniku oraz dwa scratchy. Oracle wykonał exact/one-short frontier dla wejść 0–12; formalny dowód `Steps`/`runFuel` dla tej maszyny i integracja z `compileSupported` pozostają osobnym obowiązkiem. Lean 4.33.0, Lake i kernel-check pozostają `NOT RUN`; status `SOURCE-READY`, nie `PROOF-PASS`.
+
+### Aktualizacja — formalny Square trace i Nat.unpair decode (31 grudnia 2026)
+
+- Dodano `square_copy_forward_steps`, `square_copy_restore_steps`, `square_copy_steps`, `square_product_forward_steps`, `square_product_restore_steps`, `square_product_cycle_steps`, `square_multiply_steps_aux`, `square_steps`, `runFuel_square_exact` i `square_part_correct`.
+- Dodano `cantorUnpairBySqrt` oraz twierdzenia `cantorUnpairBySqrt_eq_nat_unpair`, `cantorPair_unpair` i `unpair_pair`.
+- Nadal otwarte jest rzeczywiste lowering `leftProjection`, `rightProjection` i `pair` w `compileSupported`; nie podstawiono atrap ani maszyn semantycznie niezgodnych.
+- Lean/Lake/kernel-check: `NOT RUN`; status `SOURCE-READY`, nie `PROOF-PASS`.
