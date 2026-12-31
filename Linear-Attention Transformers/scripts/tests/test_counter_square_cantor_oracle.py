@@ -5,6 +5,7 @@ from counter_square_cantor_oracle import (
     square_budget,
     square_result,
     verify_contract,
+    square_machine_run,
 )
 
 
@@ -48,6 +49,14 @@ class SquareCantorOracleTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 fn(*args)
+
+    def test_square_machine_exact_and_one_short(self) -> None:
+        for value in range(13):
+            exact = square_machine_run(value, square_budget(value))
+            self.assertEqual(exact, ("HALTED", 12, value, 0, value * value, 0, 0))
+            short = square_machine_run(value, square_budget(value) - 1)
+            self.assertEqual(short[0], "FUEL_EXHAUSTED")
+            self.assertNotEqual(short[1], 12)
 
     def test_determinism(self) -> None:
         cases = [(0, 0), (1, 7), (7, 1), (12, 12), (40, 3)]
