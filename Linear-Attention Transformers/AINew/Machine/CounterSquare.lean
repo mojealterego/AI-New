@@ -88,4 +88,203 @@ def squareMachineBudget (input : Nat) : Nat :=
   squareBudget input
 
 
+
+/-- Copy phase: duplicate the source into R1 and R3 while consuming R0. -/
+theorem square_copy_forward_steps
+    (n output : Nat) :
+    Steps squareMachine (3 * n + 1)
+      (squareState 0 n 0 0 0 0 output)
+      (squareState 3 0 n n 0 0 output) := by
+  induction n with
+  | zero =>
+      exact Steps.tail (by simp [step, squareMachine, squareState]) (Steps.refl _)
+  | succ n ih =>
+      have hFirst :
+          step squareMachine (squareState 0 (n + 1) 0 0 0 0 output) =
+            some (squareState 1 n 0 0 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hSecond :
+          step squareMachine (squareState 1 n 0 0 0 0 output) =
+            some (squareState 2 n 1 0 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hThird :
+          step squareMachine (squareState 2 n 1 0 0 0 output) =
+            some (squareState 0 n 1 1 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hRest := ih output
+      have hTrace := Steps.tail hFirst (Steps.tail hSecond (Steps.tail hThird hRest))
+      have hFuel : 3 * (n + 1) + 1 = (3 * n + 1) + 3 := by omega
+      simpa [squareState, hFuel, Nat.add_assoc] using hTrace
+
+/-- Copy phase: restore R0 from R3 and enter the multiplication controller. -/
+theorem square_copy_restore_steps
+    (n output : Nat) :
+    Steps squareMachine (2 * n + 1)
+      (squareState 3 0 n n 0 0 output)
+      (squareState 6 n n 0 0 0 output) := by
+  induction n with
+  | zero =>
+      exact Steps.tail (by simp [step, squareMachine, squareState]) (Steps.refl _)
+  | succ n ih =>
+      have hFirst :
+          step squareMachine (squareState 3 0 (n + 1) (n + 1) 0 0 output) =
+            some (squareState 4 0 (n + 1) n 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hSecond :
+          step squareMachine (squareState 4 0 (n + 1) n 0 0 output) =
+            some (squareState 3 1 (n + 1) n 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hRest := ih output
+      have hTrace := Steps.tail hFirst (Steps.tail hSecond hRest)
+      have hFuel : 2 * (n + 1) + 1 = (2 * n + 1) + 2 := by omega
+      simpa [squareState, hFuel, Nat.add_assoc] using hTrace
+
+/-- Complete source duplication before multiplication. -/
+theorem square_copy_steps (n output : Nat) :
+    Steps squareMachine (5 * n + 2)
+      (squareState 0 n 0 0 0 0 output)
+      (squareState 6 n n 0 0 0 output) := by
+  have hForward := square_copy_forward_steps n output
+  have hRestore := square_copy_restore_steps n output
+  have hTrace := Steps.append hForward hRestore
+  have hFuel : (3 * n + 1) + (2 * n + 1) = 5 * n + 2 := by omega
+  simpa [hFuel, Nat.add_assoc] using hTrace
+
+/-- Multiplication forward loop, retaining the scratch amount for restoration. -/
+theorem square_product_forward_steps
+    (n multiplier accumulator scratch output : Nat) :
+    Steps squareMachine (3 * n + 1)
+      (squareState 7 n multiplier accumulator 0 scratch output)
+      (squareState 10 0 multiplier (accumulator + n) n scratch output) := by
+  induction n generalizing accumulator scratch with
+  | zero =>
+      exact Steps.tail
+        (by simp [step, squareMachine, squareState])
+        (Steps.refl _)
+  | succ n ih =>
+      have hFirst :
+          step squareMachine
+            (squareState 7 (n + 1) multiplier accumulator 0 scratch output) =
+            some (squareState 8 n multiplier accumulator 0 scratch output) := by
+        simp [step, squareMachine, squareState]
+      have hSecond :
+          step squareMachine
+            (squareState 8 n multiplier accumulator 0 scratch output) =
+            some (squareState 9 n multiplier (accumulator + 1) 0 scratch output) := by
+        simp [step, squareMachine, squareState]
+      have hThird :
+          step squareMachine
+            (squareState 9 n multiplier (accumulator + 1) 0 scratch output) =
+            some (squareState 7 n multiplier (accumulator + 1) 1 scratch output) := by
+        simp [step, squareMachine, squareState]
+      have hRest := ih (accumulator + 1) (scratch + 1) output
+      have hTrace := Steps.tail hFirst (Steps.tail hSecond (Steps.tail hThird hRest))
+      have hFuel : 3 * (n + 1) + 1 = (3 * n + 1) + 3 := by omega
+      have hAccumulator : (accumulator + 1) + n = accumulator + (n + 1) := by omega
+      have hScratch : (scratch + 1) + n = scratch + (n + 1) := by omega
+      simpa [squareState, hFuel, hAccumulator, hScratch, Nat.add_assoc] using hTrace
+
+/-- Multiplication restoration loop, preserving the original multiplicand. -/
+theorem square_product_restore_steps
+    (n source multiplier accumulator output : Nat) :
+    Steps squareMachine (2 * n + 1)
+      (squareState 10 source multiplier accumulator n 0 output)
+      (squareState 6 (source + n) multiplier accumulator 0 0 output) := by
+  induction n generalizing source with
+  | zero =>
+      exact Steps.tail
+        (by simp [step, squareMachine, squareState])
+        (Steps.refl _)
+  | succ n ih =>
+      have hFirst :
+          step squareMachine
+            (squareState 10 source multiplier accumulator (n + 1) 0 output) =
+            some (squareState 11 source multiplier accumulator n 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hSecond :
+          step squareMachine
+            (squareState 11 source multiplier accumulator n 0 output) =
+            some (squareState 10 (source + 1) multiplier accumulator n 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hRest := ih (source + 1) multiplier accumulator output
+      have hTrace := Steps.tail hFirst (Steps.tail hSecond hRest)
+      have hFuel : 2 * (n + 1) + 1 = (2 * n + 1) + 2 := by omega
+      have hSource : (source + 1) + n = source + (n + 1) := by omega
+      simpa [squareState, hFuel, hSource, Nat.add_assoc] using hTrace
+
+/-- One complete multiplication cycle consumes one multiplier unit. -/
+theorem square_product_cycle_steps
+    (source multiplier accumulator output : Nat) :
+    Steps squareMachine (5 * source + 2)
+      (squareState 7 source multiplier accumulator 0 0 output)
+      (squareState 6 source multiplier (accumulator + source) 0 0 output) := by
+  have hForward := square_product_forward_steps
+    source multiplier accumulator 0 output
+  have hRestore := square_product_restore_steps
+    source 0 multiplier (accumulator + source) output
+  have hTrace := Steps.append hForward hRestore
+  have hFuel : (3 * source + 1) + (2 * source + 1) = 5 * source + 2 := by omega
+  simpa [squareState, hFuel, Nat.add_assoc] using hTrace
+
+/-- Exact execution of the concrete source-preserving Square machine. -/
+theorem square_steps (input output : Nat) :
+    Steps squareMachine (squareBudget input)
+      (squareState 0 input 0 0 0 0 output)
+      (squareState 12 input 0 (input * input) 0 0 output) := by
+  have hCopy := square_copy_steps input output
+  induction input generalizing output with
+  | zero =>
+      have hFinal :
+          step squareMachine (squareState 6 0 0 0 0 0 output) =
+            some (squareState 12 0 0 0 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hTrace := Steps.append hCopy (Steps.tail hFinal (Steps.refl _))
+      simpa [squareBudget, squareState] using hTrace
+  | succ input ih =>
+      have hOuter :
+          step squareMachine
+            (squareState 6 (input + 1) (input + 1) 0 0 0 output) =
+            some (squareState 7 (input + 1) input 0 0 0 output) := by
+        simp [step, squareMachine, squareState]
+      have hCycle := square_product_cycle_steps
+        (input + 1) input 0 output
+      have hRest := ih output
+      have hTrace := Steps.append hCopy
+        (Steps.tail hOuter (Steps.append hCycle hRest))
+      have hFuel :
+          squareBudget (input + 1) =
+            (5 * (input + 1) + 2) +
+              ((5 * (input + 1) + 3) +
+                squareBudget input) := by
+        simp [squareBudget]
+        omega
+      simpa [squareBudget, squareState, hFuel, Nat.mul_succ, Nat.add_assoc] using hTrace
+
+/-- Bounded evaluation halts at the exact Square budget. -/
+theorem runFuel_square_exact (input output : Nat) :
+    runFuel squareMachine (squareBudget input)
+      (squareState 0 input 0 0 0 0 output) =
+      .halted (squareState 12 input 0 (input * input) 0 0 output) := by
+  rw [runFuel_of_steps squareMachine
+    (squareBudget input)
+    (squareState 0 input 0 0 0 0 output)
+    (squareState 12 input 0 (input * input) 0 0 output)
+    (square_steps input output)]
+  simp [runFuel, squareMachine, squareState]
+
+/-- The square result is defined in the register-valued partial semantics. -/
+theorem square_part_correct (input output : Nat) :
+    input * input ∈
+      runUntilHaltRegister squareMachine
+        (squareState 0 input 0 0 0 0 output) 2 := by
+  apply (runUntilHaltRegister_mem_iff_RegisterBigStep
+    squareMachine (squareState 0 input 0 0 0 0 output) 2
+    (input * input)).2
+  have hRun := runFuel_square_exact input output
+  have hBig := runFuel_halted_to_RegisterBigStep squareMachine 2
+    (squareBudget input)
+    (squareState 0 input 0 0 0 0 output)
+    (squareState 12 input 0 (input * input) 0 0 output) hRun
+  simpa [squareState] using hBig
+
 end AINew.Machine.CounterSquare
