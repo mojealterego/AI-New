@@ -7,6 +7,8 @@ import AINew.Machine.CounterArithmetic
 import AINew.Machine.CounterCompare
 import AINew.Machine.CounterSubtract
 import AINew.Machine.CounterMinMax
+import AINew.Machine.CounterSquare
+import AINew.Machine.CantorPairing
 import AINew.Machine.CounterRelocation
 import AINew.Machine.CounterComposition
 import AINew.Machine.CounterCompositionLoop
@@ -36,3 +38,4 @@ import AINew.Tests.CounterArithmetic
 import AINew.Tests.CounterCompare
 import AINew.Tests.CounterSubtract
 import AINew.Tests.CounterMinMax
+import AINew.Tests.CounterSquareCantor
