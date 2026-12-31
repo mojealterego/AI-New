@@ -2,6 +2,7 @@ import AINew.Machine.CounterSquare
 import AINew.Machine.CantorPairing
 
 open AINew.Machine.CounterSquare
+open AINew.Machine.Counter
 open AINew.Machine.CantorPairing
 
 example (input accumulator : Nat) :
@@ -45,3 +46,27 @@ example (left right : Nat) (h : left < right) :
 example (left right : Nat) (h : ¬ left < right) :
     cantorPair left right = left * left + left + right :=
   cantorPair_right_branch left right h
+
+example (input output : Nat) :
+    Steps squareMachine (squareBudget input)
+      (squareState 0 input 0 0 0 0 output)
+      (squareState 12 input 0 (input * input) 0 0 output) :=
+  square_steps input output
+
+example (input output : Nat) :
+    runFuel squareMachine (squareBudget input)
+      (squareState 0 input 0 0 0 0 output) =
+      .halted (squareState 12 input 0 (input * input) 0 0 output) :=
+  runFuel_square_exact input output
+
+example (input output : Nat) :
+    input * input ∈
+      runUntilHaltRegister squareMachine
+        (squareState 0 input 0 0 0 0 output) 2 :=
+  square_part_correct input output
+
+example :
+    runFuel squareMachine (squareBudget 3)
+      (squareState 0 3 0 0 0 7) =
+      .halted (squareState 12 3 0 9 0 7) := by
+  simpa [squareBudget] using runFuel_square_exact 3 7
