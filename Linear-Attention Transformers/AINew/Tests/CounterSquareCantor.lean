@@ -86,3 +86,25 @@ example (left right : Nat) :
 
 example : cantorUnpairBySqrt 27 = (2, 5) := by
   norm_num [cantorUnpairBySqrt]
+
+example (code : Nat) :
+    leftProjectionResult code = (Nat.unpair code).1 :=
+  leftProjectionResult_eq code
+
+example (code : Nat) :
+    rightProjectionResult code = (Nat.unpair code).2 :=
+  rightProjectionResult_eq code
+
+example (left right : Nat) :
+    leftProjectionResult (cantorPair left right) = left :=
+  leftProjectionResult_pair left right
+
+example (left right : Nat) :
+    rightProjectionResult (cantorPair left right) = right :=
+  rightProjectionResult_pair left right
+
+example : leftProjectionResult 27 = 2 := by
+  norm_num [leftProjectionResult, cantorUnpairBySqrt]
+
+example : rightProjectionResult 27 = 5 := by
+  norm_num [rightProjectionResult, cantorUnpairBySqrt]
