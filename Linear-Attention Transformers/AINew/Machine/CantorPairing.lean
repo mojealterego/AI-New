@@ -88,4 +88,31 @@ theorem unpair_pair (left right : Nat) :
   rw [cantorPair_eq_nat_pair, cantorUnpairBySqrt_eq_nat_unpair]
   exact Nat.unpair_pair left right
 
+
+/-- Left projection decoded by the explicit square-root unpair algorithm. -/
+def leftProjectionResult (code : Nat) : Nat :=
+  (cantorUnpairBySqrt code).1
+
+/-- Right projection decoded by the explicit square-root unpair algorithm. -/
+def rightProjectionResult (code : Nat) : Nat :=
+  (cantorUnpairBySqrt code).2
+
+theorem leftProjectionResult_eq (code : Nat) :
+    leftProjectionResult code = (Nat.unpair code).1 := by
+  simp [leftProjectionResult, cantorUnpairBySqrt_eq_nat_unpair]
+
+theorem rightProjectionResult_eq (code : Nat) :
+    rightProjectionResult code = (Nat.unpair code).2 := by
+  simp [rightProjectionResult, cantorUnpairBySqrt_eq_nat_unpair]
+
+theorem leftProjectionResult_pair (left right : Nat) :
+    leftProjectionResult (cantorPair left right) = left := by
+  rw [leftProjectionResult_eq, cantorPair_eq_nat_pair]
+  exact congrArg Prod.fst (Nat.unpair_pair left right)
+
+theorem rightProjectionResult_pair (left right : Nat) :
+    rightProjectionResult (cantorPair left right) = right := by
+  rw [rightProjectionResult_eq, cantorPair_eq_nat_pair]
+  exact congrArg Prod.snd (Nat.unpair_pair left right)
+
 end AINew.Machine.CantorPairing
