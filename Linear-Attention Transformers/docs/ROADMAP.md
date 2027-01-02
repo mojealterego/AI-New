@@ -336,3 +336,9 @@ Plik, opis, wygenerowany kod lub zielony status w CI nie wystarczają do PASS. K
 - Dodano `cantorUnpairBySqrt` oraz twierdzenia `cantorUnpairBySqrt_eq_nat_unpair`, `cantorPair_unpair` i `unpair_pair`.
 - Nadal otwarte jest rzeczywiste lowering `leftProjection`, `rightProjection` i `pair` w `compileSupported`; nie podstawiono atrap ani maszyn semantycznie niezgodnych.
 - Lean/Lake/kernel-check: `NOT RUN`; status `SOURCE-READY`, nie `PROOF-PASS`.
+
+### Aktualizacja — kontrakty projekcji przed loweringiem (2 stycznia 2027)
+
+- Dodano `leftProjectionResult` i `rightProjectionResult` oparte na formalnym `cantorUnpairBySqrt`.
+- Dodano twierdzenia `leftProjectionResult_eq`, `rightProjectionResult_eq`, `leftProjectionResult_pair` i `rightProjectionResult_pair`.
+- Te twierdzenia zamykają kontrakt matematyczny projekcji, ale nie są jeszcze maszyną licznikową. `compileSupported` nadal zwraca `none` dla projekcji i Pair do czasu ukończenia rzeczywistego dekodera counter-machine.
