@@ -476,3 +476,10 @@ Added compile-time examples in `AINew/Tests/RouteB.lean` for direct machine `inc
 - Dekoder `cantorUnpairBySqrt` jest definicyjnie równy `Nat.unpair`; dodano identyczności `pair ∘ unpair` i `unpair ∘ pair`.
 - Fresh verification: pliki zostały ponownie odczytane po zapisie; Lean executable/Lake nie są dostępne w środowisku, więc elaboracja i kernel-check pozostają `NOT RUN`.
 - `compileSupported` nadal fail-closed dla projekcji i Pair. To jest świadomie nieukończony etap integracyjny, a nie PASS.
+
+## Checkpoint — kontrakt projekcji (2 stycznia 2027)
+
+- Formalnie zdefiniowano lewą i prawą projekcję przez `Nat.unpair`/`Nat.sqrt`.
+- Udowodniono zgodność z Mathlib oraz odzyskiwanie obu współrzędnych po `cantorPair`.
+- Dodano regresje Lean dla kodu `27 = cantorPair 2 5`.
+- To nie jest jeszcze lowering do `CounterMachine`; `compileSupported` pozostaje fail-closed dla projekcji i Pair. Kernel-check pozostaje `NOT RUN`.
